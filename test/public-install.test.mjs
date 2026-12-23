@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { upstreamTag, verifyBuild } from './check-public-install.mjs'
+import { readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
 
 test('the public film check follows a stable 0.12 release and verifies its commit', () => {
   const sha = 'a'.repeat(40)
@@ -34,4 +34,14 @@ test('the film check refuses the wrong release or builder before running the sam
   assert.throws(() => verifyBuild(dir, film, hb), /Unexpected commit for base/)
   save({ movie: film })
   assert.throws(() => verifyBuild(dir, film, hb), /Unexpected tag for base/)
+})
+
+test('the check of a published version takes its steps from README.md', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  const steps = Object.values(readmeSteps(readme)).flat()
+  for (const command of ['git -C hornbook-for-film rev-parse HEAD', 'node ../hornbook-for-film/bin/hb.mjs',
+    'git config --global user.email "<your noreply address>"', 'drift none']) assert.ok(steps.includes(command), command)
+  for (const step of steps) {
+    assert.throws(() => readmeSteps(readme.replaceAll(step, 'something else')), /README\.md no longer holds/, step)
+  }
 })

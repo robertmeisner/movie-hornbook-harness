@@ -86,8 +86,9 @@ test('the first message on the website is the one in the README', () => {
 
 test('the words that prove each statement of the website still stand in this repository', () => {
   const words = text => text.replace(/\s+/g, ' ')
-  const proofs = read('docs/site/sources.md').split('\n').map(line => line.split('|').map(cell => cell.trim()))
-    .filter(cells => cells.length === 5 && !/^(Proof|-+|made here|hornbook:.+)$/.test(cells[2]))
+  const rows = read('docs/site/sources.md').split('\n').filter(line => line.includes('|')).map(line => line.split('|').map(cell => cell.trim()))
+  assert.deepEqual(rows.filter(cells => cells.length !== 5).map(cells => cells.join(' | ')), [], 'Each row of docs/site/sources.md needs three cells')
+  const proofs = rows.filter(cells => !/^(Proof|-+|made here|hornbook:.+)$/.test(cells[2]))
   assert.ok(proofs.length > 50)
   assert.deepEqual(proofs.filter(([, , file, quote]) => !existsSync(new URL(file, root)) || !words(read(file)).includes(words(quote)))
     .map(([, , file, quote]) => file + ': ' + quote), [], 'Compare site/index.html with the new words, then correct docs/site/sources.md')

@@ -25,6 +25,7 @@ Run `node --test test/site.test.mjs`. It fails when
 - a picture or a film has no words for people who cannot see it
 - the first message differs from the one in the README
 - words that prove a statement no longer stand in the file that [`sources.md`](sources.md) names. Then compare the page with the new words, and correct the page where it is wrong and the row in `sources.md`.
+- a row of `sources.md` has more or fewer than three cells, for example because the quoted words hold a vertical bar. Quote other words then.
 - this repository pins another Hornbook version than the one that `sources.md` names. Then compare the rows that begin with `hornbook:` with the new version, and name it there.
 
 Links inside the site are relative, because it lives under `/movie-hornbook-harness/`. There are two exceptions: the `og:` addresses, which the preview picture needs, and the way back on the 404 page.
@@ -39,10 +40,10 @@ gh workflow run pages.yml --repo robertmeisner/movie-hornbook-harness --ref main
 
 When the run has ended, open the website without signing in, play both films and open an address that does not exist. If the run has failed, correct the cause and start a new one. Do not choose **Re-run all jobs**: the same run would then hold the folder twice, and the publication can stop at that.
 
-The first command prints the commit that is online. The second shows what the website lacks:
+The first command prints the commit that is online: that of the last publication that succeeded. The second shows what the website lacks:
 
 ```sh
-gh api "repos/robertmeisner/movie-hornbook-harness/deployments?environment=github-pages&per_page=1" --jq ".[0].sha"
+gh run list --repo robertmeisner/movie-hornbook-harness --workflow pages.yml --status success --limit 1 --json headSha --jq ".[0].headSha"
 git diff --stat <that commit> main -- site docs/harbour/showcase
 ```
 

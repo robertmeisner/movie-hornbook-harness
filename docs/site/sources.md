@@ -119,8 +119,9 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | On the page | Proof | Words there |
 |---|---|---|
 | Computers | hornbook:README.md | Supported platforms: `win32-x64` |
-| On a Mac with Apple silicon the film tools pass their tests | made here | public test run 51242411762 of 2026-12-23 on macOS 15: 203 tests, the six-second shot, and the package built from the published version. `hb init` and `hb apply` have not run there |
-| Nobody has tested the whole installation there yet | README.md | nobody has tested the whole installation yet |
+| A Mac with Apple silicon; GitHub tests the installation on all three after each release and shows the result | README.md | After each release GitHub [tests this installation on all three] |
+|  | .github/workflows/compatibility.yml | os: [ubuntu-24.04, windows-2025, macos-15] |
+| On a Mac the work of the agents has not been tested yet | README.md | On a Mac no Hornbook workflow has been tested yet |
 |  | hornbook:README.md | and `darwin-arm64` (macOS), unverified |
 | 20 GB of free disk space; a small film can set a lower number | README.md | 20 GB of free space on the disk with your home folder. With less, Hornbook starts no run, because every run works in a copy of the project |
 | Git, Node.js, Git Bash; the README names the version | README.md | Git, Node 22 or later and, on Windows, Git Bash |

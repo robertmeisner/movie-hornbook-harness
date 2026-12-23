@@ -12,7 +12,7 @@ body:
     attributes:
       label: Version of Movie Harness
       description: The file `hornbook.lock.json` names it under `bases`. Add the operating system or a tool's version only where the problem depends on it.
-      placeholder: 0.3.28
+      placeholder: 0.3.29
     validations:
       required: true
   - type: textarea

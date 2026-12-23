@@ -256,8 +256,8 @@ You can [ask your assistant to set it up](#add-it-to-your-project) or follow the
 
 **What you need**
 
-- Windows x64, Linux x64 or macOS on Apple silicon. On a Mac the film tools pass their tests, but nobody has tested the whole installation yet.
-- Git, Node 22 or later and, on Windows, Git Bash.
+- Windows x64, Linux x64 or macOS on Apple silicon. After each release GitHub [tests this installation on all three](#checks-on-windows-linux-and-macos), without an assistant, and [shows the result](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml). On a Mac no Hornbook workflow has been tested yet.
+- Git, Node 22 or later and, on Windows, Git Bash. For clips also FFmpeg: [this guide](harness/video-creator/skills/film-framework/first-session.md#check-local-tools) says which build, also for a Mac.
 - An assistant such as Codex or Claude Code that is already signed in.
 - Movie Harness and Hornbook are free ([MIT License](#license)). AI work is not included: your assistant and the AI steps of a workflow use your own plan or API credit, and services for pictures, voices and clips charge their own prices.
 - About 700 MB to download: about 115 MB for the copy of Hornbook, which grows with its versions, and, on Linux, about 590 MB for the first `hb apply`. Together they take about 0.8 GB on disk, most of it in your home folder.
@@ -292,11 +292,10 @@ Check for `976b44b775183a17488c9287b51a8a45dab60438`. In the steps below, replac
      hb init --as codex:director
      git remote add hb-private <private repository URL>
      git config remote.pushDefault hb-private
-     # now add this line to hornbook.json, below "extends":   "workflowRemote": "hb-private",
      git push -u hb-private main
      ```
 
-     If your branch has another name than `main`, use that name. When the push has worked, run `hb init --as codex:director` once more. Go on only when it prints `private workflow route:`.
+     If your branch has another name than `main`, use that name. When the push has worked, add the line `"workflowRemote": "hb-private",` to `hornbook.json`, below `"extends"`, and run `hb init --as codex:director` once more. Go on only when it prints `private workflow route:`.
 
    Inspect every push address with `git remote get-url --push --all origin`, or with `hb-private` in place of `origin`. Stop if the place for your plans is public or unknown.
 3. In `hornbook.json`, replace `hb:default` with the movie profile value above. Keep the rest of the file. Check [which agent and budget apply](#who-chooses-the-ai-and-the-budget) before activation.
@@ -352,6 +351,8 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
+**Version 0.3.29 changes nothing in a film project** apart from one clearer sentence about Git LFS in a guide. It brings a test of the installation on a Mac.
+
 **Version 0.3.28 keeps large media out of every run.** If your media are in Git LFS, a run now works with small pointer files in place of copies of all of them, without a setting of your own. The rules that an assistant reads at its start are shorter and ask for the same. [A new website](https://robertmeisner.github.io/movie-hornbook-harness/) explains Movie Harness on one page and plays the showcase film. The update does not switch the model, account or limits in your film project.
 
 **Does a check of your own read media that are in Git LFS?** After the update it finds only pointer files. In the same change as the update, name the files that it needs in `checkSetup`, or set `"lfs": { "runs": "content" }` in `hornbook.json` to keep the copies. [Where the files go](harness/video-creator/skills/film-framework/procedures/film-library.md#where-the-files-go) shows both.
@@ -385,7 +386,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.28` is checked with Hornbook `0.12.687`, Archon `0.19.0` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.29` is checked with Hornbook `0.12.687`, Archon `0.19.0` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -441,10 +442,10 @@ Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and
 
 ## Checks on Windows, Linux and macOS
 
-[GitHub Actions](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml) runs the film checks on Windows x64, Ubuntu x64 and macOS on Apple silicon. Each system compiles the harbour example, compares a frame drawn on its own with the same frame in the sequence, checks the shot clock, encodes the clip and decodes all 144 frames. It also runs the test suite. [The first public run](https://github.com/robertmeisner/movie-hornbook-harness/actions/runs/51242411762), on 2026-12-23 with version 0.3.27, passed on all three systems. The speech test in the suite runs only where FFmpeg has the filter `whisper`. You can try the same local checks with `node test/check-platform.mjs` and `npm test`. Use FFmpeg with the `ass` filter and the libx264 encoder, plus a usable font, ffprobe and a C++17 compiler. Run `ffmpeg -hide_banner -h filter=ass` to check the filter: it prints `Filter ass`, or `Unknown filter` when it is missing. On macOS, Homebrew offers the filter in `ffmpeg-full`; put it first on `PATH` with `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`. Use Visual Studio C++ Build Tools on Windows, Clang on macOS and g++ on Linux.
+[GitHub Actions](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml) runs the film checks on Windows x64, Ubuntu x64 and macOS on Apple silicon. Each system compiles the harbour example, compares a frame drawn on its own with the same frame in the sequence, checks the shot clock, encodes the clip and decodes all 144 frames. It also runs the test suite. [The first public run](https://github.com/robertmeisner/movie-hornbook-harness/actions/runs/51242411762), on 2026-12-23 with version 0.3.27, passed on all three systems. The steps of [Using it](#using-it) are part of the check since version 0.3.29. The speech test in the suite runs only where FFmpeg has the filter `whisper`. You can try the same local checks with `node test/check-platform.mjs` and `npm test`. Use FFmpeg with the `ass` filter and the libx264 encoder, plus a usable font, ffprobe and a C++17 compiler. Run `ffmpeg -hide_banner -h filter=ass` to check the filter: it prints `Filter ass`, or `Unknown filter` when it is missing. On macOS, Homebrew offers the filter in `ffmpeg-full`; put it first on `PATH` with `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`. Use Visual Studio C++ Build Tools on Windows, Clang on macOS and g++ on Linux.
 
 - An update to `main` tests the source. It can arrive before the release tag exists. If GitHub starts no run, a maintainer [starts it by hand](docs/releasing.md#when-github-starts-no-test-run).
-- After a release is published, or when a maintainer chooses **Run workflow** on `main`, each system also builds an empty film project from the exact published Movie Harness tag. It checks the movie and Hornbook commits in the lock, checks the startup policy and runs the installed rehearsal. It uses no private credentials for that build.
+- After a release is published, or when a maintainer chooses **Run workflow** on `main`, each system also builds an empty film project from the exact published Movie Harness tag. It checks the movie and Hornbook commits in the lock, checks the startup policy and runs the installed rehearsal. Then it follows the steps for an empty folder under [Using it](#using-it), from the copy of Hornbook to `hb doctor`. It uses no private credentials, and no assistant takes part.
 - These checks have read access only and publish nothing. If one system fails, open that job and check the failing step. Rerun after a temporary outage. Ship a corrected version for a code fix.
 
 A successful build tests installation files and local film tools. It says nothing about a particular AI account, GPU or creative choice.

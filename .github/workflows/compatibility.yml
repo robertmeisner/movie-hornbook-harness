@@ -59,7 +59,7 @@ jobs:
       - name: Test the checkout
         run: npm test
       # Main can move before its annotated tag and release are published.
-      - name: Build a fresh film from the public tag and run its installed tools
+      - name: Build a fresh film from the public tag, run its installed tools and set up another as the README says
         if: github.event_name != 'push'
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}

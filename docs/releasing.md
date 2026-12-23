@@ -85,10 +85,14 @@ This page is for the maintainers of this repository. Film projects do not need i
    `.archon/workflows/`; for the first release only, one of the five
    commits of the hb setup, `8ba5e905095948cd17dc311f312e72c6e760d29e` to
    `b212d76d6d9ccebb2c0d65fff5d16257bd9dedd1`, accepted before
-   the backlog held its first task; or one of two direct landings, MHH-29
+   the backlog held its first task; or one of three direct landings whose task
+   is DONE in `hb task status <id>`: MHH-29
    (`2c94181cab958b5ea688ede8305d93ab64b95588`) and MHH-70
-   (`1d0e092d694ba6ccb19f03a3e76a99a793c1e939`), whose task is DONE in
-   `hb task status <id>` and which Robert Meisner allowed for that change alone.
+   (`1d0e092d694ba6ccb19f03a3e76a99a793c1e939`), which Robert Meisner allowed
+   for that change alone, and the commit
+   `e5c04363e12ff6e53e58f75cf6df11f07017ff22` of MHH-103. It raised the daily
+   spending limit for the work on 0.3.29, as Robert Meisner asked, and the
+   coordinator allowed its direct landing for that change alone.
    Any other commit was pushed to the private
    `main` without a task: it goes through a task before it is released.
    `<previous>` is the accepted commit that the body of GitHub's newest
@@ -166,13 +170,13 @@ The checks read the current Git identities and the stored release headers. They 
 
 ## When GitHub starts no test run
 
-A push to `main` and a published release should each start [the tests on Windows, Ubuntu and macOS](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml). For 0.3.26 and 0.3.27 GitHub started none, and we do not know why. So check after each release whether there is a run. If there is none, start it:
+A push to `main` and a published release should each start [the tests on Windows, Ubuntu and macOS](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml). For 0.3.26 and 0.3.27, the last versions from before the repository was public, GitHub started none, and we do not know why. For 0.3.28 it started both. Still check after each release whether there is a run. If there is none, start it:
 
 ```sh
 gh workflow run compatibility.yml --repo robertmeisner/movie-hornbook-harness --ref main
 ```
 
-A run started by hand or by a release also installs the published version in an empty film project. A run started by a push skips that step. Read four things in the log of each system: the result of the tests, the drawn frames, the step that installs the published version, and the versions of Movie Harness and Hornbook. A skipped job says nothing about its system.
+A run started by hand or by a release also installs the published version in an empty film project and sets up a second one as the README says. A run started by a push skips that step. Read four things in the log of each system: the result of the tests, the drawn frames, the step that installs the published version, and the versions of Movie Harness and Hornbook. A skipped job says nothing about its system.
 
 ## How GitHub is set up
 
@@ -186,7 +190,7 @@ A run started by hand or by a release also installs the published version in an 
 
   The line for the branches must start with `branch | active | never | ~ALL` and name `creation`, `required_linear_history` and `non_fast_forward`. The line for the tags must start with `tag | active | never`, end with `creation` and name `v0.[12].*`, `v0.3.?`, `v0.3.1?` and `v0.3.2[0-5]`.
 - **If something private got into the public repository, a new version does not take it out.** Deleting a branch or a tag is not enough either, because GitHub keeps the commits. Tell Robert Meisner at once.
-- Private vulnerability reports are on: `gh api repos/robertmeisner/movie-hornbook-harness/private-vulnerability-reporting` prints `"enabled":true`. They are no issues, so a check for new issues misses them. Count the new ones at each such check: `gh api "repos/robertmeisner/movie-hornbook-harness/security-advisories?state=triage" --jq length`. GitHub tells the owner about one only when they watch the repository with **All Activity** or, under **Custom**, **Security alerts**.
+- Private vulnerability reports are on: `gh api repos/robertmeisner/movie-hornbook-harness/private-vulnerability-reporting` prints `"enabled":true`. They do not appear in the list of issues, so a check for new issues misses them. Count the new ones at each such check: `gh api "repos/robertmeisner/movie-hornbook-harness/security-advisories?state=triage" --jq length`. GitHub tells the owner about one only when they watch the repository with **All Activity** or, under **Custom**, **Security alerts**.
 - The label `hb-intake` exists, and no issue form sets it. With it the coordinator lets [an issue from outside](film-project-intake.md#an-issue-from-outside) into the backlog.
 - Only collaborators can open pull requests. That is the choice [**Collaborators only**](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/disabling-pull-requests) under **Settings**, **Pull requests**.
 - [The website](site/README.md#publish-it) has its own workflow and its own setting.

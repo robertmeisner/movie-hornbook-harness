@@ -1,7 +1,7 @@
 // Run from the canonical checkout after a release. Use fresh, anonymous Git
 // clients for the film project, independent of the Actions checkout token.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -42,6 +42,68 @@ export function verifyBuild(dir, release, hb) {
   }
 }
 
+// The steps of README.md, "Using it", from an empty folder. The commands come from
+// that page, so a changed step there stops this check instead of going untested.
+export function readmeSteps(readme) {
+  const find = pattern => readme.match(pattern)?.[1] ?? assert.fail('README.md no longer holds ' + pattern)
+  const typed = command => find(new RegExp('`(' + command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')`'))
+  return {
+    clone: find(/^(git clone --branch \S+ \S+ hornbook-for-film)$/m),
+    head: find(/^(git -C hornbook-for-film rev-parse HEAD)$/m),
+    commit: find(/^Check for `([0-9a-f]{40})`/m),
+    profile: find(/"extends": "(git:robertmeisner\/movie-hornbook-harness@[^"]+)"/),
+    hb: typed('node ../hornbook-for-film/bin/hb.mjs'),
+    start: ['git config --global user.name "Your Name"', 'git config --global user.email "<your noreply address>"',
+      'git init -b main', 'git commit --allow-empty -m "Start"', 'hb init --local-remote --as codex:director'].map(typed),
+    apply: typed('hb apply --as codex:director'),
+    save: ['git commit -m "Set up Movie Harness"', 'git push origin HEAD:main'].map(typed),
+    check: find(/^5\. Run `(hb doctor)` to check the setup/m),
+    result: typed('drift none')
+  }
+}
+
+// No assistant is installed or signed in where this runs.
+function followReadme(cwd, env, release) {
+  const steps = readmeSteps(readFileSync(join(root, 'README.md'), 'utf8'))
+  const film = join(cwd, 'my-film')
+  mkdirSync(film)
+  // Shows progress at once and the whole output: nobody here can repeat a failure on a Mac.
+  const type = (command, folder = film) => {
+    console.log('> ' + command)
+    const { status, stdout } = spawnSync(command.replace(/^hb(?= )/, steps.hb).replace('<your noreply address>', 'you@example.com'),
+      { cwd: folder, env, shell: true, encoding: 'utf8', maxBuffer: 2 ** 26, stdio: ['ignore', 'pipe', 'inherit'] })
+    process.stdout.write(stdout ?? '')
+    assert.equal(status, 0, command)
+    return stdout
+  }
+  type(steps.clone, cwd)
+  assert.equal(type(steps.head, cwd).trim(), steps.commit)
+  steps.start.forEach(command => type(command))
+  const settings = join(film, 'hornbook.json')
+  const before = readFileSync(settings, 'utf8')
+  assert.ok(before.includes('"hb:default"'), 'hb init no longer writes hb:default')
+  writeFileSync(settings, before.replace('"hb:default"', JSON.stringify(steps.profile)))
+  let applied
+  // The page says to run the same command again when a download breaks off.
+  for (let left = 3; !applied; left--) {
+    try { applied = type(steps.apply) } catch (error) {
+      if (left === 1) throw error
+      console.log('::warning::hb apply failed and is run again. Its message stands above.')
+    }
+  }
+  const saving = applied.split(/\r?\n/).filter(line => /^\s+git (add|rm) /.test(line))
+  assert.ok(saving.length, 'hb apply names no setup files to save')
+  for (const command of [...saving.map(line => line.trim()), ...steps.save]) type(command)
+  assert.equal(type('git status --porcelain'), '')
+  assert.ok(type(steps.check).includes(steps.result), 'hb doctor does not say ' + steps.result)
+  const { bases } = json(join(film, 'hornbook.lock.json'))
+  assert.deepEqual([bases[steps.profile].tag, bases[steps.profile].commit], [release.tag, release.commit])
+  for (const folder of ['.agents/skills/film-framework', '.archon/workflows/hornbook', '.hornbook/releases']) {
+    assert.ok(type('git ls-tree --name-only origin/main ' + folder + '/'), folder + ' was not pushed')
+  }
+  console.log('Set up a film as README.md says, with', steps.profile, 'at', release.tag)
+}
+
 function checkRelease() {
   const version = json(join(root, 'package.json')).version
   assert.match(version, /^\d+\.\d+\.\d+$/)
@@ -54,7 +116,8 @@ function checkRelease() {
   assert.equal(profile.version, version)
   assert.equal(profile.extends, 'git:' + upstream + '@0.12//profiles/default')
 
-  const cwd = mkdtempSync(join(tmpdir(), 'film-install-'))
+  // The real path, as in a home folder: macOS and the Windows runner name their temp folder by a link or a short name.
+  const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'film-install-')))
   try {
     const env = {
       PATH: process.env.PATH, HOME: cwd, USERPROFILE: cwd, TMPDIR: cwd, TMP: cwd, TEMP: cwd,
@@ -83,8 +146,9 @@ function checkRelease() {
     checkProjectSpace(dir, film, cli, undefined, env)
     rehearse(dir)
     console.log('Verified public Movie Harness', tag, commit, 'with Hornbook', hb.tag, hb.commit)
+    followReadme(cwd, env, release)
   } finally {
-    rmSync(cwd, { force: true, recursive: true })
+    rmSync(cwd, { force: true, recursive: true, maxRetries: 5 })
   }
 }
 
