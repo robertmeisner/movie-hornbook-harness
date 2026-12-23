@@ -75,7 +75,7 @@ At least once a week run `hb outdated` and check Hornbook builder and base updat
 
 ## This release
 
-- Release: `movie-hornbook-harness-0.3.26`.
+- Release: `movie-hornbook-harness-0.3.27`.
 - Lock fingerprint: `272c9f0a0e4b03d60be4a233a59a9359b012ac584e9f82f47b35968567f90840`.
 - Builder version: `0.12.687`. `release.json` field `builder` holds the builder's fingerprint and revision.
 

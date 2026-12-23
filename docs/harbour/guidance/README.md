@@ -32,7 +32,7 @@ These are individual examples. We changed several things together and had no con
 
 The comparison uses one **local sound mix** made from the [earlier harbour film](../harbour.mp4). Listen to the separate originals to judge the model's sound. The first Guided and Close takes shared the same colour guide and had an underwater bubbling sound. The new Shaded take still has a squeak by the lever. We kept each original intact.
 
-All three results came back at 1280 × 720, with 121 pictures at 24 frames per second. Each plays at its original size and speed inside the comparison. The top row shows 120 rehearsal frames and holds the last one for a single extra frame. We added labels and encoded the comparison separately. The original files above have no added graphics, edits or replacement audio.
+All three results came back at 1280 × 720, with 121 pictures at 24 frames per second. Each plays at its original size and speed inside the comparison. The top row shows 120 rehearsal frames and holds the last one for a single extra frame. We added labels and encoded the comparison separately. The original files above have no added graphics, edits or replacement audio. Each still holds the signed record of the services BytePlus and ElevenLabs. It says that AI made the clip, and it names Eleven Labs Inc. as the author.
 
 ## Try the choice offline
 

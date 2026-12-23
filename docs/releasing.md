@@ -73,9 +73,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    quotes), run `git fetch origin main`
    and `git fetch hb-private main`, and take as `<accepted>` the full id of
    the commit of `hb-private/main` on which step 2 passed. If `origin` has no
-   `main`, stop: this is the first release into a new repository, and
-   [the opening](before-opening.md#how-the-repository-opens) says what differs.
-   Before anything is
+   `main`, stop: it is not the published repository. Before anything is
    pushed, check four things and stop if one fails:
    `git merge-base --is-ancestor <accepted> hb-private/main` exits 0; the
    `version` of `package.json`, `hornbook.json` and

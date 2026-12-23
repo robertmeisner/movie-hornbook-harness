@@ -1,6 +1,6 @@
 {
-  "release": "movie-hornbook-harness-0.3.26",
-  "content": "bd05298d8a42ecb42c4bddd43ba26bb7a815c4dc24a0cead4413c3636b73ff3e",
+  "release": "movie-hornbook-harness-0.3.27",
+  "content": "245b27f7078e6cdfcbfc8188c3c72bdddf6bdf6076a545fe2e9d418d15a35d40",
   "lockFingerprint": "272c9f0a0e4b03d60be4a233a59a9359b012ac584e9f82f47b35968567f90840",
   "builder": {
     "version": "0.12.687",
@@ -475,7 +475,7 @@
     "source": "git:f83c9dfaa5abbf79ad25babfcb5e7333852825b074878c9324a7712588cb77a3",
     "sourceContent": "838b4d62b1e3a78548a15de9f7626e9086caf1b4928392e1cc23ce4765103f39"
   },
-  "previous": "movie-hornbook-harness-0.3.25",
+  "previous": "movie-hornbook-harness-0.3.26",
   "history": [
     {
       "release": "movie-hornbook-harness-0.2.1",
@@ -678,6 +678,13 @@
       "action": "activate",
       "from": "movie-hornbook-harness-0.3.25",
       "at": "2026-12-23T00:34:53.250Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.27",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.26",
+      "at": "2026-12-23T01:54:42.080Z",
       "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
     }
   ]

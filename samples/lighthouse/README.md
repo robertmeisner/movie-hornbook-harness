@@ -32,6 +32,8 @@ Two fresh assistant sessions received the same six input files and the same requ
 
 ![One moment seen from three cameras in the separately directed study](results/directed/angles.png)
 
+The picture shows frame 50 of the directed Blender project, from where its camera stands in frames 1, 50 and 100.
+
 The fresh assistant's MP4 is a viewing copy of its animated GIF. The editable scene has 86 frames. Some identical frames share a longer hold in the clip. Both 3D projects use estimated dimensions. Neither establishes safe clearance, a precise grip or whether anyone could open the hatch.
 
 ## Replay the checks

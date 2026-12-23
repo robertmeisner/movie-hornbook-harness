@@ -114,7 +114,7 @@ The top row is a **storyboard**, a series of pictures that tells the story. We g
 
 ### 3. Give the crew time to react
 
-[Our first film (MP4, 10 MB)](docs/harbour-film.mp4) takes eight seconds to get from danger to safety. Try watching it once. **What's missing?** We see the light switch on, but we never see anyone notice.
+AI made [our first film (MP4, 10 MB)](docs/harbour-film.mp4). It takes eight seconds to get from danger to safety. Try watching it once. **What's missing?** We see the light switch on, but we never see anyone notice.
 
 For the longer story, we drew the sailor pointing and the pair standing together on the pier. Play the comparison to see how a simple gesture becomes a moment of relief.
 
@@ -352,9 +352,9 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Version 0.3.26 is the first public one.** Its film tools, skills and rules are those of 0.3.25. The update does not switch the model, account or limits in your film project.
+**Version 0.3.27 corrects some pages and two pictures.** Its film tools, workflows and rules are those of 0.3.25. Version 0.3.26 is the first one in this repository. The update does not switch the model, account or limits in your film project.
 
-**Does your film use an older version?** The older ones are not in this repository. Your film goes on working with the installed version, but hb can no longer fetch it. Run one full `hb update` in an update task, as the steps below say. If `extends` in your `hornbook.json` names one exact old version, such as `@0.3.23`, change it to `@0.3` first.
+**Does your film use an older version than 0.3.26?** The older ones are not in this repository. Your film goes on working with the installed version, but hb can no longer fetch it. Run one full `hb update` in an update task, as the steps below say. If `extends` in your `hornbook.json` names one exact old version, such as `@0.3.23`, change it to `@0.3` first.
 
 **Coming from 0.3.23 or older? Check your free disk space before you update.** Since 0.3.24 Hornbook starts a run only when 20 GB are free on the disk with your home folder, unless your project sets its own number. If you have less, add for example `"disk": { "runGB": 5 }` to `hornbook.json` in the same change as the update. If your media are in Git LFS, [one setting](harness/video-creator/skills/film-framework/procedures/film-library.md#where-the-files-go) keeps every run from copying all of them. A check of your own that reads media then finds only small pointer files, until `checkSetup` names the files that it needs.
 
@@ -383,7 +383,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.26` is checked with Hornbook `0.12.687`, Archon `0.19.0` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.27` is checked with Hornbook `0.12.687`, Archon `0.19.0` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>

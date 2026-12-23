@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 const root = new URL('../', import.meta.url)
-const pages = ['README.md', 'AGENTS.md', ...['docs', 'harness', 'samples'].flatMap(dir =>
+const pages = ['README.md', 'AGENTS.md', 'LICENSE-FILMS.md', ...['docs', 'harness', 'samples'].flatMap(dir =>
   readdirSync(new URL(dir, root), { recursive: true }).filter(name => name.endsWith('.md')).map(name => dir + '/' + name))]
   .filter(name => !/^samples.lighthouse.local\b/.test(name)) // private working copies, which Git ignores
 const text = page => readFileSync(page, 'utf8').replace(/^```[\s\S]*?^```/gm, '')
