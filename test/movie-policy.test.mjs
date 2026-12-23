@@ -15,8 +15,8 @@ test('the movie profile keeps the viewer goal, all prior rules and safe issue ro
   for (const phrase of ['robertmeisner/movie-hornbook-harness', 'robertmeisner/hornbook',
     "the film's to the backlog", 'Search open and closed issues first',
     'Only the coordinator files, with owner permission', 'Else, or on security, give the owner a draft',
-    'Issues are public: no quotes, story, canon, media, secrets, private paths, emails',
-    "anyone's accounts, computer or workday", 'Never edit harness files']) assert.ok(rules.at(-1).includes(phrase), phrase)
+    'Issues are public: no quotes, film content, secrets',
+    "anyone's paths, emails, accounts, computer or workday", 'Never edit harness files']) assert.ok(rules.at(-1).includes(phrase), phrase)
 })
 
 test('measure a project rule in UTF-8 bytes and detect loss even if the builder reports no omissions', () => {

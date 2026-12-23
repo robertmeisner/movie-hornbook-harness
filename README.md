@@ -4,17 +4,17 @@ What will someone take away from your film? What will keep them watching along t
 
 Give it a scene to make or footage to edit. For a new scene, see a moving sketch made on your computer without AI before generating anything. For a whole film, you first get a rough version made of stills and captions, so that you can correct the story before anything is finished. This kit teaches it to sketch the action, choose takes, compare cuts and fix one detail without losing a performance you like.
 
-[![Bring them home. A red fishing boat climbs a wave under a stormy sky. Download the 30-second showcase, an MP4 file of 9 MB.](docs/harbour/showcase/poster.webp)](docs/harbour/showcase/bring-them-home.mp4)
+[![Bring them home. A red fishing boat climbs a wave under a stormy sky. Watch the 30-second showcase on the project’s website.](docs/harbour/showcase/poster.webp)](https://robertmeisner.github.io/movie-hornbook-harness/#film)
 
-**[Download the 30-second showcase with sound (MP4, 9 MB)](docs/harbour/showcase/bring-them-home.mp4)** · [See how we cut it](docs/harbour/showcase/README.md) · [Download the rescue on its own (MP4, 12 MB)](docs/harbour/harbour.mp4)
+**[Watch the 30-second showcase with sound](https://robertmeisner.github.io/movie-hornbook-harness/#film)** · [Download it (MP4, 9 MB)](docs/harbour/showcase/bring-them-home.mp4) · [See how we cut it](docs/harbour/showcase/README.md) · [Download the rescue on its own (MP4, 12 MB)](docs/harbour/harbour.mp4)
 
-GitHub has no player for these films. Every film link here opens a page where you can download the file.
+The showcase plays on [the project’s website](https://robertmeisner.github.io/movie-hornbook-harness/), which also explains Movie Harness on one page. GitHub does not play the films of this repository: every other film link here opens a page where you can download the file.
 
 AI generated the scene. We turned the keeper’s glove red without AI. Watch the colour change, then follow the sailor’s finger. Finally, pick the wave from one take and the hand from another. The reel shows how those two pieces fit together.
 
 [Hornbook (hb)](https://github.com/robertmeisner/hornbook) keeps track of the work, who owns it and what passed review. **Movie Harness adds the filmmaking steps** an assistant like Codex or Claude Code can follow, with examples and tools to check the results. You decide the story, what to upload, what to pay for and when to publish.
 
-An AI coordinator writes, checks and publishes the versions of Movie Harness for Robert Meisner. Robert decides what may cost money, which accounts and AI models do the work, and what is published apart from the versions and issues.
+An AI coordinator writes, checks and publishes the versions of Movie Harness for Robert Meisner. Robert decides what may cost money, which accounts and AI models do the work, and what is published apart from the versions, the website and the issues.
 
 [Copy the setup prompt](#add-it-to-your-project) · [Edit existing footage](#edit-footage-you-already-have) · [Direct the lighthouse scene](#how-closely-should-the-movie-follow-the-sketch) · [Try one shot](#try-one-shot) · [Set up a movie project](#using-it) · [What it adds to hb](#what-this-adds-to-hornbook) · [Update](#updating) · [Latest release](https://github.com/robertmeisner/movie-hornbook-harness/releases/latest)
 
@@ -118,7 +118,7 @@ AI made [our first film (MP4, 10 MB)](docs/harbour-film.mp4). It takes eight sec
 
 For the longer story, we drew the sailor pointing and the pair standing together on the pier. Play the comparison to see how a simple gesture becomes a moment of relief.
 
-[![A sailor points in the sketch on the left. In the finished shot on the right, his companion turns to follow his gaze.](docs/harbour/crew.webp)](docs/harbour/comparison.mp4)
+[![A sailor points in the sketch on the left, and his companion looks the same way. In the finished shot on the right he points too, and his companion looks at him.](docs/harbour/crew.webp)](docs/harbour/comparison.mp4)
 
 [Watch both together (MP4, 8 MB)](docs/harbour/comparison.mp4) · [Watch the 13-second drawing at its own speed (MP4, 1 MB)](docs/harbour/rehearsal.mp4)
 
@@ -256,7 +256,7 @@ You can [ask your assistant to set it up](#add-it-to-your-project) or follow the
 
 **What you need**
 
-- Windows x64, Linux x64 or macOS on Apple silicon.
+- Windows x64, Linux x64 or macOS on Apple silicon. On a Mac the film tools pass their tests, but nobody has tested the whole installation yet.
 - Git, Node 22 or later and, on Windows, Git Bash.
 - An assistant such as Codex or Claude Code that is already signed in.
 - Movie Harness and Hornbook are free ([MIT License](#license)). AI work is not included: your assistant and the AI steps of a workflow use your own plan or API credit, and services for pictures, voices and clips charge their own prices.
@@ -345,18 +345,20 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 - To see which film programs this computer has, run `node .archon/workflows/hornbook/film-tools.mjs`. It lists FFmpeg, Blender, a browser, Python and Git LFS with version and path. On Windows and macOS it also finds a Blender that the terminal does not find.
 - An optional `film:preflight` npm script can check a request offline. It reads the file path from `FILM_REQUEST`. The `film-request-preflight` workflow runs it if available.
-- If your media are in Git LFS, set `"lfs": { "runs": "pointers" }` in `hornbook.json`, run `hb build --bump patch` and `hb apply`, then commit and push what they changed. Otherwise every run copies all of them. [Where the files go](harness/video-creator/skills/film-framework/procedures/film-library.md#where-the-files-go) says how your own checks still get the media that they read.
+- If your media are in Git LFS, a run works with small pointer files and copies none of them. The film profile sets `"lfs": { "runs": "pointers" }` for this. If a check of your own reads media, name the files in `checkSetup`. To turn this off, set `"lfs": { "runs": "content" }`. [Where the files go](harness/video-creator/skills/film-framework/procedures/film-library.md#where-the-files-go) shows both.
 - With `"jev": true`, workflows can ask Jev about one picture at a time. Its answers help a reviewer decide.
 
 </details>
 
 ## Updating
 
-**Version 0.3.27 corrects some pages and two pictures.** Its film tools, workflows and rules are those of 0.3.25. Version 0.3.26 is the first one in this repository. The update does not switch the model, account or limits in your film project.
+**Version 0.3.28 keeps large media out of every run.** If your media are in Git LFS, a run now works with small pointer files in place of copies of all of them, without a setting of your own. The rules that an assistant reads at its start are shorter and ask for the same. [A new website](https://robertmeisner.github.io/movie-hornbook-harness/) explains Movie Harness on one page and plays the showcase film. The update does not switch the model, account or limits in your film project.
 
-**Does your film use an older version than 0.3.26?** The older ones are not in this repository. Your film goes on working with the installed version, but hb can no longer fetch it. Run one full `hb update` in an update task, as the steps below say. If `extends` in your `hornbook.json` names one exact old version, such as `@0.3.23`, change it to `@0.3` first.
+**Does a check of your own read media that are in Git LFS?** After the update it finds only pointer files. In the same change as the update, name the files that it needs in `checkSetup`, or set `"lfs": { "runs": "content" }` in `hornbook.json` to keep the copies. [Where the files go](harness/video-creator/skills/film-framework/procedures/film-library.md#where-the-files-go) shows both.
 
-**Coming from 0.3.23 or older? Check your free disk space before you update.** Since 0.3.24 Hornbook starts a run only when 20 GB are free on the disk with your home folder, unless your project sets its own number. If you have less, add for example `"disk": { "runGB": 5 }` to `hornbook.json` in the same change as the update. If your media are in Git LFS, [one setting](harness/video-creator/skills/film-framework/procedures/film-library.md#where-the-files-go) keeps every run from copying all of them. A check of your own that reads media then finds only small pointer files, until `checkSetup` names the files that it needs.
+**Does your film use an older version than 0.3.26?** That is the first one in this repository. Your film goes on working with the installed version, but hb can no longer fetch it. Run one full `hb update` in an update task, as the steps below say. If `extends` in your `hornbook.json` names one exact old version, such as `@0.3.23`, change it to `@0.3` first.
+
+**Coming from 0.3.23 or older? Check your free disk space before you update.** Since 0.3.24 Hornbook starts a run only when 20 GB are free on the disk with your home folder, unless your project sets its own number. If you have less, add for example `"disk": { "runGB": 5 }` to `hornbook.json` in the same change as the update.
 
 What 0.3.24 and 0.3.25 brought:
 
@@ -383,7 +385,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.27` is checked with Hornbook `0.12.687`, Archon `0.19.0` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.28` is checked with Hornbook `0.12.687`, Archon `0.19.0` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -411,9 +413,9 @@ Keep fixes to installed files upstream. While waiting for a release, link the is
 
 The [MIT License](LICENSE) covers the software and documentation. Keep the notices for bundled third-party components.
 
-- This repository also holds the installed Hornbook package, which bundles [ponytail (MIT) and egm (Apache-2.0)](.hornbook/LICENSES.md).
+- Parts that other people made keep their own licences. The installed Hornbook package bundles [ponytail (MIT) and egm (Apache-2.0)](.hornbook/LICENSES.md). The two pictures of Hornbook's page, `site/img/app-light.webp` and `site/img/app-dark.webp`, show [photos under the Unsplash License](https://github.com/robertmeisner/hornbook/blob/main/THIRD-PARTY-NOTICES.md).
 - **The example films are not under the MIT License.** These are all pictures and films of the [harbour example](docs/harbour/README.md) in `docs/`, with their sound, and everything in the folders `start/` and `results/` of the [lighthouse study](samples/lighthouse/README.md), with its Blender scenes and drawing programs. Robert Meisner holds all rights to them. You may watch them, keep them in a fork of this repository, and copy and change them for yourself to try or use the package, also with an AI service. Any other use, such as publishing them or an edited copy, or advertising with them, needs Robert Meisner's permission. Ask for it in a [blank issue](https://github.com/robertmeisner/movie-hornbook-harness/issues/new/choose): name the file and what you want to do with it. Everyone can read the issue.
-- **Two programs of the lighthouse study are under the MIT License all the same**: [`powrot.py`](samples/lighthouse/results/agent/powrot.py) and [`watch3d.py`](samples/lighthouse/results/directed/watch3d.py). They use Blender's Python interface, and [Blender asks for a licence that fits the GPL](https://www.blender.org/about/license/) when such a program is published.
+- **Two programs of the lighthouse study are under the MIT License all the same**: [`samples/lighthouse/results/agent/powrot.py`](samples/lighthouse/results/agent/powrot.py) and [`samples/lighthouse/results/directed/watch3d.py`](samples/lighthouse/results/directed/watch3d.py). They use Blender's Python interface, and [Blender asks for a licence that fits the GPL](https://www.blender.org/about/license/) when such a program is published.
 - What the programs in `harness/` draw for you is yours, also where it looks like a picture of the harbour example.
 
 # Developing this harness
@@ -424,7 +426,7 @@ The following sections are for people who maintain this package. Movie projects 
 
 Use the private hb backlog for changes to this repository. Read [the project rules](AGENTS.md) and [setup notes](docs/hb-setup.md). The installed release is listed in `.hornbook/active.json`. Run `npm test` from the repository root. To try a change locally, point a test project at this checkout's `profiles/movie` folder. Propose changes to Hornbook's own workflows in Hornbook.
 
-To bring over an idea that a film project has planned, follow the [film project intake guide](docs/film-project-intake.md). To publish a version, follow the [release steps](docs/releasing.md).
+To bring over an idea that a film project has planned, follow the [film project intake guide](docs/film-project-intake.md). To publish a version, follow the [release steps](docs/releasing.md). [Another page](docs/site/README.md) says how to change and publish the website.
 
 Task numbers such as MHH-60 and some commit IDs in these pages belong to a private working copy, so you cannot look them up.
 
@@ -439,10 +441,10 @@ Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and
 
 ## Checks on Windows, Linux and macOS
 
-[GitHub Actions](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml) runs the film checks on Windows x64, Ubuntu x64 and macOS on Apple silicon. Each system compiles the harbour example, compares a frame drawn on its own with the same frame in the sequence, checks the shot clock, encodes the clip and decodes all 144 frames. It also runs the test suite. The speech test in it runs only where FFmpeg has the filter `whisper`. You can try the same local checks with `node test/check-platform.mjs` and `npm test`. Use FFmpeg with the `ass` filter and the libx264 encoder, plus a usable font, ffprobe and a C++17 compiler. Run `ffmpeg -hide_banner -h filter=ass` to check the filter: it prints `Filter ass`, or `Unknown filter` when it is missing. On macOS, Homebrew offers the filter in `ffmpeg-full`; put it first on `PATH` with `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`. Use Visual Studio C++ Build Tools on Windows, Clang on macOS and g++ on Linux.
+[GitHub Actions](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml) runs the film checks on Windows x64, Ubuntu x64 and macOS on Apple silicon. Each system compiles the harbour example, compares a frame drawn on its own with the same frame in the sequence, checks the shot clock, encodes the clip and decodes all 144 frames. It also runs the test suite. [The first public run](https://github.com/robertmeisner/movie-hornbook-harness/actions/runs/51242411762), on 2026-12-23 with version 0.3.27, passed on all three systems. The speech test in the suite runs only where FFmpeg has the filter `whisper`. You can try the same local checks with `node test/check-platform.mjs` and `npm test`. Use FFmpeg with the `ass` filter and the libx264 encoder, plus a usable font, ffprobe and a C++17 compiler. Run `ffmpeg -hide_banner -h filter=ass` to check the filter: it prints `Filter ass`, or `Unknown filter` when it is missing. On macOS, Homebrew offers the filter in `ffmpeg-full`; put it first on `PATH` with `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`. Use Visual Studio C++ Build Tools on Windows, Clang on macOS and g++ on Linux.
 
-- An update to `main` tests the source. It can arrive before the release tag exists.
-- When the repository becomes public, after a release is published, or when a maintainer chooses **Run workflow** on `main`, each system also builds an empty film project from the exact published Movie Harness tag. It checks the movie and Hornbook commits in the lock, checks the startup policy and runs the installed rehearsal. It uses no private credentials for that build.
-- GitHub Actions has read access only and publishes nothing. If one system fails, open that job and check the failing step. Rerun after a temporary outage. Ship a corrected version for a code fix.
+- An update to `main` tests the source. It can arrive before the release tag exists. If GitHub starts no run, a maintainer [starts it by hand](docs/releasing.md#when-github-starts-no-test-run).
+- After a release is published, or when a maintainer chooses **Run workflow** on `main`, each system also builds an empty film project from the exact published Movie Harness tag. It checks the movie and Hornbook commits in the lock, checks the startup policy and runs the installed rehearsal. It uses no private credentials for that build.
+- These checks have read access only and publish nothing. If one system fails, open that job and check the failing step. Rerun after a temporary outage. Ship a corrected version for a code fix.
 
 A successful build tests installation files and local film tools. It says nothing about a particular AI account, GPU or creative choice.

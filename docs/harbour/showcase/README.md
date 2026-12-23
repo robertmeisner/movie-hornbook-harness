@@ -31,7 +31,7 @@ We edited at 24 pictures per second on a 1920 × 1080 canvas. Frame numbers star
 | 344–397 | Main film frames 404–457. Look over the stern towards the light. |
 | 397–517 | First 120 frames of [the three tests together](../guidance/three-ways.mp4), laid out again for this screen. |
 | 517–580 | Frames 42–105 of the silent preview made from [the closer cut](../edit/closer.json). The hand starts at reel frame 547. |
-| 580–721 | Back to the main film at the pier. |
+| 580–720 | Back to the main film at the pier. |
 
 We animated the words, selection boxes and lines with HyperFrames 0.10.57 and GSAP 3.14.2. We rendered them locally on a transparent layer and used FFmpeg to put it over the edit, keeping the complete soundtrack. The smaller copy here is 1280 × 720. The film files and title tools stay out of an installed project.
 

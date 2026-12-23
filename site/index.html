@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movie Harness: film work for AI agents, step by step</title>
+<meta name="description" content="Movie Harness gives an assistant such as Claude Code or Codex the steps and checks of film work, from a first rough version to a checked cut.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://robertmeisner.github.io/movie-hornbook-harness/">
+<meta property="og:title" content="Movie Harness">
+<meta property="og:description" content="The working steps of a film crew, written down for AI agents. An open-source extension of Hornbook.">
+<meta property="og:image" content="https://robertmeisner.github.io/movie-hornbook-harness/share.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="A tram at night, half blue pencil drawing, half finished picture, beside the words: Movie Harness. The working steps of a film crew, written down for AI agents.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+
+<header class="top">
+  <a class="name" href="./"><img src="favicon.svg" alt="" width="34" height="34">Movie Harness</a>
+  <nav aria-label="On this page">
+    <a href="#film">Film</a>
+    <a href="#steps">Steps</a>
+    <a href="#start">Start</a>
+    <a href="#limits">Limits</a>
+    <a href="https://github.com/robertmeisner/movie-hornbook-harness">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="opening">
+  <h1>The working steps of a film crew, written down for AI agents</h1>
+  <div>
+    <p class="lead">Movie Harness gives an assistant such as Claude Code or Codex the steps and checks of film work. You see a rough version early and correct the story. Then the finished pictures are made and checked.</p>
+    <p>Movie Harness is free and open source. It contains no video service: that is a paid AI service which makes film clips from your text and pictures. You decide on the story, the payments, the uploads to such a service and the publication.</p>
+    <p>It runs on <a href="https://github.com/robertmeisner/hornbook">Hornbook</a>, a tool that lets a team hand work to AI coding agents. Nothing becomes part of the project until a reviewer who did not make it has approved it and the project’s own checks have passed. Then you, or somebody you have named, accept the result.</p>
+    <p class="actions"><a class="button" href="#start">Try a first scene</a> <a href="#film">Watch the film</a> <a href="https://github.com/robertmeisner/movie-hornbook-harness">Read the code</a></p>
+  </div>
+</section>
+
+<section class="film" id="film" aria-labelledby="film-title">
+  <div>
+    <h2 id="film-title">Bring them home</h2>
+    <p>Our first example: a boat is lost at sea, and somebody on shore switches on the lighthouse. In 30 seconds you also see drawn sketches beside the finished pictures, and choices made in the cut.</p>
+  </div>
+  <figure>
+    <video controls playsinline preload="none" src="film/bring-them-home.mp4" poster="film/poster.webp" width="1280" height="720" aria-label="Bring them home, 30 seconds, with music and sound, without speech" aria-describedby="film-about"></video>
+    <figcaption id="film-about"><b>AI made the realistic scenes and all the sound.</b> They come from paid video services that are not part of Movie Harness. A small program, without AI, turned the lighthouse keeper’s glove red. <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/docs/harbour/showcase/README.md">See how it was cut</a>, or <a href="https://github.com/robertmeisner/movie-hornbook-harness#see-how-it-works">follow the whole example</a> in the README, which also says <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">what you may do with the film</a>.</figcaption>
+  </figure>
+</section>
+
+<section class="second" aria-labelledby="second-title">
+  <h2 id="second-title">A second example: “The Last Tram”</h2>
+  <p>The rest of this page uses this invented film. A small script draws every picture of it here, without AI and without a video service.</p>
+</section>
+
+<figure class="states">
+  <p class="note"><b>Shot 4, 4 seconds.</b> The door opens. Somebody with a yellow umbrella walks up to it through the rain.</p>
+  <img src="img/one-shot.webp" width="1640" height="1000" alt="One tram in three states, side by side: in blue pencil lines, in grey shapes, and finished in colour, at night in the rain. In the finished part the door is open, and a person with a yellow umbrella walks towards it. A red circle marks the umbrella and the hand that holds it.">
+  <ol>
+    <li>Note</li>
+    <li>Rough drawing</li>
+    <li>Rehearsal</li>
+    <li>Finished shot. <span>The reviewer looked at the umbrella: it is in the left hand, as in shot 2.</span></li>
+  </ol>
+</figure>
+
+<section class="parts" aria-label="Who does what">
+  <div class="you">
+    <h2>Your part</h2>
+    <ul>
+      <li>Say what the film is about and who will watch it.</li>
+      <li>Look at the rough version and say, in ordinary words, what feels wrong.</li>
+      <li>Choose the story, the look and which attempt at a shot stays.</li>
+      <li>Decide about every payment, every upload to a video service and the publication.</li>
+      <li>Watch the finished film at full speed, with sound.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>The agents’ part</h2>
+    <ul>
+      <li>One agent, the coordinator, talks with you, writes the tasks and directs the others.</li>
+      <li>They write the script and the list of shots, and track the details from shot to shot: who holds what, in which hand, where the light comes from.</li>
+      <li>They rehearse, draw, record and cut, and prepare the requests to a video service.</li>
+      <li>They check each shot. Whoever made it does not review it.</li>
+    </ul>
+    <p class="small">No step asks you to read or change code.</p>
+  </div>
+</section>
+
+<section class="app" aria-labelledby="app-title">
+  <h2 id="app-title">Where you see the work</h2>
+  <div>
+    <p>You talk with your assistant in ordinary words. Hornbook also has a page on your own computer that shows the tasks. These six are invented, for “The Last Tram”.</p>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="img/app-dark.webp" width="720" height="774">
+      <img src="img/app-light.webp" width="720" height="774" loading="lazy" alt="Hornbook’s page “Tasks” in a browser, with a list of six tasks: The whole film can be watched as a rough version. The hand holds the lever before it pulls. The umbrella stays yellow in the whole of shot 4. You hear the rain and the door. The lever has its final look. All five shots are one film, and every cut is checked.">
+    </picture>
+  </div>
+</section>
+
+<section class="steps" id="steps" aria-labelledby="steps-title">
+  <h2 id="steps-title">From an idea to a checked cut</h2>
+  <ol>
+    <li>
+      <h3>Settle what the film is for</h3>
+      <p>You describe the idea. The agents propose who will watch, what these people should take away and why they would stay to the end. The script and the list of shots follow from that.</p>
+    </li>
+    <li class="shown">
+      <div>
+        <h3>See the whole film in a rough version</h3>
+        <p>Each shot gets a length, a caption and a picture, or a line of text where there is no picture yet. One command turns that list into a silent film.</p>
+        <p>You see it before final pictures and sound, because only you can say whether it is the right story. The agents do not wait for your answer: they go on with work that your remarks would not undo.</p>
+      </div>
+      <figure>
+        <video controls muted playsinline preload="none" poster="img/rough-version.webp" width="640" height="360" aria-label="Rough version of The Last Tram, 20 seconds, silent" aria-describedby="shots"><source src="img/rough-version.mp4" type="video/mp4"></video>
+        <figcaption>The example: 20 seconds, silent, made from this list by the harness’s own command.</figcaption>
+        <table class="typed" id="shots">
+          <caption class="hidden">The list of shots</caption>
+          <thead class="hidden"><tr><th scope="col">Length</th><th scope="col">Caption</th><th scope="col">What is not final</th></tr></thead>
+          <tbody>
+            <tr><td>4 s</td><td>Night. Rain. The last tram is about to leave.</td><td>rough drawing</td></tr>
+            <tr><td>3 s</td><td>Somebody is running for it.</td><td>no picture yet</td></tr>
+            <tr><td>4 s</td><td>The driver pulls the lever.</td><td>rough drawing, the lever is not final</td></tr>
+            <tr><td>4 s</td><td>The door opens.</td><td>rough drawing</td></tr>
+            <tr><td>5 s</td><td>The tram leaves with one passenger more.</td><td>rough drawing, the sound is missing</td></tr>
+          </tbody>
+        </table>
+      </figure>
+    </li>
+    <li class="shown">
+      <div>
+        <h3>Rehearse the shots that move</h3>
+        <p>The agents act out the movement with simple shapes on your computer. Does the hand hold the lever before it moves? Does the door open after the pull, and not before?</p>
+        <p><code>film-previs</code> takes three pictures of each shot, the first, the last and one in between, so that you can compare both sides of every cut. It runs without AI.</p>
+      </div>
+      <figure class="strips">
+        <div><p><b>Shot A</b> 0 to 2 s</p><img src="img/rehearsal-a.webp" width="960" height="178" loading="lazy" alt="Three grey pictures: the tram stands with closed doors, and a person with an umbrella comes closer from the right."></div>
+        <div><p><b>Shot B</b> 2 to 4 s</p><img src="img/rehearsal-b.webp" width="960" height="178" loading="lazy" alt="Three grey pictures: a hand is on its way to a lever, then holds it, then has pulled it to the right, and a lamp is on."></div>
+        <div><p><b>Shot C</b> 4 to 6 s</p><img src="img/rehearsal-c.webp" width="960" height="178" loading="lazy" alt="Three grey pictures: the door is closed, then open, then the person stands in front of it."></div>
+        <figcaption>What <code>film-previs</code> took from a rehearsal of six seconds.</figcaption>
+      </figure>
+    </li>
+    <li>
+      <h3>Make the shots</h3>
+      <p>The agents choose one way for each shot: a recording of real software, a graphic drawn by code, a still, or a clip from a video service.</p>
+      <p>A paid service gets a request only when your permission for it is on record. Before that, <code>film-request-preflight</code> checks that the files are the ones the request names, and agents that did not write the request read it. It does not send the request to the video service.</p>
+    </li>
+    <li class="shown">
+      <div>
+        <h3>Have each shot checked by somebody else</h3>
+        <p><code>film-output-review</code> takes a picture every half second and measures the sound. An agent that did not make the clip compares both with the request.</p>
+        <p>It proposes to keep the clip, to reject it or to ask you. It decides nothing.</p>
+      </div>
+      <figure>
+        <img src="img/every-half-second.webp" width="752" height="378" loading="lazy" alt="Four pictures from the finished shot, half a second apart. The person walks to the open door of the tram. In the first two the umbrella is yellow, in the last two it is green. A red circle marks the first green umbrella.">
+        <figcaption>Four of the pictures that the reviewer gets, from 2.0 to 3.5 seconds. We planted a fault and drew the red mark: at 3.0 seconds the umbrella is green.</figcaption>
+      </figure>
+    </li>
+    <li class="shown">
+      <div>
+        <h3>Repair one detail, keep the rest</h3>
+        <p>Only the umbrella is wrong, so only the umbrella is changed. <code>film-repair-check</code> compares every picture before and after, and fails when anything outside the allowed area has changed. It runs without AI.</p>
+      </div>
+      <figure class="repair">
+        <div><img src="img/repair-before.webp" width="480" height="270" loading="lazy" alt="The person with the green umbrella at the door of the tram."><p>Before</p></div>
+        <div><img src="img/repair-allowed.webp" width="480" height="270" loading="lazy" alt="A black picture with a white umbrella shape."><p>White may change</p></div>
+        <div><img src="img/repair-after.webp" width="480" height="270" loading="lazy" alt="The same picture with a yellow umbrella."><p>After</p></div>
+        <figcaption>One picture of the shot. The check refused our first two tries, the second because of a single pixel in a single picture.</figcaption>
+      </figure>
+    </li>
+    <li>
+      <h3>Check the cut</h3>
+      <p><code>film-cut-review</code> goes through the edited film in the same way. Where two shots meet, it puts the pictures of the film above those of the original clips, so that a wrong or missing picture shows. It takes films of a few minutes; a longer one has to be reviewed by hand.</p>
+      <p>Then you watch and listen. You decide whether the film is finished, and whether and where it is published.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="rules" aria-labelledby="rules-title">
+  <h2 id="rules-title">Rules that every agent gets</h2>
+  <ul>
+    <li><b>The rough version comes first.</b></li>
+    <li><b>Nobody reviews a shot that they made.</b></li>
+    <li><b>No payment, no upload to a video service and no publication without your permission.</b> It is written down beforehand, with the files, the highest cost and the number of tries. A plan or a setting does not count.</li>
+    <li><b>Requests, originals and rejected attempts are kept.</b></li>
+  </ul>
+  <p>These are written instructions, not locks. Keep the keys and the spending limits of your accounts in your own hands.</p>
+</section>
+
+<section class="start" id="start" aria-labelledby="start-title">
+  <h2 id="start-title">Start</h2>
+  <div>
+    <p>You need an assistant that can work with the files on your computer, for example <a href="https://claude.com/product/claude-code">Claude Code</a> or <a href="https://openai.com/codex/">Codex</a>. Open the folder of your film in it, or an empty folder, and send this message. Replace the last two sentences with your own scene.</p>
+    <div class="message">
+<pre id="message">Make a first rehearsal without AI. Read project rules and check Git, existing work and permissions. Before setup or model questions, use local tools to draw a short moving sketch. During this rehearsal use only tools already on this computer. No AI media, uploads, downloads or paid calls. Give me a playable MP4 or GIF. My scene is a tram driver pulling a lever to open the door. Show the hand grip the lever, then pull, then the door opening.</pre>
+      <p><button type="button" id="copy" hidden>Copy the message</button> <span class="small" id="copied" role="status"></span></p>
+    </div>
+    <p>You get a short, silent sketch of simple shapes that move. The assistant writes a small program that draws it, so no AI makes a picture.</p>
+    <p>This first try works without Movie Harness. When you want to install it, follow <a href="https://github.com/robertmeisner/movie-hornbook-harness#using-it">“Using it” in the README</a>, or send your assistant that link and ask it to show you the changes before it makes them.</p>
+  </div>
+</section>
+
+<section class="needs" id="needs" aria-labelledby="needs-title">
+  <h2 id="needs-title">What it needs</h2>
+  <dl>
+    <div><dt>Computer</dt><dd>Windows or Linux with a 64-bit Intel or AMD processor. On a Mac with Apple silicon the film tools pass their tests, but nobody has tested the whole installation yet.</dd></div>
+    <div><dt>Disk space</dt><dd>20 GB free. With less, Hornbook starts no run, because every run works in a copy of the project. For a small film you can set a lower number.</dd></div>
+    <div><dt>Programs</dt><dd>Git, Node.js and FFmpeg, on Windows also Git Bash. <a href="https://github.com/robertmeisner/movie-hornbook-harness#using-it">The README</a> says which version of Node.js. The agents draw with what is on your computer, for example a C++ compiler, Blender or a browser.</dd></div>
+    <div><dt>An assistant</dt><dd>Claude Code or Codex, installed and signed in.</dd></div>
+    <div><dt>Money</dt><dd>Movie Harness and Hornbook are free. The steps that use AI run on your own account and can cost money, and a video service charges its own price.</dd></div>
+  </dl>
+</section>
+
+<section class="limits" id="limits" aria-labelledby="limits-title">
+  <h2 id="limits-title">What it does not do</h2>
+  <ul>
+    <li><b>It makes no film by itself.</b> The ideas, the decisions and the final look are yours.</li>
+    <li><b>It brings no video service.</b> If a shot needs one, you choose it, and you pay for it.</li>
+    <li><b>It does not keep your film from the AI service.</b> The agents that review read the request and look at pictures from your film through your Claude or Codex account.</li>
+    <li><b>It cannot judge taste.</b> A review compares a shot with the request and the plan. Whether it moves anybody is for you and your viewers to say.</li>
+    <li><b>It does not hear.</b> It measures loudness and silence. Voices, music and mood need a person who listens.</li>
+    <li><b>It looks at samples.</b> A flicker between two pictures can be missed, so somebody has to watch the film as it runs.</li>
+  </ul>
+</section>
+
+<section class="kit" id="contents" aria-labelledby="contents-title">
+  <h2 id="contents-title">What is in it</h2>
+  <div>
+    <p>The checks named above, and <a href="https://github.com/robertmeisner/movie-hornbook-harness/tree/main/harness/video-creator/skills">a folder of skills</a>: instructions, templates and small tools that an agent opens when the work calls for them.</p>
+    <dl>
+      <div><dt>Story and plan</dt><dd>The script, the list of shots and the way to make each one</dd></div>
+      <div><dt>Rehearsal</dt><dd>The rough version, moving sketches, and whether a reach or a route is possible at all</dd></div>
+      <div><dt>Shots and sound</dt><dd>Recordings of software, graphics drawn by code, speech, music, requests to a video service</dd></div>
+      <div><dt>Cut and repair</dt><dd>A first cut from footage that you already have, and the repair of one detail</dd></div>
+      <div><dt>Review and delivery</dt><dd>How a second agent reviews, and what still stops a delivery</dd></div>
+      <div><dt>From one day to the next</dt><dd>How to take up a film again, and how to update</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="own" id="own" aria-labelledby="own-title">
+  <h2 id="own-title">Add what your film needs</h2>
+  <div>
+    <p>Say it to the coordinator in your own words, for example:</p>
+    <dl>
+      <div><dt>A rule</dt><dd>“From now on the umbrella is yellow in every shot. Make this a rule for every agent.”</dd></div>
+      <div><dt>A skill</dt><dd>“Write down what only this film knows: where the files are, what is settled in the story and who may change it. Make it a skill for all agents.”</dd></div>
+      <div><dt>A workflow</dt><dd>“Put the shots that we kept in order and make one film of them, the same way each time. Make this a workflow.”</dd></div>
+    </dl>
+    <p>Hornbook’s guide says <a href="https://github.com/robertmeisner/hornbook/blob/main/docs/guide/customising.md">how your own parts work</a>.</p>
+  </div>
+</section>
+
+<section class="more" aria-labelledby="more-title">
+  <h2 id="more-title">Read on</h2>
+  <ul>
+    <li><a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/README.md">README</a></li>
+    <li><a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/harness/video-creator/workflows/design.md">What each workflow does, step by step</a></li>
+    <li><a href="https://github.com/robertmeisner/movie-hornbook-harness/releases/latest">The newest version, and what changed in it</a></li>
+    <li><a href="https://github.com/robertmeisner/movie-hornbook-harness/issues">Reports of problems and ideas</a>. Everybody can read them, and not every report is taken up. Leave out your film’s title, story and media, passwords, private paths, e-mail addresses and anything about a person. Report a security problem <a href="https://github.com/robertmeisner/movie-hornbook-harness/security/advisories/new">privately on GitHub</a>.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  <p>AI agents write and review the versions of Movie Harness, also this page and the programs that draw its pictures. An AI coordinator runs this work for Robert Meisner and publishes each version.</p>
+  <p>The software and its documentation, with the pictures of “The Last Tram”, are under the <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/LICENSE">MIT licence</a>. “Bring them home” and the other example films are not: <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">the README</a> says what you may do with them. The MIT licence does not cover Hornbook’s <a href="https://github.com/robertmeisner/hornbook/blob/main/TRADEMARKS.md">name and logo</a>, or the <a href="https://github.com/robertmeisner/hornbook/blob/main/THIRD-PARTY-NOTICES.md">photos behind its page</a> that you see in the picture of the tasks.</p>
+</footer>
+
+<script>
+  // The page works without this: it only shows a copy button where the browser can copy.
+  const button = document.getElementById('copy'), said = document.getElementById('copied');
+  if (navigator.clipboard) {
+    button.hidden = false;
+    button.onclick = () => navigator.clipboard.writeText(document.getElementById('message').textContent)
+      .then(() => { said.textContent = 'Copied.'; }, () => { said.textContent = 'Copying did not work. Please select the text.'; });
+  }
+</script>
+</body>
+</html>

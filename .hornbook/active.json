@@ -1,6 +1,6 @@
 {
-  "release": "movie-hornbook-harness-0.3.27",
-  "content": "245b27f7078e6cdfcbfc8188c3c72bdddf6bdf6076a545fe2e9d418d15a35d40",
+  "release": "movie-hornbook-harness-0.3.28",
+  "content": "98b7e6189c389fc6ca33cafd514584697bb8be0b56392f766379d9c0626e3a82",
   "lockFingerprint": "272c9f0a0e4b03d60be4a233a59a9359b012ac584e9f82f47b35968567f90840",
   "builder": {
     "version": "0.12.687",
@@ -29,16 +29,16 @@
     },
     "hornbook-groom": {
       "draft-r1": {
-        "usd": 2.73,
+        "usd": 2.98,
         "samples": 20
       },
       "grill-structure-r1": {
-        "usd": 2.01,
+        "usd": 2.12,
         "samples": 20
       },
       "grill-risk-r1": {
-        "usd": 2.48,
-        "samples": 14
+        "usd": 2.88,
+        "samples": 16
       },
       "synthesize-r1": {
         "usd": 5,
@@ -133,7 +133,7 @@
         "samples": 0
       },
       "review-r1": {
-        "usd": 2.07,
+        "usd": 2.21,
         "samples": 20
       },
       "fix-r1": {
@@ -178,16 +178,16 @@
       },
       "hornbook-groom": {
         "draft-r1": {
-          "usd": 2.73,
+          "usd": 2.98,
           "samples": 20
         },
         "grill-structure-r1": {
-          "usd": 2.01,
+          "usd": 2.12,
           "samples": 20
         },
         "grill-risk-r1": {
-          "usd": 2.48,
-          "samples": 14
+          "usd": 2.88,
+          "samples": 16
         },
         "synthesize-r1": {
           "usd": 5,
@@ -282,7 +282,7 @@
           "samples": 0
         },
         "review-r1": {
-          "usd": 2.07,
+          "usd": 2.21,
           "samples": 20
         },
         "fix-r1": {
@@ -475,7 +475,7 @@
     "source": "git:f83c9dfaa5abbf79ad25babfcb5e7333852825b074878c9324a7712588cb77a3",
     "sourceContent": "838b4d62b1e3a78548a15de9f7626e9086caf1b4928392e1cc23ce4765103f39"
   },
-  "previous": "movie-hornbook-harness-0.3.26",
+  "previous": "movie-hornbook-harness-0.3.27",
   "history": [
     {
       "release": "movie-hornbook-harness-0.2.1",
@@ -685,6 +685,13 @@
       "action": "activate",
       "from": "movie-hornbook-harness-0.3.26",
       "at": "2026-12-23T01:54:42.080Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.28",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.27",
+      "at": "2026-12-23T14:26:23.970Z",
       "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
     }
   ]

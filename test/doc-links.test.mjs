@@ -9,6 +9,11 @@ const pages = ['README.md', 'AGENTS.md', 'LICENSE-FILMS.md', ...['docs', 'harnes
 const text = page => readFileSync(page, 'utf8').replace(/^```[\s\S]*?^```/gm, '')
 // GitHub's heading anchor: punctuation goes, spaces become hyphens.
 const anchor = title => title.replace(/\]\([^)]*\)/g, '').trim().toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replaceAll(' ', '-')
+function leads(to) {
+  const heading = decodeURIComponent(to.hash.slice(1))
+  to.hash = ''
+  return existsSync(to) && (!heading || [...text(to).matchAll(/^#+ (.+)$/gm)].some(([, title]) => anchor(title) === heading))
+}
 
 test('every link to a file or heading of this repository leads there', () => {
   const broken = []
@@ -16,13 +21,18 @@ test('every link to a file or heading of this repository leads there', () => {
     const page = new URL(name, root)
     for (const [, href] of text(page).matchAll(/\]\(([^)\s]+)\)/g)) {
       if (/^[a-z]+:/.test(href)) continue
-      const to = new URL(href, page), heading = decodeURIComponent(to.hash.slice(1))
-      to.hash = ''
-      if (!existsSync(to) || heading && ![...text(to).matchAll(/^#+ (.+)$/gm)].some(([, title]) => anchor(title) === heading))
-        broken.push(name + ' -> ' + href)
+      if (!leads(new URL(href, page))) broken.push(name + ' -> ' + href)
     }
   }
   assert.deepEqual(broken, [])
+})
+
+test('every link of the website to a file or heading of this repository leads there', () => {
+  const links = [...readFileSync(new URL('site/index.html', root), 'utf8')
+    .matchAll(/"https:\/\/github\.com\/robertmeisner\/movie-hornbook-harness(#|\/(?:blob|tree)\/main\/)([^"]+)"/g)]
+    .map(([, kind, to]) => kind === '#' ? 'README.md#' + to : to)
+  assert.ok(links.includes('README.md#using-it'))
+  assert.deepEqual(links.filter(to => !leads(new URL(to, root))), [])
 })
 
 test('every installed film script that a page names is in the package', () => {

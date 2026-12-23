@@ -46,7 +46,7 @@ Use a new empty folder for each experiment. Copy just the file you want to open 
 blender --factory-startup --disable-autoexec -b "<copy.blend>" --python-exit-code 1 --python samples/lighthouse/check-scene.py
 ```
 
-The Python programs write beside themselves and can overwrite existing files. Inspect them before running them **only in fresh scratch copies**. The first shot uses Python, Pillow and Arial Bold on Windows. The projected take uses Pillow and PyAV. The two Blender scripts save editable projects and render PNG frames. The directed script specifically uses NVIDIA OptiX. You can inspect the supplied projects without rebuilding them. Different devices may produce slightly different shading.
+The Python programs write beside themselves and can overwrite existing files. Inspect them before running them **only in fresh scratch copies**. The first shot uses Python, Pillow and Arial Bold on Windows. The projected take uses Pillow and PyAV. The two Blender scripts save editable projects and render PNG frames. The directed script specifically uses NVIDIA OptiX. You can inspect the supplied projects without rebuilding them. Your picture may differ a little from ours, because we rendered on an NVIDIA graphics card. If Blender draws the directed project on the main processor (CPU) instead of a graphics card, a dark strip appears beside the hatch. It is a fault in the surface of the model, not an opening.
 
 ## Before sharing
 

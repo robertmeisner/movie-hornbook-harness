@@ -2,7 +2,7 @@
 
 This page is for the maintainers of this repository. Film projects do not need it.
 
-**Before activation or distribution**, check the example films. Robert Meisner holds all rights to the [harbour films](harbour/README.md) and the [lighthouse sample](../samples/lighthouse/README.md) and cleared both, as they are now, for public versions. The sample has 22 tracked files, and `test/lighthouse-sample.test.mjs` compares its request, starting files and results with their recorded hashes. Check origin and rights before you add or change a picture, a film or sound. Using them in promotion needs a decision by Robert Meisner. Keep ignored working files private. Keep the release tree identical to the accepted tree. Never omit files while publishing to bypass this check.
+**Before activation or distribution**, check the example films. Robert Meisner holds all rights to the [harbour films](harbour/README.md) and the [lighthouse sample](../samples/lighthouse/README.md) and cleared both, as they are now, for public versions. The sample has 22 tracked files, and `test/lighthouse-sample.test.mjs` compares its request, starting files and results with their recorded hashes. Check origin, permissions, credits and [the marks of the AI films](#the-marks-of-the-ai-films) before you add or change a picture, a film or sound. Using them in promotion needs a decision by Robert Meisner. For the reel “Bring them home” on the [project’s website](site/README.md) that decision is from 2026-12-23. Keep ignored working files private. Keep the release tree identical to the accepted tree. Never omit files while publishing to bypass this check.
 
 1. Set `version` in `package.json`, `hornbook.json` and
    `profiles/movie/hornbook.json` to the same new value in a backlog task
@@ -62,7 +62,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    determines how much will actually fit. For a real film that already
    has local rules, run `node test/check-movie-policy.mjs "<dir>"` to check
    the existing build without writing anything or imposing a release reserve.
-3. Check the [release identity](before-opening.md#before-creating-a-release) for both the commit and the annotated tag. Publish the release. The coordinator does this, without asking again,
+3. Check the [release identity](#the-release-identity) for both the commit and the annotated tag. Publish the release. The coordinator does this, without asking again,
    once every task of the version is accepted and step 2 passed on the
    accepted commit of the private `main` (`AGENTS.md`, rule 1). GitHub's
    `main` gets one commit per release whose files are exactly those of the
@@ -132,9 +132,61 @@ This page is for the maintainers of this repository. Film projects do not need i
    of the `git diff --quiet` check. `hb task landed` cannot record this
    publication: it needs a public commit that contains the private history
    (hb guide, "Landing on a private workflow remote").
+   Check that GitHub's test run of the release passed on all three systems.
+   [Start it by hand](#when-github-starts-no-test-run) if there is none.
+   Record its result on the same tasks. If it failed, settle the failure
+   before you close an issue or tell a film team.
    Then close each issue that the release answers and name the version:
    `gh issue close <number> --repo robertmeisner/movie-hornbook-harness --comment "Answered in vX.Y.Z."`.
+   If the version changes `site/`, the reel or its poster, [publish the
+   website](site/README.md#publish-it).
    Last, tell the coordinators of the film projects that they can update
    (`AGENTS.md`, rule 1). Send the message to their
    own agent sessions, never into an issue or the release notes, because it
    can name a private film.
+
+## The release identity
+
+Use the repository owner’s verified [GitHub noreply address](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address) for the author, committer and tagger. In a dedicated release shell only, set both `GIT_AUTHOR_EMAIL` and `GIT_COMMITTER_EMAIL` to that address. Run the first command before you create either object. In Git Bash, set `release` to the full commit ID after you create the commit, and `tag` to the version with its initial `v`. Check each object before you push it.
+
+```sh
+node test/check-release-identity.mjs
+node test/check-release-identity.mjs "${release:?Set the release commit ID}"
+node test/check-release-identity.mjs "$release" "${tag:?Set the release tag}"
+```
+
+The checks read the current Git identities and the stored release headers. They push nothing and change no setting. They do not look into files, messages or older commits. If one fails, stop and keep the commit or tag on your computer.
+
+## The marks of the AI films
+
+`test/film-labels.test.mjs` checks that all nine films with AI pictures say so in their own file.
+
+- **Four of them carry the record of the video service**: `docs/harbour-film.mp4` and the three original takes in `docs/harbour/guidance/`. It names the services, the model, the job and the time, and it marks the clip as made by AI. In the three takes it also names Eleven Labs Inc. as the author. Leave it in. Without it that mark is gone, and the three takes are no longer the untouched originals that [their page](harbour/guidance/README.md) promises.
+- **The other five say it in a line of ours**: `harbour.mp4`, `comparison.mp4`, `switch.mp4`, `guidance/three-ways.mp4` and `showcase/bring-them-home.mp4` in `docs/harbour/`. They were cut and encoded anew, which drops the record of the service. If you encode one again, write the line again with `-metadata comment="AI made the realistic pictures and the sound of this film."` and keep `-movflags +faststart`, so that the film starts quickly on a web page. For `switch.mp4`, which has no sound, leave out “and the sound”.
+
+## When GitHub starts no test run
+
+A push to `main` and a published release should each start [the tests on Windows, Ubuntu and macOS](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml). For 0.3.26 and 0.3.27 GitHub started none, and we do not know why. So check after each release whether there is a run. If there is none, start it:
+
+```sh
+gh workflow run compatibility.yml --repo robertmeisner/movie-hornbook-harness --ref main
+```
+
+A run started by hand or by a release also installs the published version in an empty film project. A run started by a push skips that step. Read four things in the log of each system: the result of the tests, the drawn frames, the step that installs the published version, and the versions of Movie Harness and Hornbook. A skipped job says nothing about its system.
+
+## How GitHub is set up
+
+- **The public repository starts with v0.3.26 and holds no older history.** The older versions, with their issues, comments and release notes, are in a private archive, because all of that was written for a private repository. Keep the archive private. The issue numbers go on after those of the archive, from 27. Private tasks and film projects name the old issues under the same address, and `hb brief` leaves out every issue whose link stands in a task.
+- **Two [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) protect the history**, and nobody can bypass them. For all branches GitHub refuses a new branch, a merge commit and a force push. For the tags of the versions in the archive it refuses to create them. So an ordinary push from a forgotten old clone cannot bring the old history. Read both back after a change of the settings:
+
+  ```sh
+  rulesets=repos/robertmeisner/movie-hornbook-harness/rulesets
+  for id in $(gh api $rulesets --jq '.[].id'); do gh api $rulesets/$id --jq '[.target, .enforcement, .current_user_can_bypass, (.conditions.ref_name.include | join(" ")), ([.rules[].type] | join(" "))] | join(" | ")'; done
+  ```
+
+  The line for the branches must start with `branch | active | never | ~ALL` and name `creation`, `required_linear_history` and `non_fast_forward`. The line for the tags must start with `tag | active | never`, end with `creation` and name `v0.[12].*`, `v0.3.?`, `v0.3.1?` and `v0.3.2[0-5]`.
+- **If something private got into the public repository, a new version does not take it out.** Deleting a branch or a tag is not enough either, because GitHub keeps the commits. Tell Robert Meisner at once.
+- Private vulnerability reports are on: `gh api repos/robertmeisner/movie-hornbook-harness/private-vulnerability-reporting` prints `"enabled":true`. They are no issues, so a check for new issues misses them. Count the new ones at each such check: `gh api "repos/robertmeisner/movie-hornbook-harness/security-advisories?state=triage" --jq length`. GitHub tells the owner about one only when they watch the repository with **All Activity** or, under **Custom**, **Security alerts**.
+- The label `hb-intake` exists, and no issue form sets it. With it the coordinator lets [an issue from outside](film-project-intake.md#an-issue-from-outside) into the backlog.
+- Only collaborators can open pull requests. That is the choice [**Collaborators only**](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/disabling-pull-requests) under **Settings**, **Pull requests**.
+- [The website](site/README.md#publish-it) has its own workflow and its own setting.

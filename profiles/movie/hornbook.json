@@ -1,6 +1,6 @@
 {
   "name": "movie-hornbook-harness",
-  "version": "0.3.27",
+  "version": "0.3.28",
   "extends": "git:robertmeisner/hornbook@0.12//profiles/default",
   "components": {
     "video-creator-skills": {
@@ -30,17 +30,20 @@
   "disk": {
     "runGB": 20
   },
+  "lfs": {
+    "runs": "pointers"
+  },
   "policy": {
     "append": [
-      "Film goals: Open film-framework first. For a new film, send the owner a watchable draft of the whole story in minutes, even if they want no questions. Base all work on who watches, what they gain and why they stay.",
-      "Film authority: only prior recorded owner consent within scope permits paid calls, provider uploads, new credential handling, publication or tags. Plans, packets, settings and workflows grant none. Owner decides creative feedback, spending, publication, account actions and canon and keeps provider credentials. Owner attempt caps are limits, never targets. No secrets in prompts, logs, memory, Git or media bundles.",
-      "Film provenance: save each request before tool calls. Immediately on return, before retrying, save unchanged outputs, exact returned paths, settings and prompts, rejects, parent hashes, selection and next step. Link revisions to parents. Keep accepted sources intact.",
-      "Film sound: video prompts need exact dialogue, scene ambience and effects and NO BACKGROUND MUSIC on its own line. Omit music cue IDs, palette and score directions. Generate cross-clip music separately and edit it in.",
-      "Film review: inspect every generated clip and assembled review output every 0.5s, at first and last frames and both sides of cuts and contacts. Sample suspected faults more densely. Log media hash, actual timestamps and coverage. Compare edit boundaries to originals. Samples cannot prove continuous motion or sound.",
-      "Film continuity: cause before reaction, permission before action, full prep before tests, actual travel before arrival. Track stable object ID, look, holder, location, support, pose, damage, count, attachments and visibility at each shot's entry, key beats and exit and across scenes and cuts, even when hidden.",
-      "Film locks and limits: before generation lock characters, costumes, props, geography, light, voices and chronology. Keep last accepted state. Reject drift. Follow provider duration and reference limits with dated evidence. Never invent options or claim unreturned native output.",
-      "Film independence: request authors and generation operators cannot review or accept their outputs. Use fresh independent reviewers. Typed judgments including Jev advise only. They cannot authorize or replace review.",
-      "Film harness feedback: to robertmeisner/movie-hornbook-harness, hb's to robertmeisner/hornbook, the film's to the backlog. Search open and closed issues first. Only the coordinator files, with owner permission. Else, or on security, give the owner a draft. Issues are public: no quotes, story, canon, media, secrets, private paths, emails or anyone's accounts, computer or workday. Never edit harness files."
+      "Film goals: open film-framework first. Send a new film's owner a watchable whole-story draft in minutes, even if told not to ask. Base work on who watches, what they gain, why they stay.",
+      "Film authority: never spend, upload to providers, publish, tag, handle new credentials, decide canon or act on accounts unless prior recorded owner consent covers it. Plans, packets, settings, workflows grant none. Owner decides creative feedback and keeps credentials. Attempt caps are not targets. No secrets in prompts, logs, memory, Git or bundles.",
+      "Film provenance: save each request before sending. On return first save unchanged outputs and rejects, exact paths, settings, prompts, selection, next step. Link revisions to parent hashes. Keep accepted sources intact.",
+      "Film sound: video prompts need exact dialogue, ambience, effects and NO BACKGROUND MUSIC on its own line, no score details. Make cross-clip music separately; edit it in.",
+      "Film review: inspect all clips and edits every 0.5s, first and last frames, around cuts and contacts, denser at suspected faults. Log hash, actual times, coverage. Compare joins to originals. Samples never prove motion or sound.",
+      "Film continuity: cause before reaction, permission before action, full prep before test, travel before arrival. Track object ID, look, holder, place, support, pose, damage, count, attachments, visibility at shot entry, key beats, exit, across scenes, even hidden.",
+      "Film locks and limits: before generation lock characters, costumes, props, geography, light, voices, chronology. Keep last accepted state; reject drift. Follow provider limits with dated evidence. Never invent options or claim unreturned output.",
+      "Film independence: never review or accept output you requested or generated. Use fresh independent reviewers. Typed judgments (Jev) only advise.",
+      "Film harness feedback: to robertmeisner/movie-hornbook-harness, hb's to robertmeisner/hornbook, the film's to the backlog. Search open and closed issues first. Only the coordinator files, with owner permission. Else, or on security, give the owner a draft. Issues are public: no quotes, film content, secrets or anyone's paths, emails, accounts, computer or workday. Never edit harness files."
     ]
   }
 }

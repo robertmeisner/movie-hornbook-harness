@@ -1,0 +1,168 @@
+/* A film on paper: cool drawing paper and the blue pencil that animators use for lines that are not final.
+   Blue is for links and buttons, red only for a reviewer's mark, the night of the example film only for the rules. */
+:root {
+  color-scheme: light dark;
+  --paper: #edf2f4;
+  --sheet: #fbfdfd;
+  --ink: #13222b;
+  --soft: #465862;
+  --rule: #b9c9d0;
+  --blue: #0b5c82;
+  --night: #10242f;
+  --yellow: #ffc83a;
+  --display: Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Nimbus Sans Narrow", "Roboto Condensed", sans-serif-condensed, sans-serif;
+  --text: Charter, "Bitstream Charter", "Sitka Text", Cambria, "Noto Serif", Georgia, serif;
+  --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --typed: "Courier Prime", "Courier New", Courier, "Liberation Mono", monospace;
+  --side: clamp(1rem, 4vw, 3rem);
+  --gap: clamp(3.25rem, 7vw, 5.75rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0e1920; --sheet: #15252e; --ink: #e4ecef; --soft: #a4b6be; --rule: #2f4550; --blue: #82caec; --night: #1b3644; }
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 var(--text); overflow-wrap: break-word; }
+.top, main > *, footer { max-width: 76rem; margin-inline: auto; padding-inline: var(--side); }
+h1, h2, h3, b, dt, nav, .name, .button, button, .states ol { font-family: var(--display); font-weight: 600; }
+h1 { font-size: clamp(2.375rem, 1.5rem + 3.4vw, 3.75rem); line-height: 1.04; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: clamp(1.625rem, 1.4rem + .9vw, 2.125rem); line-height: 1.15; text-wrap: balance; }
+h3 { font-size: 1.375rem; line-height: 1.25; }
+p, dd, li, figcaption { max-width: 40rem; }
+p + p, h3 + p { margin-top: .6rem; }
+h2 + :not(ol) { margin-top: 1rem; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--blue); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+code, pre { font-family: var(--mono); font-size: .875em; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+img, video { display: block; width: 100%; height: auto; }
+figure { min-width: 0; }
+figcaption, .small { font-size: .9375rem; color: var(--soft); }
+figcaption { margin-top: .7rem; }
+[hidden] { display: none; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 1rem; top: -4rem; padding: .6rem 1rem; background: var(--sheet); z-index: 1; }
+.skip:focus { top: .5rem; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 2rem; padding-block: .75rem; }
+.name { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; font-size: 1.375rem; color: var(--ink); text-decoration: none; }
+.name img { width: 34px; }
+nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-inline: -.25rem; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .25rem; font-weight: 400; }
+
+main > * + * { margin-top: var(--gap); }
+
+/* What it is, the film, and one shot in four states */
+.opening { display: grid; gap: 1.5rem 4rem; padding-top: clamp(1rem, 3vw, 2.25rem); }
+.lead { font-size: 1.1875rem; line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; }
+main .actions { margin-top: 1.25rem; }
+.actions a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--display); }
+.button, button { display: inline-flex; align-items: center; min-height: 48px; padding: .5rem 1.25rem; border: 0; border-radius: 2px; background: var(--blue); color: var(--paper); font-size: 1.0625rem; text-decoration: none; cursor: pointer; }
+.button:hover, button:hover { background: var(--ink); }
+.film figure { margin-top: 1.25rem; }
+.film video { aspect-ratio: 16 / 9; background: #0b1418; }
+.film figcaption { max-width: 48rem; }
+.film figcaption b { color: var(--ink); }
+main > .states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2fr); max-width: 120rem; margin-top: clamp(1.75rem, 3.5vw, 2.75rem); padding-inline: 0; }
+.states .note, .states img, .states li:first-child { grid-column: 1 / -1; }
+.states .note { max-width: none; padding: 1rem var(--side); background: var(--sheet); font: 1.0625rem/1.5 var(--typed); }
+.states b { display: block; font-family: inherit; }
+.states ol { display: contents; }
+.states li { padding: .6rem .5rem 0; line-height: 1.3; }
+.states li:first-child { grid-row: 1; padding: 0 var(--side) .35rem; }
+.states li:nth-child(2) { padding-left: var(--side); }
+.states li span { font: .9375rem/1.4 var(--text); color: var(--soft); }
+
+/* Who does what */
+.parts { display: grid; gap: 2.5rem; }
+.parts ul { margin-top: .9rem; border-top: 1px solid; }
+.parts li { max-width: none; padding-block: .6rem; border-bottom: 1px solid var(--rule); }
+.parts .small { margin-top: .9rem; }
+
+/* Hornbook's own page, with the tasks of the example film */
+.app img { max-width: 30rem; margin-top: 1.25rem; border: 1px solid var(--rule); }
+
+/* The steps */
+.steps > ol { margin-top: 1.5rem; counter-reset: step; }
+.steps > ol > li { counter-increment: step; position: relative; max-width: none; padding: 1.5rem 0 2.75rem; border-top: 1px solid var(--rule); }
+.steps > ol > li::before { content: counter(step); display: block; margin-bottom: .35rem; font: 600 2.5rem/1 var(--display); color: var(--soft); }
+.steps figure { margin-top: 1.5rem; }
+.typed { width: 100%; margin-top: 1rem; border-collapse: collapse; font: .9375rem/1.4 var(--typed); background: var(--sheet); }
+.typed td { padding: .5rem .75rem; border-top: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
+.typed td:first-child { white-space: nowrap; }
+.typed td:last-child { color: var(--soft); }
+.strips { display: grid; gap: .9rem; }
+.strips p { max-width: none; margin-bottom: .25rem; font-size: .9375rem; color: var(--soft); }
+.strips b { color: var(--ink); }
+.repair { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 .5rem; }
+.repair img { aspect-ratio: 3 / 4; object-fit: cover; }
+.repair p { margin-top: .35rem; font-size: .9375rem; line-height: 1.3; }
+.repair figcaption { grid-column: 1 / -1; }
+
+/* The rules, on the night of the example film */
+main > .rules { max-width: none; padding-block: clamp(2.5rem, 6vw, 4.5rem); padding-inline: max(var(--side), 50% - 38rem + var(--side)); background: var(--night); color: #e4ecef; }
+.rules ul { margin-top: 1.5rem; }
+.rules li { border-top: 1px solid #3a5563; }
+.rules b { display: block; font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); line-height: 1.3; color: var(--yellow); }
+.rules p { max-width: none; padding-top: 1rem; border-top: 1px solid #3a5563; color: #b9cad1; }
+
+/* Lists with a name in the margin */
+dl { margin-top: 1rem; border-top: 1px solid var(--ink); }
+dl > div { display: grid; gap: .15rem 2rem; padding-block: .85rem; border-bottom: 1px solid var(--rule); }
+dl + p { margin-top: 1rem; }
+dt { font-size: 1.125rem; line-height: 1.4; }
+.limits ul { border-top: 1px solid var(--ink); }
+.limits li, .rules li { max-width: none; padding-block: .85rem; padding-right: max(0px, 100% - 40rem); }
+.limits li { border-bottom: 1px solid var(--rule); }
+.limits b { display: block; font-size: 1.125rem; line-height: 1.4; }
+.more ul { border-top: 1px solid var(--ink); }
+.more li { max-width: none; padding-block: .6rem; padding-right: max(0px, 100% - 40rem); border-bottom: 1px solid var(--rule); }
+
+/* Start */
+.message { max-width: 52rem; margin-block: 1.25rem; padding: 1.25rem; background: var(--sheet); border: 1px solid var(--ink); }
+.message pre { font: 1.0625rem/1.55 var(--typed); }
+.message p { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; }
+.message p:not(:has(button:not([hidden]))) { display: none; }
+
+footer { margin-top: var(--gap); padding-block: 1.75rem 2.5rem; color: var(--soft); font-size: .9375rem; }
+footer p { max-width: 44rem; }
+
+/* On a phone the picture of the tasks takes the whole width, so that its text stays readable. */
+@media (max-width: 32rem) {
+  .app img { width: calc(100% + 2 * var(--side)); max-width: none; margin-inline: calc(-1 * var(--side)); border-inline: 0; }
+}
+@media (min-width: 40.0625rem) {
+  .repair img { aspect-ratio: 16 / 9; }
+}
+@media (min-width: 56.0625rem) {
+  .film video { width: min(100%, (100vh - 11rem) * 16 / 9); } /* the buttons of the player stay on the screen of a laptop */
+  main > .states { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr); }
+  .states .note { grid-column: 1; padding-block: 1.5rem; padding-right: 1.25rem; }
+  .states img { grid-column: 2 / -1; height: 100%; aspect-ratio: 9 / 4; object-fit: cover; object-position: 50% 80%; }
+  .states li, .states li:first-child { grid-row: 2; padding: .7rem 1rem 0; }
+  .states li:first-child { grid-column: 1; padding-left: var(--side); }
+  .states li:nth-child(2) { padding-left: 1rem; }
+}
+@media (min-width: 46rem) {
+  .parts { grid-template-columns: 2fr 3fr; gap: 3rem; }
+  .steps > ol > li { padding-left: 4.5rem; }
+  .steps > ol > li::before { position: absolute; left: 0; top: 1.4rem; }
+  .strips > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: 1rem; }
+  .strips b { display: block; }
+  dl > div { grid-template-columns: 12.5rem minmax(0, 1fr); }
+}
+@media (min-width: 64rem) {
+  .opening { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); align-items: end; }
+  .steps .shown { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4rem); }
+  .steps .shown figure { margin-top: .4rem; }
+  .app, .rules, .start, .needs, .limits, .own, .more, .kit { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: clamp(2rem, 4vw, 4rem); }
+  .app > *, .rules > *, .start > *, .needs > *, .limits > *, .own > *, .more > *, .kit > * { grid-column: 2; margin-top: 0; }
+  .app > h2, .rules > h2, .start > h2, .needs > h2, .limits > h2, .own > h2, .more > h2, .kit > h2 { grid-column: 1; grid-row: 1 / span 3; }
+  .needs dl, .rules ul { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { nav, .actions, #copy, video { display: none; } }

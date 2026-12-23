@@ -1,0 +1,202 @@
+# Where each statement of the website comes from
+
+A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.687 (commit `976b44b7`). The other files are in this repository, and `npm test` looks for the quoted words in them.
+
+## Opening
+
+| On the page | Proof | Words there |
+|---|---|---|
+| Movie Harness gives an assistant such as Claude Code or Codex the steps and checks of film work | README.md | Movie Harness adds the filmmaking steps |
+|  | hornbook:README.md | Codex |
+| A rough version early; the finished pictures come after it | profiles/movie/hornbook.json | Send a new film's owner a watchable whole-story draft in minutes |
+|  | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | This comes before final rendering, finished sound and independent review |
+| It contains no video service | README.md | Installing the harness connects no image or video service |
+| You decide on the story, uploads, payments and publication | README.md | You decide the story, what to upload, what to pay for and when to publish |
+| It contains no video service: what that is | README.md | is the software that generates it. A provider such as BytePlus or ElevenLabs is the service you send the request to |
+|  | README.md | services for pictures, voices and clips charge their own prices |
+| Free and open source | README.md | Movie Harness and Hornbook are free |
+|  | LICENSE | MIT License |
+| Hornbook lets a team hand work to AI coding agents | hornbook:README.md | Hornbook lets a team hand work to AI coding agents |
+| Review by somebody else and the project’s checks before a change goes in | hornbook:README.md | A reviewer that did not build the change checks it, and your project's own checks decide whether it lands |
+| Acceptance comes after that, by you or somebody you name | hornbook:README.md | You accept each result unless you name someone else to do so |
+|  | hornbook:docs/guide/tasks.md | and the owner’s acceptance follows it |
+| No video service was used for the pictures | made here | pictures/make.py draws and measures them on this computer |
+
+## The film
+
+| On the page | Proof | Words there |
+|---|---|---|
+| A boat is lost at sea, and somebody on shore switches on the lighthouse | docs/harbour/showcase/README.md | Someone on shore throws a lever. How do you show the crew has seen the light? |
+| Our first example: 30 seconds | docs/harbour/showcase/README.md | Watch the 30-second reel |
+| Drawn sketches beside the finished pictures | docs/harbour/showcase/README.md | Compare the pointing arm in the |
+|  | docs/harbour/showcase/README.md | The drawings are above three different |
+| Choices made in the cut | docs/harbour/showcase/README.md | A cut can leave out the contradiction |
+| AI made the realistic scenes and all the sound | docs/harbour/showcase/README.md | AI made all the realistic scenes and all the sound |
+| They come from paid video services | README.md | We used BytePlus for this example |
+|  | docs/harbour/guidance/README.md | Each still holds the signed record of the services BytePlus and ElevenLabs |
+| Music and sound, no speech | docs/harbour/showcase/README.md | The main story and the storm, lever and music come from the 30-second Seedance 2.5 film |
+|  | README.md | without a single line of dialogue |
+| A small program turned the lighthouse keeper’s glove red, without AI | docs/harbour/showcase/README.md | turned the keeper’s glove red without AI |
+|  | docs/harbour/README.md | Use the supplied clip and program to turn the keeper's glove red |
+| There are terms for the film | docs/harbour/showcase/README.md | says what you may do with them |
+
+## Your part, the agents’ part
+
+| On the page | Proof | Words there |
+|---|---|---|
+| You say what the film is about and who will watch; the agents turn it into a goal | harness/video-creator/skills/film-framework/SKILL.md | Say who watches, what they gain and why they stay |
+| You look at the rough version; only you can say whether it is the right story | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | only you can say whether it is the right story |
+| You choose the look, approve payments and publication; no code to read | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | You choose the story's look and feeling, approve spending or publication |
+|  | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | No step asks you to read or change code |
+|  | README.md | You decide the story, what to upload, what to pay for and when to publish |
+| Which attempt stays is your choice | README.md | chooses a take for you |
+|  | harness/video-creator/workflows/design.md | Creative choices among options are the owner's, never a workflow node's |
+| Somebody watches at full speed and listens | harness/video-creator/skills/film-framework/procedures/video-output-review.md | Record whether the actual output was watched and heard |
+|  | README.md | Someone still needs to listen |
+| One agent, the coordinator, writes the tasks and directs the others | hornbook:docs/guide/roles.md | It is for the session that coordinates a project |
+|  | hornbook:README.md | Act as my coordinator |
+| Agents track who holds what, where the light comes from | profiles/movie/hornbook.json | Track object ID, look, holder, place, support, pose, damage, count, attachments, visibility at shot entry, key beats, exit, across scenes, even hidden |
+|  | profiles/movie/hornbook.json | before generation lock characters, costumes, props, geography, light, voices, chronology |
+| The work happens in the conversation; Hornbook’s page shows the tasks | hornbook:README.md | `hb ui` opens one read-only page for your projects |
+| The picture of that page: a real picture of the running app with six invented tasks | made here | pictures/app.py and pictures/tasks.json, in a new project with Movie Harness 0.3.23; no workflow has worked on these tasks |
+| Whoever made a shot does not review it | profiles/movie/hornbook.json | never review or accept output you requested or generated |
+|  | harness/video-creator/skills/independent-review/SKILL.md | If you authored or directed the change, disclose it and obtain another reviewer |
+
+## Steps
+
+| On the page | Proof | Words there |
+|---|---|---|
+| 1. Who watches, what they take away, why they stay | harness/video-creator/skills/film-framework/SKILL.md | Say who watches, what they gain and why they stay |
+|  | harness/video-creator/skills/film-framework/first-session.md | propose what a particular viewer will care about |
+| 2. Length, caption, picture or a line of text; one command makes a silent film | harness/video-creator/skills/shot-previsualization/SKILL.md | one picture or line of text per shot with its length in seconds |
+|  | harness/video-creator/skills/shot-previsualization/SKILL.md | It makes one silent film |
+| 2. Before final pictures, finished sound and review | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | This comes before final rendering, finished sound and independent review |
+| 2. The agents do not wait for the answer | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | it goes on with work that your remarks would not undo |
+| 3. Simple shapes, on your computer, without AI | harness/video-creator/skills/film-framework/first-session.md | Show a short local rehearsal without AI as the first result for a new scene |
+| 3. `film-previs`: first, last and one in between | harness/video-creator/workflows/film-local/README.md | Each shot contributes its first, key and last frames |
+| 4. One way for each shot | harness/video-creator/skills/shot-technique/SKILL.md | Choose how each film shot is made |
+| 4. Paid only with a recorded permission | profiles/movie/hornbook.json | never spend, upload to providers, publish, tag, handle new credentials, decide canon or act on accounts unless prior recorded owner consent covers it |
+| 4. `film-request-preflight`: are the files the ones the request names | harness/video-creator/workflows/film-request-preflight/film-request-preflight.yaml | A pinned file whose state is not "match", or a failed project preflight, is at least a major finding |
+| 4. Agents that did not write the request read it; it is not sent to the video service | harness/video-creator/workflows/design.md | an independent Grill and a pre-submit release review of the exact request. No provider call |
+| 5. `film-output-review`: every half second, first and last, sound measured | harness/video-creator/workflows/design.md | The deterministic 0.5-second frame grid with first and last frames |
+|  | harness/video-creator/workflows/design.md | it records the ffmpeg calls, integrated LUFS |
+| 5. Compared with the request by an agent that did not make it | harness/video-creator/workflows/film-output-review/film-output-review.yaml | A fresh reviewer that did not make the output compares it with the request |
+| 5. Proposes to keep, to reject or to ask you | harness/video-creator/workflows/film-output-review/film-output-review.yaml | enum: [select, reject, owner-decision] |
+| 6. `film-repair-check` fails on a change outside the allowed area | harness/video-creator/workflows/film-local/README.md | Any outside change or no inside change fails the command |
+| 3 and 6. `film-previs` and `film-repair-check` run without AI | README.md | can run on your computer with Node and raw frames |
+| 6. The first two tries were refused, the second for one pixel in one picture | made here | 144 pictures; comment in pictures/make.py; try 1: 7,964 pixels outside; try 2: 1 pixel, picture 75; try 3: 838,865 inside, 0 outside |
+| 7. `film-cut-review`: films of a few minutes, a longer one by hand; pictures of the film above the originals | harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md | about 8 minutes 19 seconds. Review a longer one by hand |
+|  | README.md | shows the frames at every join above the original frames they came from |
+| 7. You decide on the publication and its place | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | Your publication instruction names the version and destination |
+
+## Rules
+
+| On the page | Proof | Words there |
+|---|---|---|
+| The rough version comes first | profiles/movie/hornbook.json | Send a new film's owner a watchable whole-story draft in minutes |
+| Nobody reviews a shot that they made | profiles/movie/hornbook.json | never review or accept output you requested or generated |
+| No payment, no upload to a video service and no publication without your permission | profiles/movie/hornbook.json | never spend, upload to providers, publish, tag, handle new credentials, decide canon or act on accounts unless prior recorded owner consent covers it |
+| It is written down beforehand, with the files, the highest cost and the number of tries | harness/video-creator/skills/film-framework/templates/generation-authorization.md | Action and allowed uploaded references |
+|  | harness/video-creator/skills/film-framework/templates/generation-authorization.md | Reserved maximum and remaining cumulative budget |
+|  | harness/video-creator/skills/film-framework/templates/generation-authorization.md | Retry count/cost stop condition |
+| A plan or a setting does not count | profiles/movie/hornbook.json | Plans, packets, settings, workflows grant none |
+| Requests, originals and rejected attempts are kept | profiles/movie/hornbook.json | On return first save unchanged outputs and rejects |
+| Written instructions, not locks; keys stay with you | profiles/movie/hornbook.json | Owner decides creative feedback and keeps credentials |
+|  | harness/video-creator/skills/film-framework/templates/generation-authorization.md | Credential handling: owner-held |
+
+## Start
+
+| On the page | Proof | Words there |
+|---|---|---|
+| The message: the words of the README, with a scene of our own at the end | README.md | Make a first rehearsal without AI. Read project rules and check Git, existing |
+| The result is a film that you can play | README.md | Give me a playable MP4 or GIF |
+| Works before anything is installed | harness/video-creator/skills/film-framework/first-session.md | You can do this before installing the harness using available local tools |
+| “Using it” in the README; the assistant can do it | README.md | ## Using it |
+|  | README.md | ask your assistant to set it up |
+
+## What it needs
+
+| On the page | Proof | Words there |
+|---|---|---|
+| Computers | hornbook:README.md | Supported platforms: `win32-x64` |
+| On a Mac with Apple silicon the film tools pass their tests | made here | public test run 51242411762 of 2026-12-23 on macOS 15: 203 tests, the six-second shot, and the package built from the published version. `hb init` and `hb apply` have not run there |
+| Nobody has tested the whole installation there yet | README.md | nobody has tested the whole installation yet |
+|  | hornbook:README.md | and `darwin-arm64` (macOS), unverified |
+| 20 GB of free disk space; a small film can set a lower number | README.md | 20 GB of free space on the disk with your home folder. With less, Hornbook starts no run, because every run works in a copy of the project |
+| Git, Node.js, Git Bash; the README names the version | README.md | Git, Node 22 or later and, on Windows, Git Bash |
+| Movie Harness and Hornbook are free | README.md | Movie Harness and Hornbook are free |
+| Claude Code or Codex; the AI steps use your account and can cost money | hornbook:README.md | Codex |
+|  | README.md | The other three workflows use your project's chosen AI service for review |
+|  | README.md | limits of $5 per step, $10 per run and $25 per day |
+| FFmpeg | harness/video-creator/skills/film-framework/first-session.md | A reel of stills with text and the review of a clip or a cut also need the `ass` filter |
+| C++ compiler, Blender or a browser | harness/video-creator/skills/shot-previsualization/SKILL.md | Reuse an existing Blender scene |
+|  | harness/video-creator/skills/film-framework/first-session.md | try C++17 first when permitted |
+
+## What it does not do
+
+| On the page | Proof | Words there |
+|---|---|---|
+| Makes no film by itself | README.md | None of these checks submits a generation request, uploads your film to a video generator or chooses a take for you |
+| Brings no video service | README.md | Installing the harness connects no image or video service |
+| Reviewing agents read the request and look at pictures through your account | harness/video-creator/workflows/film-request-preflight/film-request-preflight.yaml | then the request load.json names and every source file it pins |
+|  | harness/video-creator/workflows/film-output-review/film-output-review.yaml | open and look at every sheet image it lists |
+| Compares with the request and the plan; taste stays with people | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | only you can say whether it is the right story |
+| Measures loudness and silence; a person listens | harness/video-creator/workflows/design.md | silences |
+|  | README.md | Someone still needs to listen |
+| Samples can miss something between them | profiles/movie/hornbook.json | Samples never prove motion or sound |
+|  | harness/video-creator/skills/film-framework/procedures/video-output-review.md | A grid may miss a cut or contact between samples |
+
+## What is in it
+
+| On the page | Proof | Words there |
+|---|---|---|
+| Story and plan | harness/video-creator/skills/creative-development/SKILL.md | Develop a film treatment and film-specific visual bible, then prepare concrete look-and-feel choices for owner approval. |
+|  | harness/video-creator/skills/canon-and-script/SKILL.md | Write or revise film scripts with cited canon, exact dialogue and explicit action causality. |
+|  | harness/video-creator/skills/explainer-storytelling/SKILL.md | Help an audience test an idea and understand the result. |
+|  | harness/video-creator/skills/storyboard-and-continuity/SKILL.md | Plan shots and boundary states, then test spatial, physical and speech-to-action continuity across film clips. |
+|  | harness/video-creator/skills/shot-technique/SKILL.md | Choose how each film shot is made (a recording of real software, graphics drawn by code, a generated clip, a still or the edit), find a tool the owner has or can use for free, and prepare one owner question only when the right tool is not easily available. |
+| Rehearsal | harness/video-creator/skills/shot-previsualization/SKILL.md | Rehearse shots, timing and camera moves locally. |
+|  | harness/video-creator/skills/physical-plausibility/SKILL.md | Test the physical logic of a scene against visible evidence and the rules of its world. |
+|  | harness/video-creator/skills/motion-reference-planning/SKILL.md | Plan targeted image repairs and video action with drawings on photos or frames, blocking diagrams and storyboard guides, mapped to the controls the selected tool supports. |
+| Shots and sound | harness/video-creator/skills/software-recording/SKILL.md | Capture real software in action with demo data and keep its output intact. |
+|  | harness/video-creator/skills/coded-graphics/SKILL.md | Make a repeatable film graphic from numbered frames. |
+|  | harness/video-creator/skills/audio-production/SKILL.md | Plan or produce exact film speech, causal sound events and a separately generated continuous score without contaminating video prompts. |
+|  | harness/video-creator/skills/asset-production/SKILL.md | Prepare and qualify film assets, sources and rights. |
+|  | harness/video-creator/skills/video-provider-selection/SKILL.md | Compare video services for a shot by reference support, rights, sound, cost and recovery. |
+|  | harness/video-creator/skills/prompt-engineering/SKILL.md | Compile exact film locks and timing into provider-specific image, video and audio prompts, with local dry-run validation. |
+| Cut and repair | harness/video-creator/skills/edit-and-conform/SKILL.md | Make a reversible first cut from local footage or assemble and check a versioned edit with sound. |
+|  | harness/video-creator/skills/selective-video-repair/SKILL.md | Keep a good take and change only a bounded detail using a local renderer or an editorial composite. |
+| Review and delivery | harness/video-creator/skills/independent-review/SKILL.md | Review a film-production change from a fresh contract and raw evidence, returning findings without editing the reviewed work. |
+|  | harness/video-creator/skills/evidence-verification/SKILL.md | Run film-workspace checks and meaningful negative cases, reporting exact evidence and the practical limits of each claim. |
+|  | harness/video-creator/skills/release-delivery/SKILL.md | Prepare a versioned review or final film delivery, report concrete release blockers and publish only within explicit owner authorization. |
+| From one day to the next | harness/video-creator/skills/film-framework/SKILL.md | Shared film-production framework for the video-creator skills; holds the role cards, prompt library, record templates, operating procedures, workflow plans and skills registry. |
+|  | harness/video-creator/skills/production-intake/SKILL.md | Scope or resume a film task, assign ownership and retain a coherent source snapshot before production begins. |
+|  | harness/video-creator/skills/knowledge-upkeep/SKILL.md | Retain cited production facts, decisions, lessons and handovers as append-only evidence, with explicit supersession and bounded retrieval. |
+|  | harness/video-creator/skills/incident-recovery/SKILL.md | Diagnose film-source, continuity, generation or tooling failures from retained evidence and plan a bounded revision without overwriting accepted work. |
+|  | harness/video-creator/skills/harness-improvement/SKILL.md | Carry useful findings, owner corrections and changes in approach through a tested, reviewed self-improvement loop. |
+|  | harness/video-creator/skills/harness-update/SKILL.md | Take a newer film harness or hb into a film project in the right order, record a change to the project's own components without moving other pins, and wait for a harness change until a published version holds it. |
+
+## Add what your film needs
+
+| On the page | Proof | Words there |
+|---|---|---|
+| A rule for every agent | hornbook:docs/guide/customising.md | short rules every agent and workflow step must receive go in the policy in `hornbook.json` |
+| A skill with what only your film knows | README.md | Tell it where the files are, which checks to run, which story details are settled |
+| A workflow of your own | hornbook:docs/guide/customising.md | `hb component enable authoring` |
+
+## Read on and the foot
+
+| On the page | Proof | Words there |
+|---|---|---|
+| The newest version, and what changed in it | AGENTS.md | This repository on GitHub gets releases, the project’s website and issue work |
+| Everybody can read the reports; what to leave out | README.md | leave out your film's title, story and media, secrets, private paths, email addresses and anything about a person's accounts |
+| A security problem is reported privately | README.md | Report a security problem [privately on GitHub] |
+| Not every report is taken up | README.md | or with the reason when the project will not do it |
+| AI agents write and review the versions; an AI coordinator runs this work and publishes each version | AGENTS.md | from the coordinator only |
+|  | AGENTS.md | The coordinator publishes every accepted version |
+|  | AGENTS.md | The coordinator decides. |
+| MIT licence for the software and documentation | README.md | covers the software and documentation |
+| It covers the pictures of “The Last Tram” too | made here | pictures/make.py, a program of this repository, draws them without AI |
+| It does not cover “Bring them home” and the other example films | README.md | The example films are not under the MIT License |
+| The licence does not cover Hornbook’s name, its logo and the photos behind its page | hornbook:TRADEMARKS.md | It grants no right to the names "Hornbook" and "hb", or to any logo |
+|  | hornbook:THIRD-PARTY-NOTICES.md | free photos under the Unsplash License |

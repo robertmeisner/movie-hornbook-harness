@@ -8,7 +8,7 @@ const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], 
 function identity(line, role) {
   // The maintainer's GitHub account ID and login are public. Reject other identities.
   if (!/ <946465\+robertmeisner@users\.noreply\.github\.com> \d+ [+-]\d{4}$/.test(line)) {
-    throw new Error('Unapproved release email for ' + role + '. Stop before pushing. See docs/before-opening.md.')
+    throw new Error('Unapproved release email for ' + role + '. Stop before pushing. See docs/releasing.md.')
   }
 }
 
