@@ -1,0 +1,18 @@
+{
+  "prompt.txt": "e6b3c44dc83f4c3183985bca3a82c528dfa297825276b019ce87c38470d3d32c",
+  "results/agent/powrot.blend": "e49adb59148eb31082138581454648c2ee9e4f9fdcfa7b24db997b88376f6d4f",
+  "results/agent/powrot.mp4": "c826a96855fd6d9cfb5792f2c27e1cd6e5d7eda93849383a1cc3d26112c7fcf3",
+  "results/agent/powrot.py": "0026008fbeb15419ebbc171950230e7ebff4d1fdb5e581e16bd19ef3807b8f0f",
+  "results/directed/Watch.blend": "db528c170bb75a415d54d3b028e23c41af3772f9c6b91455968b696d7567aa33",
+  "results/directed/Watch.mp4": "cb865675722dc8caa4c647ddf18ba0c09e2acfc5c691062aa17d81776329f7e1",
+  "results/directed/angles.png": "710e4d6e310ed20e3c9f0f0a2ef84c03f953fa454832bdb185d43cf8ce5c24ff",
+  "results/directed/watch3d.py": "5d5d6bd942dd2c36b0904db5755a7bdd54ea92cc52839e51645c101c671f6f93",
+  "results/projected/powrot.mp4": "c677ae3bd12332f9e09c5562a1f46f67915c5b87fa9800c7ae465a117bb5d94e",
+  "results/projected/powrot.py": "49e69aaeccf907e264bb1732346bb745c4c3095f927e8990e9dda41e52c759c5",
+  "start/WORLD.md": "8c710afada61fa2ddb92633a596854de6b8a7f50104e136b0024ddfde45a1889",
+  "start/assets/registry.json": "4218a24ceda4ae036a13f8db6627abafeadd29b37ba4d15d31c47e9a088788a8",
+  "start/assets/sources/latarnia/inspection.png": "536adc1950f4d72ff21aad9027c038819ea33fd0d295c8462617922b6ae6a8cc",
+  "start/assets/sources/latarnia/plan.png": "f3ddb803e33e5ce36e9cf207bf59131c968cda4a3ed0c5c6ff80c26849f3a738",
+  "start/assets/sources/latarnia/watch.gif": "a25ba2d5a05e0629eb51d3bef5b52e2fbbe7bffd0b749172d930ea4c5531c5a0",
+  "start/assets/sources/latarnia/watch.py": "b5cfb08b6768f1e60c4acf783399c50ae208e5f24be08e3af378cc207d0e5238"
+}

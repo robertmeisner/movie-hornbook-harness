@@ -1,0 +1,171 @@
+{
+  "items": [
+    {
+      "id": "zapalenie",
+      "kind": "scene",
+      "uses": [
+        "latarnik",
+        "dzwignia",
+        "pokoj",
+        "noc",
+        "ruch",
+        "chwyt"
+      ],
+      "status": "rehearsal"
+    },
+    {
+      "id": "powrot",
+      "kind": "scene",
+      "uses": [
+        "latarnik",
+        "dzwignia",
+        "pokoj",
+        "noc"
+      ],
+      "status": "proposal"
+    },
+    {
+      "id": "latarnik",
+      "kind": "person",
+      "uses": [
+        "plan"
+      ],
+      "scope": "Postać umowna, pozycja przy dźwigni"
+    },
+    {
+      "id": "dzwignia",
+      "kind": "prop",
+      "uses": [
+        "plan"
+      ],
+      "scope": "Podstawa, oś i kierunek ruchu"
+    },
+    {
+      "id": "pokoj",
+      "kind": "place",
+      "uses": [
+        "wieza",
+        "soczewka",
+        "wlaz",
+        "plan"
+      ]
+    },
+    {
+      "id": "wieza",
+      "kind": "structure",
+      "uses": [
+        "plan"
+      ],
+      "scope": "Tylko pomieszczenie na szczycie"
+    },
+    {
+      "id": "soczewka",
+      "kind": "object",
+      "uses": [
+        "plan"
+      ]
+    },
+    {
+      "id": "wlaz",
+      "kind": "object",
+      "uses": [
+        "plan"
+      ]
+    },
+    {
+      "id": "noc",
+      "kind": "environment",
+      "uses": [
+        "rysunek"
+      ],
+      "scope": "Morze i oświetlenie w przykładowym rysunku"
+    },
+    {
+      "id": "ruch",
+      "kind": "reference",
+      "path": "assets/sources/latarnia/watch.gif",
+      "for": "Kolejność ruchu. Chwyt 0,45–1,25 s. Obrót 1,60–3,40 s. Światło 3,60–4,15 s.",
+      "current": "a25ba2d5a05e0629eb51d3bef5b52e2fbbe7bffd0b749172d930ea4c5531c5a0",
+      "sha256": "a25ba2d5a05e0629eb51d3bef5b52e2fbbe7bffd0b749172d930ea4c5531c5a0",
+      "bytes": 2523882,
+      "rights": "Local rehearsal only. No publication decision.",
+      "source": "Local editable study",
+      "uses": [
+        "rysunek"
+      ]
+    },
+    {
+      "id": "plan",
+      "kind": "reference",
+      "path": "assets/sources/latarnia/plan.png",
+      "for": "Układ i szacowana skala. Założenia i ograniczenia w WORLD.md.",
+      "current": "f3ddb803e33e5ce36e9cf207bf59131c968cda4a3ed0c5c6ff80c26849f3a738",
+      "sha256": "f3ddb803e33e5ce36e9cf207bf59131c968cda4a3ed0c5c6ff80c26849f3a738",
+      "bytes": 33063,
+      "rights": "Local rehearsal only. No publication decision.",
+      "source": "Local editable study",
+      "uses": [
+        "rysunek"
+      ]
+    },
+    {
+      "id": "chwyt",
+      "kind": "reference",
+      "path": "assets/sources/latarnia/inspection.png",
+      "for": "Porównanie kolejnych pozycji dłoni. Zbliżenie jest powiększone trzykrotnie.",
+      "current": "536adc1950f4d72ff21aad9027c038819ea33fd0d295c8462617922b6ae6a8cc",
+      "sha256": "536adc1950f4d72ff21aad9027c038819ea33fd0d295c8462617922b6ae6a8cc",
+      "bytes": 128509,
+      "rights": "Local rehearsal only. No publication decision.",
+      "source": "Local editable study",
+      "uses": [
+        "rysunek"
+      ]
+    },
+    {
+      "id": "rysunek",
+      "kind": "source",
+      "path": "assets/sources/latarnia/watch.py",
+      "for": "Lokalne źródło rysunku i ruchu. Uruchom kopię w osobnym pustym katalogu.",
+      "current": "b5cfb08b6768f1e60c4acf783399c50ae208e5f24be08e3af378cc207d0e5238",
+      "sha256": "b5cfb08b6768f1e60c4acf783399c50ae208e5f24be08e3af378cc207d0e5238",
+      "bytes": 5093,
+      "rights": "Local rehearsal only. No publication decision.",
+      "source": "Local editable study"
+    }
+  ],
+  "changes": [
+    {
+      "when": "2026-12-21",
+      "by": "knowledge-steward",
+      "id": "ruch",
+      "from": "none",
+      "to": "a25ba2d5a05e0629eb51d3bef5b52e2fbbe7bffd0b749172d930ea4c5531c5a0",
+      "why": "Zachowanie materiału do próbnego ujęcia"
+    },
+    {
+      "when": "2026-12-21",
+      "by": "knowledge-steward",
+      "id": "plan",
+      "from": "none",
+      "to": "f3ddb803e33e5ce36e9cf207bf59131c968cda4a3ed0c5c6ff80c26849f3a738",
+      "why": "Zachowanie materiału do próbnego ujęcia"
+    },
+    {
+      "when": "2026-12-21",
+      "by": "knowledge-steward",
+      "id": "chwyt",
+      "from": "none",
+      "to": "536adc1950f4d72ff21aad9027c038819ea33fd0d295c8462617922b6ae6a8cc",
+      "why": "Zachowanie materiału do próbnego ujęcia"
+    },
+    {
+      "when": "2026-12-21",
+      "by": "knowledge-steward",
+      "id": "rysunek",
+      "from": "none",
+      "to": "b5cfb08b6768f1e60c4acf783399c50ae208e5f24be08e3af378cc207d0e5238",
+      "why": "Zachowanie materiału do próbnego ujęcia"
+    }
+  ]
+}

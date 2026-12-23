@@ -1,0 +1,6 @@
+# Preserve the exact input and output bytes even in a Windows checkout.
+start/** -text whitespace=cr-at-eol,-blank-at-eof
+results/**/*.py -text whitespace=cr-at-eol,-blank-at-eof
+*.blend binary
+*.gif binary
+*.mp4 binary

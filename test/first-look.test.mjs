@@ -1,0 +1,35 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const skills = new URL('../harness/video-creator/skills/', import.meta.url)
+const read = path => readFileSync(new URL(path, skills), 'utf8')
+const anchor = title => title.trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replaceAll(' ', '-')
+
+const page = 'film-framework/procedures/owner-viewing.md'
+const sections = path => read(path).split(/^## /m).slice(1)
+  .map(text => ({ id: anchor(text.split(/\r?\n/)[0]), text }))
+
+function follow(from, text, to) {
+  const target = new URL(to, skills)
+  const links = [...text.matchAll(/\]\(([^)]+)\)/g)].map(([, href]) => new URL(href, new URL(from, skills)).href)
+  assert.ok(links.includes(target.href), from + ' needs a link to ' + to)
+  const [path, id] = to.split('#')
+  assert.ok(sections(path).some(s => s.id === id), 'Missing section ' + to)
+}
+
+test('every page that starts a new film leads to the first look, and the first look to how it is made', () => {
+  for (const from of ['film-framework/SKILL.md', 'production-intake/SKILL.md',
+    'film-framework/procedures/production-cycle.md', 'film-framework/procedures/new-film.md',
+    'coded-graphics/explainer.md']) follow(from, read(from), page + '#the-first-look')
+  const look = sections(page).find(s => s.id === 'the-first-look')
+  follow(page, look.text, 'shot-previsualization/SKILL.md#3-show-the-cheapest-useful-version-first')
+})
+
+test('the production plan shows the owner the story before its locks are set', () => {
+  const { steps } = JSON.parse(read('film-framework/workflows/registry.json'))
+    .workflows.find(w => w.id === 'film-production')
+  const needs = id => steps.find(s => s.id === id)?.needs.toSorted()
+  assert.deepEqual(needs('owner-first-look'), ['timed-read-animatic'])
+  assert.deepEqual(needs('continuity-bible'), ['owner-first-look', 'timed-read-animatic'])
+})

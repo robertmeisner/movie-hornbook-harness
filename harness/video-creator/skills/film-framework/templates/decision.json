@@ -1,0 +1,15 @@
+{
+  "id": "decision-REPLACE-ID",
+  "type": "decision",
+  "title": "REPLACE decision question and chosen scope",
+  "status": "proposed",
+  "summary": "REPLACE options, consequence, authority and acceptance evidence. Proposed is not current policy.",
+  "tags": ["REPLACE-film-or-topic"],
+  "sources": [{"path": "REPLACE-existing-retained-source", "locator": "REPLACE-specific-heading-line-or-JSON-pointer"}],
+  "updatedAt": "REPLACE-ISO-8601-UTC-TIME",
+  "supersedes": [],
+  "authority": "REPLACE-owner-decision-or-review-scope",
+  "appliesTo": ["REPLACE-explicit-scope"],
+  "reviewedBy": [],
+  "confidence": "REPLACE-evidence-and-uncertainty"
+}

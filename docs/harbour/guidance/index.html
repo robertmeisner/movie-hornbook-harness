@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Lighthouse · Movie Harness for Hornbook</title>
+  <meta name="description" content="Scrub through a five-second rescue. See how three moving sketches became three short films, then try directing your own version.">
+  <link rel="stylesheet" href="cinema.css">
+  <script defer src="directions.js"></script>
+  <script defer src="cinema.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 42 32" width="38" height="30" fill="currentColor" aria-hidden="true"><path d="M17 7l4-5 4 5zm0 2h8v5h-8zm1 7h6l2 12H16zM12 29h18v2H12zM0 5l14 5v3L0 16zm42 0L28 10v3l14 3z"/></svg> Movie Harness <span>for Hornbook</span></div>
+  <nav aria-label="Demo"><a href="#compare">Compare</a><a class="reel" href="../showcase/bring-them-home.mp4" aria-label="Watch the 30-second Movie Harness showcase with sound">▶ <span>Watch </span>30s</a><a href="#direct">Direct a scene ↓</a></nav>
+</header>
+<main>
+  <section id="compare" aria-labelledby="title">
+    <div class="intro">
+      <div><p class="eyebrow">01 &nbsp; / &nbsp; Five seconds at sea</p><h1 id="title">The Lighthouse<span>.</span></h1></div>
+      <p class="pitch">A boat disappears in the spray. A keeper pulls a lever. <strong>How much should you show the AI model before it makes the film?</strong></p>
+    </div>
+    <div class="mobile choices" id="view" aria-label="Visible comparison" role="group"></div>
+    <div id="grid" class="grid"></div>
+    <noscript><p>Enable JavaScript for the synchronized controls or <a href="three-ways.mp4">watch the three films together</a>.</p></noscript>
+    <div class="transport">
+      <button id="play" class="gold" type="button" aria-label="Play from start">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path id="icon" d="M5 2l12 8L5 18Z"/></svg>
+        <span>Play</span>
+      </button>
+      <output id="clock" for="seek">1.67 s</output>
+      <div class="track">
+        <input id="seek" aria-label="Film position in frames" type="range" min="0" max="120" value="40" step="1">
+        <div class="chapters"><button data-frame="0" type="button">01 &nbsp;Open sea</button><button data-frame="72" type="button">02 &nbsp;The lever</button></div>
+      </div>
+      <div class="steps"><button id="back" aria-label="Previous frame" title="Previous frame">‹</button><button id="next" aria-label="Next frame" title="Next frame">›</button></div>
+    </div>
+    <div class="below">
+      <p id="observe" role="status">Drag the timeline to compare the boats and the waves.</p>
+      <a href="three-ways.mp4">Play with a shared sound mix ↗</a>
+    </div>
+    <details class="notes"><summary>What did the model actually receive?</summary>
+       <p>Each column shows our moving sketch above the film Seedance 2.6 returned. The first two sketches run for five seconds. Rich used the first five seconds of an eight-second video, plus two still pictures of the <a href="../../harbour-approach.webp">boat</a> and <a href="../../harbour-switch.webp">keeper</a>. The model saw the entire video and was asked to leave out the port.</p>
+       <p>All three films run at 24 frames per second. Rich cuts one frame early and its light starts during the pull. The other films cut at three seconds. The last sketch frame holds for one extra frame. The player starts muted. Open an original below a column to hear its own audio, including a squeak in Shaded and a bubbling sound in Rich. The separate comparison uses a local sound mix.</p>
+       <p>With the same colour sketch and stills, three different prompts gave us very similar films. We kept the Rich result and changed both the words and sketches for the others. One take each cannot tell us which change mattered most.</p>
+    </details>
+    <div class="below"><p>AI made these films and their sound. They are not under the MIT License. <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">See what you may do with them</a></p></div>
+  </section>
+  <section id="direct" aria-labelledby="direct-heading">
+    <div class="intro"><div><p class="eyebrow">02 &nbsp; / &nbsp; Try the controls</p><h2 id="direct-heading">Direct the scene<span>.</span></h2></div>
+      <p class="pitch">Choose what the model sees and how closely it follows the action. This changes the written prompt only. <strong>Nothing is sent or billed.</strong></p>
+    </div>
+    <div class="desk">
+      <div class="controls">
+        <h3 id="ref-title">Visual detail</h3>
+        <div class="choices" id="detail" role="group" aria-labelledby="ref-title"></div>
+        <p id="ref-info"></p>
+        <h3 id="action-title">Choreography</h3>
+        <div class="choices" id="choreography" role="group" aria-labelledby="action-title"></div>
+        <p id="action-info"></p>
+        <h3><label for="cut">Cut from boat to keeper</label> <output id="time" for="cut"></output></h3>
+        <input id="cut" type="range" min="2" max="3.5" step=".25" value="3">
+        <div class="lengths"><span>Boat <b id="boat"></b></span><span>Keeper <b id="keeper"></b></span></div>
+        <button id="reset">Use the original timing</button>
+      </div>
+      <article class="paper" aria-labelledby="receipt">
+        <div class="paper-head"><h3 id="receipt" aria-live="polite"></h3><button id="copy">Copy prompt</button></div>
+        <p id="receipt-note"></p>
+        <div id="prompt"></div>
+        <p id="copied" role="status"></p>
+      </article>
+    </div>
+  </section>
+</main>
+<footer><span>Movie Harness for Hornbook</span><a href="#compare">Back to the films ↑</a></footer>
+</body>
+</html>

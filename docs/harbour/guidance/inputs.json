@@ -1,0 +1,36 @@
+{
+  "wireframe": {
+    "video": {
+      "file": "loose-guide.mp4",
+      "sha256": "c7e509e757cdf7b6b97ae38651f2a51295867cba1170aebe5291e7c1198663e0"
+    },
+    "images": [],
+    "exclude": "Video 1 is just seven storyboard poses. Use them for the order of events. Fill the gaps with continuous human movement and realistic ocean physics. Render a real weathered fishing boat and a real adult keeper in wet navy oilskins. Never show line drawings, outlines, frozen poses, text or diagrams. Natural open-air surf, no underwater bubbling.",
+    "looseExclude": "Video 1 is just seven storyboard poses. Use them for the order of events. Invent the camera positions and spacing. Fill the gaps with continuous human movement and realistic ocean physics. Render a real weathered fishing boat and a real adult keeper in wet navy oilskins. Never show line drawings, outlines, frozen poses, text or diagrams. Natural open-air surf, no underwater bubbling."
+  },
+  "shaded": {
+    "video": {
+      "file": "guided-guide.mp4",
+      "sha256": "991f13c861309e70b5fa644778aec19dd277c8bb01ec968b54fb99b9bb6c3d81"
+    },
+    "images": [],
+    "exclude": "Video 1 shows the motion and staging. Replace the simplified shapes with a real fishing boat, a real adult in wet navy oilskins and heavy iron machinery. Use natural colour, textured water and sunset light. Avoid flat shading, animation, text or graphics. Natural open-air surf, no underwater bubbling."
+  },
+  "rich": {
+    "video": {
+      "file": "../../harbour-rehearsal.mp4",
+      "sha256": "f9a2bc877bd501013aa4a98a2c18c8420167189b1c4d93881a308a3031ccfd82"
+    },
+    "images": [
+      {
+        "file": "../../harbour-approach.webp",
+        "sha256": "8cdd89bc19da796139894d1d3e3cd4c9fbc961a1492c0b77f15740f173598d5c"
+      },
+      {
+        "file": "../../harbour-switch.webp",
+        "sha256": "278be42cdc4e9685edc2fe5cde5c8dcf66ca824a2dcc99c61dba09311978901f"
+      }
+    ],
+    "exclude": "Image 1 defines the boat and sea. Image 2 defines the keeper, clothing, lever and light quality. Its grip is a moment during the action, not the starting pose. Ignore Video 1 after five seconds, including the port. Leave out the sketch style, placeholder colours, captions and graphics."
+  }
+}

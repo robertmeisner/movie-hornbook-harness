@@ -1,0 +1,31 @@
+name: film-repair-check
+# hb:about Count allowed pixels and changes inside the allowance in every frame. Review stays pending.
+description: Check a local repair in one repository-relative packet folder. Read pinned raw data only and save previews and per-frame counts to the run artifacts. Counts cannot show whether the target was hidden or stayed correct. Follow film-framework/procedures/whole-shot-review.md to inspect every frame. Review stays pending.
+provider: {{provider}}
+model: {{model}}
+effort: {{effort}}
+nodes:
+  - id: provenance # hb:gate
+    # hb:about Check the installed release and record which revision is under inspection.
+    bash: |
+      set -euo pipefail
+      node .archon/workflows/hornbook/.shared/gate.mjs verify {{releaseId}} {{coreDigest}}
+      node .archon/workflows/hornbook/.shared/gate.mjs provenance "$ARTIFACTS_DIR" "$WORKFLOW_ID" film-repair-check "$ARGUMENTS"
+
+  - id: measure # hb:gate
+    # hb:about Count changes inside the allowance for each frame and show the first change outside it.
+    depends_on: [provenance]
+    bash: |
+      set -euo pipefail
+      node .archon/workflows/hornbook/film-local/run.mjs film-repair-check "$ARGUMENTS" "$ARTIFACTS_DIR/film-repair-check" --workflow --fill
+
+  - id: final-gate # hb:gate
+    # hb:about Confirm that the report exists and the project and its backlog stayed unchanged.
+    depends_on: [measure]
+    trigger_rule: all_done
+    bash: |
+      set -euo pipefail
+      node .archon/workflows/hornbook/.shared/gate.mjs verify {{releaseId}} {{coreDigest}}
+      node .archon/workflows/hornbook/.shared/gate.mjs untouched "$ARTIFACTS_DIR"
+      node -e 'const r = JSON.parse(require("node:fs").readFileSync(process.argv[1])); if (r.kind !== "film-repair-check" || r.error !== null) process.exit(1)' "$ARTIFACTS_DIR/film-repair-check/report.json"
+      test -z "$(git status --porcelain)"

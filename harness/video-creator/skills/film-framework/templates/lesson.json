@@ -1,0 +1,14 @@
+{
+  "id": "lesson-REPLACE-ID",
+  "type": "lesson",
+  "title": "REPLACE demonstrated failure and prevention",
+  "status": "proposed",
+  "summary": "REPLACE observed failure, cause supported by evidence, narrow proposal, fixture or mutation result and independent review. This lesson does not change canon or policy by itself.",
+  "tags": ["REPLACE-production-topic"],
+  "sources": [{"path": "REPLACE-existing-retained-evidence", "locator": "REPLACE-specific-heading-line-or-JSON-pointer"}],
+  "updatedAt": "REPLACE-ISO-8601-UTC-TIME",
+  "appliesTo": ["REPLACE-explicit-scope"],
+  "reviewedBy": [],
+  "confidence": "REPLACE-observed-versus-hypothesized",
+  "revisitAfter": "REPLACE-next-relevant-production-or-evidence-date"
+}

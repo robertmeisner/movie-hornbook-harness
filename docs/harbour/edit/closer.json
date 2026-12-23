@@ -1,0 +1,20 @@
+{
+  "cuts": [
+    {
+      "id": "boat",
+      "file": "../guidance/loose.mp4",
+      "sha256": "5ba0c27459fcb1a27d0f5da3dd936b9578238a61bf252ae133869e0fd263d0bf",
+      "in": 0,
+      "out": 72,
+      "why": "Hold through the breaking wave so we see the boat surface again."
+    },
+    {
+      "id": "keeper",
+      "file": "../guidance/close.mp4",
+      "sha256": "ba669c185d158f602b2fbacad765503d7cea7dc7c31acf46ff31177ca8b744bb",
+      "in": 71,
+      "out": 119,
+      "why": "Move closer so the audience can see the glove close on the handle."
+    }
+  ]
+}

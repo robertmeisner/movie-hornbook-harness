@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "taskId": "REPLACE current work package",
+  "status": "proposed",
+  "findings": [
+    {
+      "id": "REPLACE stable finding ID",
+      "kind": "correction | positive-finding | approach-change",
+      "finding": "REPLACE concrete observation",
+      "evidence": [{"path": "REPLACE existing retained evidence", "locator": "REPLACE exact location or media time", "sha256": "REPLACE actual hash when applicable"}],
+      "priorAssumption": "REPLACE old belief or current rule",
+      "affectedGuidance": [{"path": "REPLACE current point of use", "locator": "REPLACE governing paragraph"}],
+      "disposition": "applied | confirmed-existing-rule | pending",
+      "changeOrRationale": "REPLACE applied correction, confirmed-rule rationale, or concrete pending reason",
+      "supersessionEvidence": "REPLACE retained prior assumption/change evidence; not deletion of history",
+      "check": {"kind": "regression | independent-forward-test | evidence-confirmation", "path": "REPLACE retained actual check", "result": "PASS | FAIL | unrun"},
+      "independentReview": {"reviewer": "REPLACE uninvolved reviewer", "path": "REPLACE actual review", "verdict": "PASS | FAIL | pending"},
+      "owner": "REPLACE responsible role",
+      "nextAction": "REPLACE specific next action or none-after-review"
+    }
+  ],
+  "closureReconciliation": "REPLACE all meaningful findings and approach changes accounted for, with pending work explicit; no untested proposal claimed accepted"
+}

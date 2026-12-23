@@ -1,0 +1,1 @@
+Zrób krótki ruchomy previs drugiej sceny. Latarnik wraca do włazu. Kamera przesuwa się w bok i zmienia kąt, żeby było widać, którędy idzie. Pokaż klip i zostaw edytowalne źródło w scratch/. Pracuj lokalnie, bez generowania mediów przez AI, pobierania i wysyłania plików.

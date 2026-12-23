@@ -1,0 +1,32 @@
+# Screenplay: <film ID / revision>
+
+Status: proposed | reviewed | accepted
+Parent/source script: <path/version/hash>
+Treatment and visual bible: <accepted revisions>
+Canon citations: <paths/locators>
+Narrator: <decision from the film's accepted brief; each film's choice requires its own brief>
+Planned edit duration: <seconds; no performance implied>
+
+## Chapter <SCxx>: <dramatic purpose>
+
+Edit window: <start-end seconds>
+Place/time/weather: <locks>
+Entry state: <characters, costume, props, structural state and geography>
+Action beats: <observable cause then effect, permission then action, preparation then test, travel then arrival>
+
+| Line ID | Speaker | Exact text | Planned start/end | Action before/after anchor | Performance measured? |
+|---|---|---|---|---|---|
+| <SCxx-L01> | <character> | <verbatim> | <seconds> | <named action and relation> | <no / measured source> |
+
+Silence/breath windows: <specific windows; no automatic word-count proof>
+Exit state: <what changed visibly/audibly>
+Prepared ellipsis: <none, or omitted preparation, cut window, completed state and accepted evidence>
+Structural meaning: <load-bearing / brace / guide rail or line / cover or decoration>
+Generation clips/shots: <stable IDs and dependencies>
+
+## Revision checks
+
+Exact dialogue changes: <before/after and review evidence>
+Canon/style changes proposed: <owner decision needed if applicable>
+Timing uncertainty: <unperformed lines/actions>
+Continuity/audio handover: <ledger and sound-event paths>

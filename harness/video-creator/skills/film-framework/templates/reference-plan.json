@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "kind": "editorial-reference-plan-template",
+  "filmId": "REPLACE",
+  "joinId": "REPLACE-shot-or-clip-pair",
+  "sourcePaths": [
+    "REPLACE-script-and-lock-evidence"
+  ],
+  "transition": {
+    "type": "REPLACE-continuous-same-view|new-view-same-place|new-location-cut|time-cut",
+    "cameraChange": "REPLACE",
+    "locationFrom": "REPLACE",
+    "locationTo": "REPLACE",
+    "chronologyEpochFrom": "REPLACE",
+    "chronologyEpochTo": "REPLACE",
+    "storyEvidence": "REPLACE",
+    "causalStateBridge": "REPLACE-departure-carrier-route-arrival-or-reviewed-time-transition",
+    "reviewEvidencePath": null
+  },
+  "references": [
+    {
+      "id": "REPLACE",
+      "path": "REPLACE",
+      "sha256": "REPLACE",
+      "role": "REPLACE-identity|set-geometry|actor-composition|accepted-video-continuation|strict-endpoint",
+      "placeAndEpoch": "REPLACE",
+      "authoritySource": "REPLACE",
+      "authoritativeAspects": [],
+      "advisoryAspects": [],
+      "knownDefectsAndExcludedAspects": [],
+      "videoTimeOrFrame": null,
+      "strictEndpointJustification": null
+    }
+  ],
+  "objectStateEvidence": "REPLACE-ledger-states-events-and-fixed-anchors",
+  "performanceIntent": "REPLACE-emotional-beat-eyelines-and-natural-microvariation",
+  "essentialCausalBeats": [],
+  "editorialTimingLedgerPath": "REPLACE-exact-planned-times-not-a-performance-guarantee",
+  "providerCompilation": {
+    "status": "planning-only-no-execution",
+    "authorizedSurfaceAndScope": null,
+    "datedCapabilityEvidence": null,
+    "selectedMode": null,
+    "referenceMappings": [],
+    "omittedReferencesOrConstraintsAndReason": [],
+    "actuallySuppliedSettings": null,
+    "retainedRequestPath": null
+  },
+  "review": {
+    "planEvidencePath": null,
+    "actualMotionEvidencePath": null,
+    "status": "unreviewed-not-generation-or-release-approval"
+  }
+}

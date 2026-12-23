@@ -1,0 +1,41 @@
+---
+name: canon-and-script
+description: Write or revise film scripts with cited canon, exact dialogue and explicit action causality. Use when describing the world of a film, a film screenplay or its dialogue is written or revised, or a canon conflict must be settled. Not for the treatment or visual bible; use creative-development. Not for speech windows, sound events or score; use audio-production.
+---
+
+# Canon and script
+
+Use the existing world guide or [one short WORLD.md](../film-framework/templates/WORLD.md) when facts need to carry between scenes. Follow [world ownership and asset links](../film-framework/procedures/film-library.md). Mark estimates separately. Link accepted canon and scene events in their existing homes.
+
+## Inputs
+
+Accepted treatment, film-specific visual bible, canon snapshot from the project's named canon authority, owner decisions and prior screenplay. Use [screenplay](../film-framework/templates/screenplay.md) and [scene](../film-framework/templates/scene-30s.md).
+
+## Procedure
+
+1. Build a short canon lock with source path/locator and authority for names, relationships, chronology and world rules. A conversation or generated image is not authority to change source canon.
+2. Write the scene's dramatic purpose and action in observable beats. State permission before the permitted action, preparation before testing, and travel before arrival.
+3. Lock exact dialogue text, speaker and intended speech windows. Apply the film's dialogue and narrator decisions and follow the cast rules the project names for its canon authority. Never infer a ban on all dialogue from a narrower rule: that the ghost in the lighthouse never speaks does not silence the keeper.
+4. Check structural descriptions: a part that carries the load, a brace, a guide rail or line and a cover or decoration have different jobs. A missing visible preparation needs an explicit prepared-ellipsis note, the completed state it implies and a cited accepted basis.
+5. Split into provider-sized generation clips without rewriting the dramatic edit to match an arbitrary clip length. Respect the selected provider profile's dated clip limit.
+6. Identify speech timings as planned until an actual performance is measured. Record conflicts with both passages; propose a decision if the story or canon would change.
+
+## Read the dialogue as one script
+
+At the first takeover of a film, and when resuming after context loss or conversation compaction, the main agent personally reads **all current dialogue in film order as one continuous script**, with the action, addressees and chronology transitions needed to understand it. A chat summary, former verdict, per-clip checks, subagent report or Jev judgment does not replace this read. Subagents and, where the project configures it, the Jev typed-judgment service add independent assessment. Start with the maintained controlling screenplay and chapter sources; compare the ordered speaker/text sequence with the clip plan. Retain paths, hashes, order and line/shot locators, including the source of important action and transitions. If a generated export differs, retain that discrepancy and use the current maintained source for meaning; rebuilding or correcting the export requires its own authorized scope.
+
+Read for sense and flow, not only contradiction: questions and replies, topic handoffs, pronouns and visible referents, what each character knows at that moment, flashback cues, each character's manner of speaking, emotional progression, and distant setups and payoffs. A character's mistaken belief, lie or dry joke can be intentional. A shown object or gesture can make a short line clear; do not add explanatory dialogue merely to make an action-dependent film read like a radio play. Record only material findings, with the exact passage and the action that resolves it or the remaining ambiguity.
+
+Reuse the pinned full-read evidence during ordinary continuation, including a resume with intact context, while its sources and scope remain valid. A new takeover or loss of context still requires the main agent's personal complete read. A material change to story, dialogue or chronology requires a fresh full read; for a demonstrably nonmaterial change, inspect and reconcile the delta, update the hashes and explain reuse. Before compiling or changing a scene, check the preceding final and following opening utterances together with the action introducing the topic or referent. Review a distant setup or payoff only when affected. Do not repeat the full-film audit for every unchanged clip or copy the internal review into a detailed second-by-second generation prompt.
+
+Keep the owner's protected scenes, locked dialogue and permitted changes explicit. Reading or reviewing grants no authority to rewrite them. A task may name protected clips that remain unchanged except already agreed changes; such a boundary is task-specific, not a universal frozen clip range. Propose any further repair separately and preserve the originals.
+
+Retain a short full-read receipt: source/version and completeness check, the main agent's actual read, independent review and Jev outcome where configured, material findings and their disposition, and the next affected scene. Keep **source coherence, conversational clarity and actual performance** separate. Review the real adjoining footage and audio for gesture-to-word order, delivery, intelligibility and voice/music continuity before accepting a performed join. If the host cannot listen or view, state that limitation and attribute owner observations; source text, planned windows and valid hashes cannot establish an unheard or unseen result. Preserve failed or unresolved Jev results and investigate the dependent decision instead of simulating a result or rerolling for agreement.
+
+## Outputs and checks
+
+Versioned screenplay, exact dialogue table, action dependencies and unresolved performance timings. Run the project's integrity gate (`npm run verify`) for clocks/links. Read the complete scene aloud or assess its planned delivery; word counts alone do not prove audible performance or runtime.
+
+## Exceptions and handover
+
+Do not silently paraphrase a locked line, add a narrator or retime accepted speech to hide a causal problem. Hand exact script and uncertainty to boards, continuity and audio; request independent review of substantive revisions.

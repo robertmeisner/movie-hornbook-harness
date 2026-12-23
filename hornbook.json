@@ -1,0 +1,88 @@
+{
+  "name": "movie-hornbook-harness",
+  "version": "0.3.26",
+  "extends": "git:robertmeisner/hornbook@0.12.687//profiles/default",
+  "workflowRemote": "hb-private",
+  "agents": [
+    "claude",
+    "codex",
+    "pi"
+  ],
+  "modelSet": null,
+  "providerProfiles": {
+    "profiles": {
+      "claude-api": {
+        "modelSet": "work-claude",
+        "accounts": {
+          "claude": {
+            "apiKeyEnv": {
+              "anthropic": "MHH_ANTHROPIC_API_KEY"
+            }
+          }
+        }
+      },
+      "astra": {
+        "mapping": {
+          "default": "pi/openai/gpt-6.3-astra medium"
+        },
+        "accounts": {
+          "pi": {
+            "apiKeyEnv": {
+              "openai": "OPENAI_API_KEY"
+            }
+          }
+        }
+      },
+      "claude-subscription": {
+        "mapping": {
+          "default": "claude/claude-opus-5-6 medium",
+          "hornbook-task.*": "claude/claude-opus-5-6 high",
+          "hornbook-conflict.*": "claude/claude-opus-5-6 high",
+          "hornbook-recheck.*": "claude/claude-opus-5-6 high",
+          "hornbook-judge.*": "claude/claude-opus-5-6 high",
+          "hornbook-adjudicate.*": "claude/claude-opus-5-6 high",
+          "hornbook-groom.grill-*": "claude/claude-opus-5-6 high"
+        },
+        "accounts": {
+          "claude": {
+            "claudeConfigDir": "~/.claude-work"
+          }
+        }
+      }
+    },
+    "allowed": [
+      "claude-subscription",
+      "claude-api",
+      "astra"
+    ],
+    "failover": false
+  },
+  "components": {
+    "authoring": {
+      "enabled": true
+    }
+  },
+  "checks": {
+    "test": "npm test"
+  },
+  "limits": {
+    "runUsd": 10,
+    "stepUsd": 5,
+    "dayUsd": 25
+  },
+  "archon": {
+    "provider": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "medium"
+  },
+  "integration": {
+    "allow": [
+      {
+        "target": "main",
+        "actors": [
+          "claude:coordinator"
+        ]
+      }
+    ]
+  }
+}

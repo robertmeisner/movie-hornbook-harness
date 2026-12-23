@@ -1,0 +1,23 @@
+{
+  "shot": "A boat in trouble and a light in the dark",
+  "reference": "Video 1",
+  "range": [
+    0,
+    5
+  ],
+  "level": "guided",
+  "keep": "Make a photoreal live-action film at stormy dusk, exactly two shots with one straight cut. First, the little red fishing boat pitches alone in a swell on the open sea. Empty horizon, no land or lighthouse. Cut ashore to the lighthouse keeper. The turquoise glove starts clear, reaches, grips the amber knob, then pulls it toward the keeper. The iron lever turns on its fixed lower pivot. Only after the pull, a warm lighthouse beam sweeps through the sea mist behind the keeper. End there. Sound of wind, breaking waves and one metal clunk as the lever locks. No speech. NO BACKGROUND MUSIC.",
+  "exclude": "Exclude proxy style, colours, held poses, graphics and sound. Verify the selected visual inputs before submission.",
+  "camera": {
+    "cue": "Frame the boat against the empty sea, then keep the glove and lever together in view.",
+    "detail": "Hold a wide side view with a level horizon and the bow pointing right. Move gently closer. After the cut, keep the keeper on the left and the fixed pivot low in frame."
+  },
+  "motion": {
+    "cue": "Let a wave lift the bow and let it drop back. The keeper braces and draws the handle in.",
+    "detail": "The hull rises out of a trough as white water trails behind it. The gloved hand stays wrapped around the knob through a single arc from screen right to left."
+  },
+  "timing": {
+    "cue": "Stay with the boat long enough to feel the swell. Give the grip a short pause before the pull.",
+    "detail": "Cut at three seconds. Spend the next second reaching and gripping. In the last second pull, let the lever settle and reveal the beam."
+  }
+}

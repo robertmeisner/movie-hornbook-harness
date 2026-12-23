@@ -1,0 +1,20 @@
+{
+  "cuts": [
+    {
+      "id": "boat",
+      "file": "../guidance/loose.mp4",
+      "sha256": "5ba0c27459fcb1a27d0f5da3dd936b9578238a61bf252ae133869e0fd263d0bf",
+      "in": 0,
+      "out": 72,
+      "why": "Hold through the breaking wave so we see the boat surface again."
+    },
+    {
+      "id": "keeper",
+      "file": "../guidance/guided.mp4",
+      "sha256": "06abb1f3b8370880d875ac010ea051e9daaaaa3c904e7b1ae102d300aaa136b4",
+      "in": 72,
+      "out": 120,
+      "why": "Show the whole reach against grey water before the lever turns."
+    }
+  ]
+}

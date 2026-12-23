@@ -1,0 +1,9 @@
+{
+  "name": "movie-hornbook-harness",
+  "version": "0.3.26",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"harness/**/*.test.mjs\" \"test/**/*.test.mjs\""
+  }
+}

@@ -1,0 +1,6 @@
+Audit this version: {{versionId}}
+Treatment/screenplay/shot plan with stable IDs and exact times: {{story}}
+Accepted decisions and current character knowledge: {{decisionsAndKnowledge}}
+Relevant physical construction and geography: {{physicalModel}}
+
+Return findings keyed to beat/shot IDs and local and film clocks. For every reaction identify the prior visible/audible cause; for every consent-dependent action identify the complete permission line and its end; for every test identify all completed preparation; for each arrival identify the actual route/travel. If an accepted edit deliberately omits preparation or travel, require a prepared-ellipsis record naming the omitted actions, cut, elapsed-time evidence, resulting state and why viewers can infer completion; a missing cause is not an ellipsis by default. Compare local action time with exact speech windows rather than only container bounds. Separate structural load paths, bracing, guide rails or lines, and covers or decoration. Flag dropped, duplicated, contradictory or causally premature actions. Classify blocker/major/minor/note and propose the smallest repair without inventing approval or changing established canon. Return pass only if no unresolved blocker/major remains; cite the exact evidence, not a general impression.

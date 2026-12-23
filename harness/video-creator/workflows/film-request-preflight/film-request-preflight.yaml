@@ -1,0 +1,150 @@
+name: film-request-preflight
+# hb:about Checks one prepared generation request before any money is spent, so a wrong or unbounded request is caught first. It runs the project's own rule-based preflight, then an independent Grill of how the request was compiled, then an independent pre-submit release review of the exact request. The run calls no generation provider, uploads nothing, spends nothing and writes only to its artifacts; it never releases the call itself, because only the owner authorizes a paid call.
+description: Before an owner-authorized paid generation call, check one prepared request with the project's deterministic preflight, then an independent Grill of its compilation, then an independent pre-submit release review of the exact request. It calls no generation provider, uploads nothing, spends nothing and writes only to the run's artifacts; it never releases the call itself. Message is the folder holding run/request.json (or request.json), optionally followed by a frozen criteria file.
+provider: {{provider}}
+model: {{model}}
+effort: {{effort}}
+nodes:
+  - id: provenance # hb:gate
+    # hb:about Checks that the harness is the release this run was built from, so the check can be traced. It verifies the installed harness files against the release this workflow was built with and records the run's identity and start commit in provenance.json in the run's artifacts.
+    # hb:lane Prepare
+    bash: |
+      set -euo pipefail
+      node .archon/workflows/hornbook/.shared/gate.mjs verify {{releaseId}} {{coreDigest}}
+      node .archon/workflows/hornbook/.shared/gate.mjs provenance "$ARTIFACTS_DIR" "$WORKFLOW_ID" film-request-preflight "$ARGUMENTS"
+
+  - id: load
+    # hb:about Collects the files this run needs and checks whether each one the request lists is still exactly the same file. It restores from Git LFS only those files (the ones the request pins, any returned original and a criteria file, if one was named), compares every pinned file's SHA-256 with the request, records each result and whether the project enabled Jev, and writes load.json.
+    # hb:lane Prepare
+    depends_on: [provenance]
+    bash: |
+      set -euo pipefail
+      node .archon/workflows/hornbook/film-output-review/load.mjs "$ARTIFACTS_DIR" "$ARGUMENTS"
+
+  # The project's own deterministic validator, when it declares one as the npm script film:preflight. It runs as the fixed
+  # command npm run --silent film:preflight with the request path in the environment variable FILM_REQUEST; the script must
+  # run offline and make no provider call.
+  - id: preflight
+    # hb:about Runs the project's own rule-based check of the request, when the project has one. It runs the npm script film:preflight with the request path in the environment variable FILM_REQUEST and writes the result to preflight.json; that script has to work offline and call no provider, and a project without it is recorded as declaring none.
+    # hb:lane Prepare
+    depends_on: [load]
+    bash: |
+      set -euo pipefail
+      node .archon/workflows/hornbook/film-request-preflight/preflight.mjs "$ARTIFACTS_DIR"
+
+  # Independent Grill: is the request a correct, bounded compilation of its sources?
+  - id: grill
+    # hb:about An independent reviewer asks whether the request is a correct, bounded compilation of its sources. It starts with no earlier context, reads the request and every source file it pins, and returns READY, CHANGES or BLOCKED with its findings, what it checked and what it could not verify. It is told to edit no file and to call no generation or upload service.
+    # hb:lane Grill
+    depends_on: [preflight]
+    context: fresh
+    mutates_checkout: false
+    systemPrompt: {{policy}}
+    #hb-claude plugins: {{workflowPlugins}}
+    output_format:
+      type: object
+      properties:
+        verdict: { type: string, enum: [READY, CHANGES, BLOCKED] }
+        findings:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              severity: { type: string, enum: [blocker, major, minor, note] }
+              where: { type: string }
+              text: { type: string }
+            required: [id, severity, where, text]
+            additionalProperties: false
+        checked: { type: array, items: { type: string } }
+        notChecked: { type: array, items: { type: string } }
+      required: [verdict, findings, checked, notChecked]
+      additionalProperties: false
+    prompt: |
+      You have no earlier context and you did not prepare this request. You grill it; the coordinator decides and the owner authorizes any call.
+
+      Read $ARTIFACTS_DIR/load.json and $ARTIFACTS_DIR/preflight.json, then the request load.json names and every source file it pins. A pinned file whose state is not "match", or a failed project preflight, is at least a major finding.
+
+      Apply the installed skills: .agents/skills/prompt-engineering/SKILL.md, .agents/skills/storyboard-and-continuity/SKILL.md and .agents/skills/film-framework/procedures/generation-input-influence.md (on Claude, the same paths under .claude/skills/). Check that:
+      - every spoken line matches the source text exactly and is bound to its actor and approved voice sample;
+      - the causal beats follow the source order: cause before reaction, permission before action, travel before arrival;
+      - for a look, point or reveal that carries the story, apply film-framework/procedures/sightlines.md in the same skills folder. Find the intended target and required or forbidden views in the request or pinned sources. Check heading, gaze, camera, windows, obstructions and the next view in the actual supplied rehearsal and references. Check the moving interval as well as cut boundaries. Record evidence in checked and gaps in notChecked. A material contradiction needs CHANGES. If essential evidence cannot be inspected return BLOCKED. Neither can be READY;
+      - each reference image has one stated role, and its pose and state suit the beat it will stage;
+      - important props, their supports and their count are covered by images rather than by text alone;
+      - the entry state matches the accepted end of the previous clip, or the request names a reviewed transition;
+      - the prompt contains NO BACKGROUND MUSIC. and no score direction;
+      - the duration, resolution and reference counts stay inside the dated provider profile the request cites.
+      List in checked what you verified and in notChecked what you could not verify. READY carries no blocker or major finding. Do not edit any file, call any generation or upload service, or run the project's executor.
+
+  - id: save-grill
+    # hb:about Saves the independent reviewer's verdict and findings once they pass a form check. It refuses an output with the wrong shape or a READY that carries a blocker or major finding; otherwise it writes grill.json and never overwrites it.
+    # hb:lane Grill
+    depends_on: [grill]
+    bash: |
+      set -euo pipefail
+      out=$grill.output
+      printf '%s' "$out" | node .archon/workflows/hornbook/film-output-review/save.mjs "$ARTIFACTS_DIR" grill
+
+  # Independent pre-submit release review of the exact request, after the Grill.
+  - id: release
+    # hb:about A second independent reviewer checks the exact request once more, just before it would be submitted. It starts with no earlier context after the Grill, and its prompt has it check the owner's recorded authority for this call, the pinned inputs, that no credential appears, that voices and dialogue match the checked request and that the Grill's blocker and major findings are resolved; it returns RELEASE or HOLD. It releases nothing itself.
+    # hb:lane Release review
+    depends_on: [save-grill]
+    context: fresh
+    mutates_checkout: false
+    systemPrompt: {{policy}}
+    #hb-claude plugins: {{workflowPlugins}}
+    output_format:
+      type: object
+      properties:
+        verdict: { type: string, enum: [RELEASE, HOLD] }
+        findings:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              severity: { type: string, enum: [blocker, major, minor, note] }
+              where: { type: string }
+              text: { type: string }
+            required: [id, severity, where, text]
+            additionalProperties: false
+        authority: { type: string }
+        checked: { type: array, items: { type: string } }
+        notChecked: { type: array, items: { type: string } }
+      required: [verdict, findings, authority, checked, notChecked]
+      additionalProperties: false
+    prompt: |
+      You have no earlier context. You did not prepare this request and you did not grill it. You give the pre-submit release review of the exact request; you release nothing yourself.
+
+      Read $ARTIFACTS_DIR/load.json, $ARTIFACTS_DIR/preflight.json, $ARTIFACTS_DIR/grill.json and the request. Use the release-delivery and asset-production skills installed under .agents/skills/ (on Claude, .claude/skills/). Check that:
+      - the request names the owner's recorded authority for this exact call, and the call stays inside its cap, attempt count and retry limit; set authority to exactly the authority record's path relative to the repository root, with no other text, or to "none found";
+      - every image and audio input is the exact pinned file with a matching SHA-256;
+      - no credential, token, key, cookie or private URL appears in the request or prompt;
+      - the voices and exact dialogue match the Grill-checked request;
+      - any story-critical sightline agrees across the request and its references, with no unresolved essential view. Otherwise HOLD;
+      - the Grill's blocker and major findings are resolved in this exact request.
+      HOLD whenever authority is missing or unclear, a pinned file does not match, or a Grill blocker or major finding is open. The save step refuses a RELEASE unless it carries no blocker or major finding, authority is a relative path that names an existing file inside the repository (free text, "none found", a folder, an absolute path or a missing file is refused), grill.json has verdict READY, preflight.json shows the project preflight ok or not declared, and every pinned file in load.json is in state "match"; HOLD then applies. RELEASE still grants nothing: the owner's recorded authority does. Do not edit any file, call any generation or upload service, or run the project's executor.
+
+  - id: save-release
+    # hb:about Saves the release review after checking it against the run's own records. It refuses a RELEASE unless the review has no blocker or major finding, the authority it names is an existing file in the repository, the saved Grill is READY, the project preflight is ok or not declared and every pinned file matches; a HOLD needs only the right shape. It writes release.json and never overwrites it.
+    # hb:lane Release review
+    depends_on: [release]
+    bash: |
+      set -euo pipefail
+      out=$release.output
+      printf '%s' "$out" | node .archon/workflows/hornbook/film-output-review/save.mjs "$ARTIFACTS_DIR" release
+
+  # No approval node: Archon cannot record who approved, and only the owner authorizes a paid call.
+  - id: final-gate # hb:gate
+    # hb:about A last safety check that the run left the project as it found it. It checks the harness files again, that backlog/ is untouched, that the saved Grill and release review still pass their checks and that the worktree is clean. It approves nothing: only the owner authorizes a paid call.
+    # hb:lane Gates
+    depends_on: [save-release]
+    trigger_rule: all_done
+    bash: |
+      set -euo pipefail
+      node .archon/workflows/hornbook/.shared/gate.mjs verify {{releaseId}} {{coreDigest}}
+      node .archon/workflows/hornbook/.shared/gate.mjs untouched "$ARTIFACTS_DIR"
+      node .archon/workflows/hornbook/film-output-review/save.mjs "$ARTIFACTS_DIR" grill --check
+      node .archon/workflows/hornbook/film-output-review/save.mjs "$ARTIFACTS_DIR" release --check
+      test -z "$(git status --porcelain)"

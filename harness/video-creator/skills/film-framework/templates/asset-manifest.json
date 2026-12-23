@@ -1,0 +1,23 @@
+{
+  "id": "REPLACE-ASSET-ID",
+  "projectId": "REPLACE-REGISTERED-PROJECT-ID",
+  "kind": "image",
+  "path": "REPLACE-RETAINED-FILE-PATH-IN-THE-PROJECT-ASSET-LAYOUT",
+  "sha256": "REPLACE-WITH-SHA256-OF-REAL-RETAINED-FILE",
+  "bytes": 0,
+  "status": "candidate",
+  "rightsStatus": "unreviewed",
+  "dependencies": [],
+  "provenance": {
+    "sourcePath": null,
+    "promptPath": null,
+    "parents": [],
+    "tool": "unknown",
+    "settings": {},
+    "evidence": []
+  },
+  "filmStage": "candidate-unreviewed",
+  "characterIds": [],
+  "continuityLocks": [],
+  "review": {"status": "not-reviewed", "evidence": []}
+}

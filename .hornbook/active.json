@@ -1,0 +1,684 @@
+{
+  "release": "movie-hornbook-harness-0.3.26",
+  "content": "bd05298d8a42ecb42c4bddd43ba26bb7a815c4dc24a0cead4413c3636b73ff3e",
+  "lockFingerprint": "272c9f0a0e4b03d60be4a233a59a9359b012ac584e9f82f47b35968567f90840",
+  "builder": {
+    "version": "0.12.687",
+    "fingerprint": "a320eb094ea472d4d9023be2a8a3a862960ed214445f2907eacc535a82c4aa42",
+    "hostFingerprint": "001dae1e1cf12ddbd18ab1d5eeb1cb2a552830f064c502fc0854258750f0c2d8",
+    "revision": "976b44b775183a17488c9287b51a8a45dab60438",
+    "sourceContent": "838b4d62b1e3a78548a15de9f7626e9086caf1b4928392e1cc23ce4765103f39",
+    "source": "git:f83c9dfaa5abbf79ad25babfcb5e7333852825b074878c9324a7712588cb77a3"
+  },
+  "stepCaps": {
+    "hornbook-adjudicate": {
+      "propose": {
+        "usd": 5,
+        "samples": 0
+      }
+    },
+    "hornbook-conflict": {
+      "resolve": {
+        "usd": 5,
+        "samples": 0
+      },
+      "repair": {
+        "usd": 5,
+        "samples": 0
+      }
+    },
+    "hornbook-groom": {
+      "draft-r1": {
+        "usd": 2.73,
+        "samples": 20
+      },
+      "grill-structure-r1": {
+        "usd": 2.01,
+        "samples": 20
+      },
+      "grill-risk-r1": {
+        "usd": 2.48,
+        "samples": 14
+      },
+      "synthesize-r1": {
+        "usd": 5,
+        "samples": 0
+      },
+      "draft-r2": {
+        "usd": 5,
+        "samples": 0
+      },
+      "grill-structure-r2": {
+        "usd": 5,
+        "samples": 0
+      },
+      "grill-structure-fresh-r2": {
+        "usd": 5,
+        "samples": 0
+      },
+      "grill-risk-r2": {
+        "usd": 5,
+        "samples": 0
+      },
+      "grill-risk-fresh-r2": {
+        "usd": 5,
+        "samples": 0
+      },
+      "synthesize-r2": {
+        "usd": 5,
+        "samples": 0
+      },
+      "synthesize-fresh-r2": {
+        "usd": 5,
+        "samples": 0
+      },
+      "draft-r3": {
+        "usd": 5,
+        "samples": 0
+      },
+      "grill-structure-r3": {
+        "usd": 5,
+        "samples": 0
+      },
+      "grill-structure-fresh-r3": {
+        "usd": 5,
+        "samples": 0
+      },
+      "grill-risk-r3": {
+        "usd": 5,
+        "samples": 0
+      },
+      "grill-risk-fresh-r3": {
+        "usd": 5,
+        "samples": 0
+      },
+      "synthesize-r3": {
+        "usd": 5,
+        "samples": 0
+      },
+      "synthesize-fresh-r3": {
+        "usd": 5,
+        "samples": 0
+      }
+    },
+    "hornbook-integrate": {},
+    "hornbook-judge": {
+      "judge": {
+        "usd": 5,
+        "samples": 0
+      }
+    },
+    "hornbook-maintain": {
+      "report": {
+        "usd": 5,
+        "samples": 0
+      }
+    },
+    "hornbook-recheck": {
+      "review": {
+        "usd": 5,
+        "samples": 0
+      }
+    },
+    "hornbook-retro": {
+      "report": {
+        "usd": 5,
+        "samples": 0
+      }
+    },
+    "hornbook-selftest": {},
+    "hornbook-task": {
+      "implement-continue": {
+        "usd": 5,
+        "samples": 0
+      },
+      "review-r1": {
+        "usd": 2.07,
+        "samples": 20
+      },
+      "fix-r1": {
+        "usd": 5,
+        "samples": 0
+      },
+      "review-r2": {
+        "usd": 5,
+        "samples": 0
+      },
+      "fix-r2": {
+        "usd": 5,
+        "samples": 0
+      },
+      "review-r3": {
+        "usd": 5,
+        "samples": 0
+      },
+      "fix-r3": {
+        "usd": 5,
+        "samples": 0
+      }
+    }
+  },
+  "providerProfileCaps": {
+    "claude-subscription": {
+      "hornbook-adjudicate": {
+        "propose": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-conflict": {
+        "resolve": {
+          "usd": 5,
+          "samples": 0
+        },
+        "repair": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-groom": {
+        "draft-r1": {
+          "usd": 2.73,
+          "samples": 20
+        },
+        "grill-structure-r1": {
+          "usd": 2.01,
+          "samples": 20
+        },
+        "grill-risk-r1": {
+          "usd": 2.48,
+          "samples": 14
+        },
+        "synthesize-r1": {
+          "usd": 5,
+          "samples": 0
+        },
+        "draft-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-structure-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-structure-fresh-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-risk-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-risk-fresh-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "synthesize-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "synthesize-fresh-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "draft-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-structure-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-structure-fresh-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-risk-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-risk-fresh-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "synthesize-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "synthesize-fresh-r3": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-integrate": {},
+      "hornbook-judge": {
+        "judge": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-maintain": {
+        "report": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-recheck": {
+        "review": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-retro": {
+        "report": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-selftest": {},
+      "hornbook-task": {
+        "implement-continue": {
+          "usd": 5,
+          "samples": 0
+        },
+        "review-r1": {
+          "usd": 2.07,
+          "samples": 20
+        },
+        "fix-r1": {
+          "usd": 5,
+          "samples": 0
+        },
+        "review-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "fix-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "review-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "fix-r3": {
+          "usd": 5,
+          "samples": 0
+        }
+      }
+    },
+    "claude-api": {
+      "hornbook-adjudicate": {
+        "propose": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-conflict": {
+        "resolve": {
+          "usd": 5,
+          "samples": 0
+        },
+        "repair": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-groom": {
+        "draft-r1": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-structure-r1": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-risk-r1": {
+          "usd": 5,
+          "samples": 0
+        },
+        "synthesize-r1": {
+          "usd": 5,
+          "samples": 0
+        },
+        "draft-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-structure-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-structure-fresh-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-risk-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-risk-fresh-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "synthesize-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "synthesize-fresh-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "draft-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-structure-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-structure-fresh-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-risk-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "grill-risk-fresh-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "synthesize-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "synthesize-fresh-r3": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-integrate": {},
+      "hornbook-judge": {
+        "judge": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-maintain": {
+        "report": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-recheck": {
+        "review": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-retro": {
+        "report": {
+          "usd": 5,
+          "samples": 0
+        }
+      },
+      "hornbook-selftest": {},
+      "hornbook-task": {
+        "implement-continue": {
+          "usd": 5,
+          "samples": 0
+        },
+        "review-r1": {
+          "usd": 5,
+          "samples": 0
+        },
+        "fix-r1": {
+          "usd": 5,
+          "samples": 0
+        },
+        "review-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "fix-r2": {
+          "usd": 5,
+          "samples": 0
+        },
+        "review-r3": {
+          "usd": 5,
+          "samples": 0
+        },
+        "fix-r3": {
+          "usd": 5,
+          "samples": 0
+        }
+      }
+    },
+    "astra": {
+      "hornbook-adjudicate": {},
+      "hornbook-conflict": {},
+      "hornbook-groom": {},
+      "hornbook-integrate": {},
+      "hornbook-judge": {},
+      "hornbook-maintain": {},
+      "hornbook-recheck": {},
+      "hornbook-retro": {},
+      "hornbook-selftest": {},
+      "hornbook-task": {}
+    }
+  },
+  "activatedBy": {
+    "version": "0.12.687",
+    "fingerprint": "a320eb094ea472d4d9023be2a8a3a862960ed214445f2907eacc535a82c4aa42",
+    "revision": "976b44b775183a17488c9287b51a8a45dab60438",
+    "source": "git:f83c9dfaa5abbf79ad25babfcb5e7333852825b074878c9324a7712588cb77a3",
+    "sourceContent": "838b4d62b1e3a78548a15de9f7626e9086caf1b4928392e1cc23ce4765103f39"
+  },
+  "previous": "movie-hornbook-harness-0.3.25",
+  "history": [
+    {
+      "release": "movie-hornbook-harness-0.2.1",
+      "action": "activate",
+      "from": null,
+      "at": "2026-12-16T05:24:27.709Z",
+      "scriptHash": "1248c783506014985450a5a38dc0ac9fa53d860734a5afd5394f21e5197505c8"
+    },
+    {
+      "release": "movie-hornbook-harness-0.2.2",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.2.1",
+      "at": "2026-12-16T20:22:16.036Z",
+      "scriptHash": "20d0ccb16a66beed1870795d9afaa61a839294bc7dcc0fb31b792c2bf8d9ad2e"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.0",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.2.2",
+      "at": "2026-12-17T01:28:09.118Z",
+      "scriptHash": "20d0ccb16a66beed1870795d9afaa61a839294bc7dcc0fb31b792c2bf8d9ad2e"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.1",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.0",
+      "at": "2026-12-18T20:10:49.214Z",
+      "scriptHash": "3ea4bde85b2c783bf6c4157b22641729736316ea17c8f3cacd46d67bf92c12bc"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.2",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.1",
+      "at": "2026-12-18T21:28:49.598Z",
+      "scriptHash": "3ea4bde85b2c783bf6c4157b22641729736316ea17c8f3cacd46d67bf92c12bc"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.3",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.2",
+      "at": "2026-12-19T09:32:28.296Z",
+      "scriptHash": "3ea4bde85b2c783bf6c4157b22641729736316ea17c8f3cacd46d67bf92c12bc"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.4",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.3",
+      "at": "2026-12-19T12:05:56.794Z",
+      "scriptHash": "3ea4bde85b2c783bf6c4157b22641729736316ea17c8f3cacd46d67bf92c12bc"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.5",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.4",
+      "at": "2026-12-19T15:44:58.891Z",
+      "scriptHash": "3ea4bde85b2c783bf6c4157b22641729736316ea17c8f3cacd46d67bf92c12bc"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.6",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.5",
+      "at": "2026-12-20T11:06:29.411Z",
+      "scriptHash": "3ea4bde85b2c783bf6c4157b22641729736316ea17c8f3cacd46d67bf92c12bc"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.7",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.6",
+      "at": "2026-12-20T12:09:37.790Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.8",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.7",
+      "at": "2026-12-20T12:46:02.810Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.9",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.8",
+      "at": "2026-12-20T15:00:56.847Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.10",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.9",
+      "at": "2026-12-20T16:31:07.318Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.11",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.10",
+      "at": "2026-12-20T17:12:59.625Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.12",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.11",
+      "at": "2026-12-20T17:57:58.586Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.13",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.12",
+      "at": "2026-12-20T20:18:21.095Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.14",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.13",
+      "at": "2026-12-20T21:11:59.009Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.15",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.14",
+      "at": "2026-12-21T07:32:18.135Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.16",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.15",
+      "at": "2026-12-21T08:09:02.752Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.17",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.16",
+      "at": "2026-12-21T08:48:10.725Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.18",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.17",
+      "at": "2026-12-21T10:27:00.353Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.19",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.18",
+      "at": "2026-12-21T11:58:55.465Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.20",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.19",
+      "at": "2026-12-21T22:06:18.501Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.21",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.20",
+      "at": "2026-12-22T01:15:30.289Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.22",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.21",
+      "at": "2026-12-22T03:51:11.030Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.23",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.22",
+      "at": "2026-12-22T11:19:30.753Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.24",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.23",
+      "at": "2026-12-22T21:48:40.192Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.25",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.24",
+      "at": "2026-12-23T00:13:25.683Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.26",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.25",
+      "at": "2026-12-23T00:34:53.250Z",
+      "scriptHash": "8fb242210d770b0a3d2303799b8953b95b727e25665aab39d539eb6da4e5dc99"
+    }
+  ]
+}

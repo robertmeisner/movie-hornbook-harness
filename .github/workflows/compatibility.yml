@@ -1,0 +1,66 @@
+name: Movie Harness compatibility
+
+on:
+  public:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  film:
+    if: >-
+      github.repository == 'robertmeisner/movie-hornbook-harness' &&
+      github.event.repository.visibility == 'public' &&
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    name: Film project on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Check for frame labels and H.264 encoding, install missing tools
+        shell: bash
+        run: |
+          if node test/check-platform.mjs --media-only; then
+            exit 0
+          fi
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg fonts-dejavu-core
+              mkdir "$RUNNER_TEMP/movie-tools"
+              ln -s /usr/bin/ffmpeg /usr/bin/ffprobe "$RUNNER_TEMP/movie-tools/"
+              echo "$RUNNER_TEMP/movie-tools" >> "$GITHUB_PATH"
+              ;;
+            Windows)
+              choco install ffmpeg --yes --no-progress
+              cygpath -w "${ChocolateyInstall:-C:/ProgramData/chocolatey}/bin" >> "$GITHUB_PATH"
+              ;;
+            macOS)
+              brew install ffmpeg-full
+              echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
+              ;;
+          esac
+      - name: Check media tools and rehearse the six-second shot
+        run: node test/check-platform.mjs
+      - name: Test the checkout
+        run: npm test
+      # Main can move before its annotated tag and release are published.
+      - name: Build a fresh film from the public tag and run its installed tools
+        if: github.event_name != 'push'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: node test/check-public-install.mjs

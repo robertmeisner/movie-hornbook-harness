@@ -1,0 +1,21 @@
+{
+  "file": {"path": "REPLACE-SOUND-FILE-NAME-RELATIVE-TO-THIS-RECORD.wav", "sha256": "REPLACE-WITH-SHA256-OF-THE-SOUND"},
+  "kind": "REPLACE-downloaded-bought-generated-OR-recorded",
+  "derivedFrom": "",
+  "source": {
+    "url": "",
+    "author": "",
+    "generator": "",
+    "plan": "",
+    "purchase": "",
+    "recordedBy": ""
+  },
+  "licence": {
+    "name": "unknown",
+    "textPath": "REPLACE-SAVED-LICENCE-TEXT-OR-TERMS-RELATIVE-TO-THIS-RECORD",
+    "textSha256": "REPLACE-WITH-SHA256-OF-THE-SAVED-TEXT",
+    "savedOn": "REPLACE-YYYY-MM-DD"
+  },
+  "allows": {"commercial": "unknown", "modification": "unknown", "online": "unknown", "film": "unknown"},
+  "credit": {"required": true, "line": ""}
+}

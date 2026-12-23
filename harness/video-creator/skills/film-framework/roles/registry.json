@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "agents": [
+    {"id":"project-manager","name":"Project Manager","file":"roles/project-manager.md","owns":["reports/production/**"],"skills":["production-intake","incident-recovery","harness-improvement"],"canApproveOwnWork":false},
+    {"id":"creative-director","name":"Creative Director","file":"roles/creative-director.md","owns":["films/*/development/**","films/*/bibles/visual-*.md"],"skills":["creative-development","production-intake","explainer-storytelling"],"canApproveOwnWork":false},
+    {"id":"lore-steward","name":"Lore Steward","file":"roles/lore-steward.md","owns":["films/*/WORLD.md","films/*/bibles/canon-*.md","reports/canon/**"],"skills":["canon-and-script","knowledge-upkeep"],"canApproveOwnWork":false},
+    {"id":"screenwriter","name":"Screenwriter","file":"roles/screenwriter.md","owns":["films/*/scripts/**"],"skills":["canon-and-script","storyboard-and-continuity","explainer-storytelling"],"canApproveOwnWork":false},
+    {"id":"storyboard-director","name":"Storyboard Director","file":"roles/storyboard-director.md","owns":["films/*/storyboards/**","films/*/shot-plans/**"],"skills":["storyboard-and-continuity","creative-development","motion-reference-planning","physical-plausibility","shot-technique","shot-previsualization"],"canApproveOwnWork":false},
+    {"id":"continuity-supervisor","name":"Continuity Supervisor","file":"roles/continuity-supervisor.md","owns":["films/*/continuity/**","reports/continuity/**"],"skills":["storyboard-and-continuity","incident-recovery","physical-plausibility"],"canApproveOwnWork":false},
+    {"id":"asset-maker","name":"Asset Maker","file":"roles/asset-maker.md","owns":["assets/sources/**","assets/candidates/**","assets/manifests/**"],"skills":["asset-production","coded-graphics","software-recording","prompt-engineering","motion-reference-planning","physical-plausibility"],"canApproveOwnWork":false},
+    {"id":"prompt-engineer","name":"Prompt Engineer","file":"roles/prompt-engineer.md","owns":["films/*/generation-plans/**"],"skills":["video-provider-selection","prompt-engineering","asset-production","motion-reference-planning","physical-plausibility"],"canApproveOwnWork":false},
+    {"id":"audio-director","name":"Audio Director","file":"roles/audio-director.md","owns":["films/*/audio/**","assets/audio/**"],"skills":["audio-production","storyboard-and-continuity"],"canApproveOwnWork":false},
+    {"id":"editor","name":"Editor","file":"roles/editor.md","owns":["films/*/edits/**","assets/edits/**"],"skills":["edit-and-conform","audio-production","selective-video-repair"],"canApproveOwnWork":false},
+    {"id":"verifier","name":"Verifier","file":"roles/verifier.md","owns":["reports/verification/**"],"skills":["evidence-verification"],"canApproveOwnWork":false},
+    {"id":"knowledge-steward","name":"Knowledge Steward","file":"roles/knowledge-steward.md","owns":["knowledge/**","assets/registry.json"],"skills":["knowledge-upkeep","production-intake"],"canApproveOwnWork":false},
+    {"id":"independent-reviewer","name":"Independent Reviewer","file":"roles/independent-reviewer.md","owns":["reports/reviews/**"],"skills":["independent-review","evidence-verification"],"canApproveOwnWork":false},
+    {"id":"release-manager","name":"Release Manager","file":"roles/release-manager.md","owns":["reports/releases/**"],"skills":["release-delivery","edit-and-conform"],"canApproveOwnWork":false}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "sha256": "1e18fae75330adcba797e46627d79dc0caf160564615f78d1f1451bd268e48b6",
+  "nativeFrameCount": 55,
+  "timeBase": "1/12800",
+  "sheetCount": 1,
+  "first": { "index": 0, "pts": 0, "time": 0 },
+  "last": { "index": 54, "pts": 27648, "time": 2.16 },
+  "grid": [
+    { "targetSeconds": 0, "index": 0, "pts": 0, "time": 0 },
+    { "targetSeconds": 0.5, "index": 13, "pts": 6656, "time": 0.52 },
+    { "targetSeconds": 1, "index": 25, "pts": 12800, "time": 1 },
+    { "targetSeconds": 1.5, "index": 38, "pts": 19456, "time": 1.52 },
+    { "targetSeconds": 2, "index": 50, "pts": 25600, "time": 2 }
+  ]
+}

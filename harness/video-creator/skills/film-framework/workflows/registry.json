@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "id": "film-production",
+      "title": "Original film from concept to reviewable delivery",
+      "steps": [
+        {"id":"ideation","owner":"creative-director","needs":[],"outputs":["concept-options","creative-questions"],"checks":["project status report","project context packet \"creative constraints\""]},
+        {"id":"lore-check","owner":"lore-steward","needs":["ideation"],"outputs":["canon-citations","proposed-world-facts","canon-conflicts"],"checks":["project knowledge search \"canon\""]},
+        {"id":"treatment","owner":"screenwriter","needs":["lore-check"],"outputs":["treatment-version","planned-beat-clock"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"causal-audit","owner":"continuity-supervisor","needs":["treatment"],"outputs":["causal-findings","repaired-treatment"],"checks":["project knowledge search \"cause permission travel\""]},
+        {"id":"screenplay","owner":"screenwriter","needs":["causal-audit"],"outputs":["screenplay-version","exact-dialogue-windows"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"timed-read-animatic","owner":"storyboard-director","needs":["screenplay"],"outputs":["timed-read-evidence-or-missing","animatic-version-or-plan","retiming-findings"],"checks":["project film plan check for the current film"]},
+        {"id":"owner-first-look","owner":"storyboard-director","needs":["timed-read-animatic"],"outputs":["rough-film-shown","owner-remarks-or-none-yet"],"checks":["project film plan check for the current film"]},
+        {"id":"continuity-bible","owner":"continuity-supervisor","needs":["timed-read-animatic","owner-first-look"],"outputs":["character-costume-prop-set-light-voice-locks","chronology-and-geography-locks"],"checks":["project knowledge search \"continuity locks\""]},
+        {"id":"short-clips","owner":"storyboard-director","needs":["continuity-bible"],"outputs":["provider-bounded-clip-plan","shot-local-and-film-clocks","boundary-state-table"],"checks":["project film plan check for the current film","project integrity gate (npm run verify)"]},
+        {"id":"boundary-references","owner":"asset-maker","needs":["short-clips"],"outputs":["versioned-boundary-candidates-or-blockers","retained-prompts-inputs-and-originals"],"checks":["project asset audit"]},
+        {"id":"image-audit","owner":"verifier","needs":["boundary-references"],"outputs":["frame-inspection-evidence","accepted-reference-set-or-repair-requests"],"checks":["project asset audit","project integrity gate (npm run verify)"]},
+        {"id":"separate-sound","owner":"audio-director","needs":["image-audit"],"outputs":["continuous-cue-plans","all-stem-protected-regions","diegetic-event-plans","audio-candidates-or-blockers"],"checks":["project prompt render of continuous-music-cue with this cue's own variables"]},
+        {"id":"separate-voices","owner":"audio-director","needs":["image-audit"],"outputs":["exact-line-performance-plans","voice-locks","measured-voice-candidates-or-blockers"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"video-plan","owner":"prompt-engineer","needs":["image-audit","separate-sound","separate-voices"],"outputs":["video-only-dry-run-requests","provider-selection-and-authorization-blockers"],"checks":["project prompt render of scene-video with this clip's own variables","project film plan check for the current film"]},
+        {"id":"video-candidates","owner":"asset-maker","needs":["video-plan"],"outputs":["returned-original-clips-or-blockers","actual-settings-and-request-receipts"],"checks":["project asset audit"]},
+        {"id":"per-clip-qa","owner":"verifier","needs":["video-candidates"],"outputs":["frame-and-sound-inspection-evidence","accepted-clips-or-repair-requests"],"checks":["project asset audit","project integrity gate (npm run verify)"]},
+        {"id":"edit-conform","owner":"editor","needs":["per-clip-qa","separate-sound","separate-voices"],"outputs":["source-to-film-edit-map","picture-conform-or-missing-sources","continuous-cue-source-map"],"checks":["project film plan check for the current film"]},
+        {"id":"sound-mix","owner":"audio-director","needs":["edit-conform"],"outputs":["final-mix-or-missing-sources","all-stem-silence-boundary-evidence","dialogue-intelligibility-evidence"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"release-checks","owner":"independent-reviewer","needs":["sound-mix"],"outputs":["independent-verdict","concrete-release-blockers-or-reviewable-delivery"],"checks":["project integrity gate (npm run verify)","project release check for the current film"]},
+        {"id":"owner-publish-approval","owner":"release-manager","needs":["release-checks"],"outputs":["exact-deliverable-hash-linked-owner-decision-or-hold"],"checks":["project release check for the current film"]},
+        {"id":"archive-retro","owner":"knowledge-steward","needs":["owner-publish-approval"],"outputs":["retained-source-and-delivery-manifest","truthful-handover","reviewed-lesson-or-proposal","work-log-entry"],"checks":["project knowledge index rebuild","project integrity gate (npm run verify)"]}
+      ]
+    },
+    {
+      "id": "project-governance",
+      "title": "Intake, scoped ownership and evidence-backed checkpoint",
+      "steps": [
+        {"id":"intake","owner":"project-manager","needs":[],"outputs":["task-record","scope-authority-and-stop-conditions"],"checks":["project status report","project tool-availability check"]},
+        {"id":"retrieve-context","owner":"knowledge-steward","needs":["intake"],"outputs":["bounded-cited-context","conflicts-and-stale-evidence"],"checks":["project context packet \"current production decisions\""]},
+        {"id":"assign-contract","owner":"project-manager","needs":["retrieve-context"],"outputs":["named-path-ownership","acceptance-contract","dependency-plan"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"work-and-record","owner":"project-manager","needs":["assign-contract"],"outputs":["versioned-work-evidence","actual-command-results","open-blockers"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"independent-review","owner":"independent-reviewer","needs":["work-and-record"],"outputs":["independent-findings-and-verdict"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"checkpoint-retro","owner":"knowledge-steward","needs":["independent-review"],"outputs":["task-handover","append-only-lesson","work-log-entry","harness-improvement-or-reason"],"checks":["project knowledge index rebuild","project integrity gate (npm run verify)"]}
+      ]
+    },
+    {
+      "id": "knowledge-ingest",
+      "title": "Retain, qualify and retrieve source knowledge",
+      "steps": [
+        {"id":"source-intake","owner":"knowledge-steward","needs":[],"outputs":["source-manifest-with-hashes","excluded-sensitive-files-record"],"checks":["project tool-availability check"]},
+        {"id":"classify-evidence","owner":"knowledge-steward","needs":["source-intake"],"outputs":["atomic-record-drafts","source-locators","uncertainties-and-conflicts"],"checks":["project knowledge search \"source authority\""]},
+        {"id":"authority-review","owner":"lore-steward","needs":["classify-evidence"],"outputs":["canon-and-decision-authority-review","explicit-supersession-or-open-conflict"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"append-records","owner":"knowledge-steward","needs":["authority-review"],"outputs":["append-only-cited-knowledge-records","work-log-entry"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"index-and-retrieve","owner":"knowledge-steward","needs":["append-records"],"outputs":["rebuilt-search-index","bounded-context-retrieval-evidence"],"checks":["project knowledge index rebuild","project knowledge search with a task-specific query","project context packet with a task-specific query"]},
+        {"id":"ingestion-review","owner":"independent-reviewer","needs":["index-and-retrieve"],"outputs":["ingestion-verdict","handover-and-look-back"],"checks":["project integrity gate (npm run verify)"]}
+      ]
+    },
+    {
+      "id": "asset-repair",
+      "title": "Quarantine rejected output and create a traceable repair",
+      "steps": [
+        {"id":"preserve-rejection","owner":"continuity-supervisor","needs":[],"outputs":["rejected-original-and-parent-hashes","precise-defect-evidence","accepted-state-locks"],"checks":["project asset audit"]},
+        {"id":"repair-contract","owner":"prompt-engineer","needs":["preserve-rejection"],"outputs":["minimal-repair-prompt","protected-region-and-state-contract","authorization-blockers"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"new-candidate","owner":"asset-maker","needs":["repair-contract"],"outputs":["new-versioned-candidate-or-blocker","exact-input-and-actual-settings-receipt"],"checks":["project asset audit"]},
+        {"id":"compare-and-inspect","owner":"verifier","needs":["new-candidate"],"outputs":["before-after-inspection","remaining-drift-and-defect-findings"],"checks":["project asset audit"]},
+        {"id":"independent-repair-review","owner":"independent-reviewer","needs":["compare-and-inspect"],"outputs":["repair-verdict","accepted-revision-or-retained-rejection"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"propagate-or-hold","owner":"continuity-supervisor","needs":["independent-repair-review"],"outputs":["explicit-downstream-invalidation-or-hold","lesson-and-work-log-entry"],"checks":["project film plan check for the current film","project knowledge index rebuild"]}
+      ]
+    },
+    {
+      "id": "continuous-improvement",
+      "title": "Turn observed failures into reviewed harness improvements",
+      "steps": [
+        {"id":"capture-outcome","owner":"knowledge-steward","needs":[],"outputs":["actual-result-and-work-log-entry","failure-or-near-miss-evidence"],"checks":["project status report"]},
+        {"id":"propose-lesson","owner":"project-manager","needs":["capture-outcome"],"outputs":["proposed-lesson","minimal-improvement-contract-or-no-change-reason"],"checks":["project knowledge search \"lesson\""]},
+        {"id":"implement-check","owner":"project-manager","needs":["propose-lesson"],"outputs":["owned-harness-change","meaningful-negative-fixture","unchanged-protection-evidence"],"checks":["project test suite (npm test)","project integrity gate (npm run verify)"]},
+        {"id":"improvement-review","owner":"independent-reviewer","needs":["implement-check"],"outputs":["independent-verdict","accepted-lesson-or-retained-proposal"],"checks":["project integrity gate (npm run verify)"]},
+        {"id":"publish-checkpoint","owner":"knowledge-steward","needs":["improvement-review"],"outputs":["explicit-supersession-if-authorized","updated-context-and-handover","work-log-entry"],"checks":["project knowledge index rebuild","project integrity gate (npm run verify)"]}
+      ]
+    }
+  ]
+}

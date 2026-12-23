@@ -1,0 +1,23 @@
+{
+  "shot": "Keeper turns on the light",
+  "reference": "Video 1",
+  "range": [
+    3,
+    5
+  ],
+  "level": "guided",
+  "keep": "The glove grips the knob before the lever turns on its fixed lower pivot. The light comes on only after the pull.",
+  "exclude": "Ignore the drawing style, placeholder colours and sound. Use the approved stills for appearance.",
+  "camera": {
+    "cue": "Keep the glove and the lever in view together.",
+    "detail": "Hold the side view with the pivot low in the frame and the keeper on the left."
+  },
+  "motion": {
+    "cue": "The keeper reaches out and pulls the knob towards their coat.",
+    "detail": "Follow the knob in a single arc from screen right to left with the hand wrapped around it."
+  },
+  "timing": {
+    "cue": "Give the grip a short pause before the pull.",
+    "detail": "Use the first half for the reach and grip, then pull and let the lever settle."
+  }
+}

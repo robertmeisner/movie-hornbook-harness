@@ -1,0 +1,74 @@
+# Assembled cut review
+
+Use this once the accepted clips are joined into one film. The `film-cut-review` workflow samples the whole film every 0.5 seconds. At every join it also sets the film's frames above the frames of the original clips they should come from. That shows a wrong frame, a jump or a missing shot, which no review of a single clip can show.
+
+A cut goes straight to `film-cut-review`. Never send it through `film-request-preflight`: that check is for a paid generation request, and a cut generates nothing. Review one clip, still, render or recording with `film-output-review`.
+
+## Prepare the request
+
+1. Before you assemble the film, [check the sound sources](sound-sources.md) against its edit decision list. The cut review does not check licences.
+2. Use a new repository folder for each version, such as `reports/production/<film>/cut-03` (replace the placeholders; no spaces). Put the assembled film in `run/original.mp4` (`.mov` and `.webm` also work).
+3. Save the [edit decision list](../templates/edit-decision-list.csv) that made this film. [Fill in the list](#fill-in-the-edit-decision-list) explains the columns.
+4. Protect the list from Git's line-ending conversion before you hash it. For example, put this in the film repository's root `.gitattributes`:
+
+   ```gitattributes
+   reports/production/**/cut-*/** -text
+   ```
+
+   This line also covers the film in that folder. If your project keeps media in Git LFS, check that its own rule for that file type still applies.
+5. Write `run/request.json`. Give each path from the repository root and the SHA-256 of the actual file. List every clip and still that a picture row uses:
+
+   ```json
+   {
+     "kind": "cut",
+     "brief": "Harbour opening, 5 seconds: the boat fights the spray, then the keeper reaches for the lever. One straight cut at 3 seconds. No sound.",
+     "edl": { "path": "reports/production/harbour/cut-03/list.csv", "sha256": "<sha256>" },
+     "sources": [
+       { "path": "footage/loose.mp4", "sha256": "<sha256>" },
+       { "path": "footage/guided.mp4", "sha256": "<sha256>" }
+     ]
+   }
+   ```
+
+   In the brief, name what the picture alone cannot explain: fades, layers, titles, speed changes and black on purpose.
+6. Commit the rules, film, list, sources and request. Check that a fresh checkout supplies every file with matching bytes, not just LFS pointers. The request has no pin for the film, so compare it with your working copy.
+
+From that revision the coordinator sends the **cut's folder**, not `run/` or a file (use the project's coordinator ID):
+
+```sh
+hb run film-cut-review reports/production/harbour/cut-03 --as claude:coordinator
+```
+
+To use frozen criteria, append their repository-relative path as the second word of the message.
+
+## Fill in the edit decision list
+
+The review reads `edit_id`, `track`, `source_sha256`, `source_in_sec`, `source_out_sec`, `edit_in_sec` and `edit_out_sec`, and shows `source_asset_id`. A list without one of the first seven columns is refused. It does not read `transform_or_speed`; the reviewer does.
+
+- **Tracks.** `V1`, `V2` and so on are picture, `A1`, `A2` and so on are sound. The review compares only the V rows. Where several V rows cover a moment, as in a dissolve or a title over a shot, the sheet shows the source of each.
+- **Times.** Give decimal seconds. Edit times count from the film's first frame and source times from the first frame of that clip, whatever timestamps the files carry. A time means the nearest frame, or the earlier of two equally near. A row holds its in frame and stops before its out frame, so the next row starts at the time where this one ends.
+- **Speed.** When the source range and the edit range differ in length, the review assumes one constant speed over the row. Split a speed ramp into rows. A row that plays backwards is refused, because its source out must come after its source in.
+- **Held frame.** For a freeze from a clip, give the source range of that one frame.
+- **Stills.** A PNG or JPEG has no clock. Every film frame of its row is compared with that one image. The two source times must still be numbers but are not used: write `0` and `0`, or `0` and the seconds it is held. The edit times are checked as for a clip.
+
+The joins step stops and names each row to correct when a source is not pinned, a time is no number or a row lies beyond the film or its source. Correct the list or the film, not the check: a list that does not fit describes another film.
+
+## Judge the joins
+
+`joins.json` in the run's artifacts lists the joins as `J001`, `J002` and so on. Each has a sheet with up to three film frames before the join and three from it on, and the source frames under them.
+
+1. Open every join sheet, and the full-size frames where a pair is hard to judge.
+2. Check that each film frame shows the frame under it: no wrong, repeated, dropped or black frame and no other take. Where frame rates or speeds differ, a neighbouring source frame can be right. A drift that grows is a fault.
+3. Compare size, colour, crop and text. Accept a difference only when the list or the brief explains it.
+4. Check that the story continues across the join: who holds what, where people stand, which way they move, the light and cause before effect. [Reference authority and transitions](reference-authority-and-transitions.md) says what a declared time cut or new view may change.
+5. Record one criterion for each join under its own ID. Report every stretch under `uncovered`, where no picture row covers the film, with its times.
+6. Judge the whole film with the [video output review](video-output-review.md).
+
+The save step refuses any verdict but BLOCKED unless every frame sheet, the first and last frames and every join sheet were viewed and every join has its criterion. It also refuses when the join record is missing or belongs to another film or list.
+
+## What it leaves to people
+
+- **Listening.** The run measures sound but hears nothing. A person watches and listens to the whole film. Without that person's listening record in the repository, a film with sound gets at most PASS_WITH_DISCLOSURES.
+- **Long films.** A film can have at most 999 samples, about 8 minutes 19 seconds. Review a longer one by hand through [release delivery](../../release-delivery/SKILL.md).
+- **Motion between samples.** Movement away from the joins is seen every 0.5 seconds and in the denser frames the reviewer extracts. For a repaired shot, [check the whole shot](whole-shot-review.md).
+- **The decision.** The coordinator records the proposed verdict and the owner accepts or rejects the film. After any new export, prepare a new folder and review again.

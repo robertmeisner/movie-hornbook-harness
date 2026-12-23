@@ -1,0 +1,46 @@
+{
+  "name": "movie-hornbook-harness",
+  "version": "0.3.26",
+  "extends": "git:robertmeisner/hornbook@0.12//profiles/default",
+  "components": {
+    "video-creator-skills": {
+      "kind": "skills",
+      "description": "Movie production skills. Start with film-framework for a first session, or production-intake to resume a film.",
+      "rationale": "Plan a shot, keep track of decisions and compare the result with the intended performance before choosing a take.",
+      "effect": "Adds agent instructions, templates and optional C++17 examples for shot-previsualization and selective-video-repair. A compiler builds the examples and FFmpeg can turn their frames into previews. No account is connected by installing these skills.",
+      "source": {
+        "type": "local",
+        "path": "../../harness/video-creator/skills"
+      }
+    },
+    "video-creator-workflows": {
+      "kind": "workflows",
+      "description": "Movie checks in Archon. Use film-request-preflight before generation, film-output-review to inspect a take and film-cut-review to check the assembled film at every join.",
+      "rationale": "Check the request and actual output independently. Two optional local checks help test shot timing and spot changes outside a repair.",
+      "effect": "The review workflows use a configured AI provider. Output measurement uses FFmpeg and ffprobe. The film-previs and film-repair-check scripts use Node locally on raw frames. These workflows grant no permission to generate, upload or spend.",
+      "source": {
+        "type": "local",
+        "path": "../../harness/video-creator/workflows"
+      }
+    }
+  },
+  "checks": {
+    "verify": "node .archon/workflows/hornbook/film-verify.mjs"
+  },
+  "disk": {
+    "runGB": 20
+  },
+  "policy": {
+    "append": [
+      "Film goals: Open film-framework first. For a new film, send the owner a watchable draft of the whole story in minutes, even if they want no questions. Base all work on who watches, what they gain and why they stay.",
+      "Film authority: only prior recorded owner consent within scope permits paid calls, provider uploads, new credential handling, publication or tags. Plans, packets, settings and workflows grant none. Owner decides creative feedback, spending, publication, account actions and canon and keeps provider credentials. Owner attempt caps are limits, never targets. No secrets in prompts, logs, memory, Git or media bundles.",
+      "Film provenance: save each request before tool calls. Immediately on return, before retrying, save unchanged outputs, exact returned paths, settings and prompts, rejects, parent hashes, selection and next step. Link revisions to parents. Keep accepted sources intact.",
+      "Film sound: video prompts need exact dialogue, scene ambience and effects and NO BACKGROUND MUSIC on its own line. Omit music cue IDs, palette and score directions. Generate cross-clip music separately and edit it in.",
+      "Film review: inspect every generated clip and assembled review output every 0.5s, at first and last frames and both sides of cuts and contacts. Sample suspected faults more densely. Log media hash, actual timestamps and coverage. Compare edit boundaries to originals. Samples cannot prove continuous motion or sound.",
+      "Film continuity: cause before reaction, permission before action, full prep before tests, actual travel before arrival. Track stable object ID, look, holder, location, support, pose, damage, count, attachments and visibility at each shot's entry, key beats and exit and across scenes and cuts, even when hidden.",
+      "Film locks and limits: before generation lock characters, costumes, props, geography, light, voices and chronology. Keep last accepted state. Reject drift. Follow provider duration and reference limits with dated evidence. Never invent options or claim unreturned native output.",
+      "Film independence: request authors and generation operators cannot review or accept their outputs. Use fresh independent reviewers. Typed judgments including Jev advise only. They cannot authorize or replace review.",
+      "Film harness feedback: to robertmeisner/movie-hornbook-harness, hb's to robertmeisner/hornbook, the film's to the backlog. Search open and closed issues first. Only the coordinator files, with owner permission. Else, or on security, give the owner a draft. Issues are public: no quotes, story, canon, media, secrets, private paths, emails or anyone's accounts, computer or workday. Never edit harness files."
+    ]
+  }
+}
