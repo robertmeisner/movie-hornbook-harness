@@ -4,17 +4,18 @@ import { documents } from '../lib/documents.mjs';
 import { fastLaneSettings } from '../lib/fast-lane.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { STATUSES, canonical, parseTask, renderTask, stringifyYaml, fullTaskFileName, taskFileName, taskVersion } from '../lib/format.mjs';
-import { BRANCH, assertCheckoutFree, checkLastSeen, clearRefs, dirtyFiles, ensureCheckout, fetchLedger, git, ledgerPath, redactionOf, tip, buildCommit } from '../lib/ledger.mjs';
+import { STATUSES, TASK_SIZES, canonical, parseTask, renderTask, stringifyYaml, fullTaskFileName, taskFileName, taskLimitsProblem, taskVersion } from '../lib/format.mjs';
+import { BRANCH, assertCheckoutFree, assertNotElsewhere, checkLastSeen, clearRefs, dirtyFiles, ensureCheckout, fetchLedger, git, ledgerPath, redactionOf, tip, buildCommit } from '../lib/ledger.mjs';
 import { commonDir } from '../lib/cache.mjs';
 import { byOrdinal, PARALLEL_DEFAULTS, parallelSettings, refuse, runRows } from '../lib/groom.mjs';
 import { defaultsSplit, defaultsWarning } from '../lib/build-split.mjs';
 import { CLOSED, ROLE_DEFAULTS, STAGE, projectOwner, starHandoverCoordinator, ended, makeActor, roleDefaults } from '../lib/state.mjs';
-import { DEFAULT } from '../lib/next-step.mjs';
+import { CHANNEL_SUMMARY, DEFAULT } from '../lib/next-step.mjs';
 import { showState, statePath, stateRel } from '../lib/names.mjs';
 import { RedactRefusal, readStrings, rewriteHistory, valueMapper } from '../lib/redact.mjs';
-import { guardWorkflowWrite, pushWorkflowRefs } from '../lib/remotes.mjs';
-import { activeRelease, agentOwner, agentOwnerHow, assertRemoteBranch, call, callerGroups, chatWords, defaultBranch, guardWrite, harness, LEDGER_COMMIT, listedHeads, load, loadLocal, newReceipt, out, ownerWrite, print, rawGit, remoteGit, routeName, routeRef, write } from '../task.mjs';
+import { sequencesText } from '../lib/sequences.mjs';
+import { guardWorkflowWrite, projectBranch, pushWorkflowRefs } from '../lib/remotes.mjs';
+import { SUMMARY_FORM, activeRelease, agentOwner, agentOwnerHow, assertRemoteBranch, call, callerGroups, chatForm, chatWords, defaultBranch, guardWrite, harness, LEDGER_COMMIT, listedHeads, load, loadLocal, newReceipt, out, ownerWrite, print, quotesKept, remoteGit, routeName, routeRef, write } from '../task.mjs';
 
 // --out writes the bytes itself, because shells re-encode redirects (PowerShell 5.1 writes UTF-16).
 // What the rewritten head reads differently from the old one, once the listed strings and changed fingerprints are mapped:
@@ -34,10 +35,12 @@ function redactionProblems(before, after, mapValue) {
 }
 
 // Who may change a harness setting (DH-714): a person; the owner when it is an agent (config.yml role_defaults); a
-// ledger-wide owner delegate (a person's delegation, scope "*"). The two shared-file lists also admit the coordinator and
-// product owner defaults and a ledger-wide PO delegate; fastLane stays open to a ledger-wide delegate of any role and
-// pumpConfirm to a ledger-wide PO delegate. Returns { person } or { via }, the words the commit carries, or null.
-const SHARED_LISTS = ['parallel.additive', 'parallel.exclusive'];
+// ledger-wide owner delegate (a person's delegation, scope "*"). The three shared-file lists also admit the coordinator and
+// product owner defaults and a ledger-wide PO delegate; fastLane, taskSize and taskLimits stay open to a ledger-wide delegate of any
+// role and pumpConfirm to a ledger-wide PO delegate. Returns { person } or { via }, the words the commit carries, or null.
+const SHARED_LISTS = ['parallel.additive', 'parallel.exclusive', 'parallel.sequences'];
+// The settings of the fast lane and the task size, which any ledger-wide delegate may change too.
+const LANE_SETTINGS = ['fastLane', 'taskSize', 'taskLimits'];
 
 function settingVia(model, defaults, actor, key) {
   if (actor.kind === 'human' && actor.id.startsWith('human:')) return { person: true };
@@ -45,14 +48,14 @@ function settingVia(model, defaults, actor, key) {
   const role = roles.find((r) => defaults[r] === actor.id);
   if (role) return { via: `as the ${role} default` };
   const wide = (model.receipts.get('*') ?? []).find((r) => r.type === 'delegation' && r.scope === '*' && r.delegate === actor.id && r.actor?.kind === 'human'
-    && (key === 'fastLane' || r.role === 'owner' || (r.role === 'po' && (SHARED_LISTS.includes(key) || key === 'pumpConfirm'))));
+    && (LANE_SETTINGS.includes(key) || r.role === 'owner' || (r.role === 'po' && (SHARED_LISTS.includes(key) || key === 'pumpConfirm'))));
   return wide ? { via: `by delegation ${wide.file} (${wide.role}, every task)` } : null;
 }
 
 // The refusal names who may change the key and the command.
 const settingRefusal = (defaults, actor, key) => {
   const shared = SHARED_LISTS.includes(key);
-  const delegate = shared || key === 'pumpConfirm' ? 'owner or PO' : key === 'fastLane' ? '' : 'owner';
+  const delegate = shared || key === 'pumpConfirm' ? 'owner or PO' : LANE_SETTINGS.includes(key) ? '' : 'owner';
   const who = ['a person', `the owner (${defaults.owner || 'none named'})`,
     ...(shared ? [`the coordinator (${defaults.coordinator || 'none'}) or product owner (${defaults.po || 'none'}) default`] : []),
     `a ledger-wide ${delegate ? `${delegate} ` : ''}delegate`];
@@ -65,22 +68,6 @@ function settingNote(opts, actor, key, admitted) {
   if (admitted.person) return channel ? ` (${channel})` : '';
   if (!channel) throw refuse(`${actor.id} may change ${key} ${admitted.via}, but an agent gives its reason: add --channel "<why and where it was decided>"; nothing was written`);
   return ` (${admitted.via}; channel: ${channel})`;
-}
-
-// The branch a new ledger lands tasks on: on the default route the checked-out branch's upstream on origin
-// (hb init --local-remote publishes a worktree branch as main), else the primary checkout's branch, else the default.
-function projectBranch() {
-  const current = rawGit(call.route.primary ?? call.project, ['branch', '--show-current'], { allowFail: true });
-  if (current.ok && current.out) {
-    const branch = current.out.replace(/\r?\n$/, '');
-    if (call.route.key) return branch;
-    const upstream = rawGit(call.project, ['for-each-ref', '--format=%(upstream:remotename) %(upstream:remoteref)', `refs/heads/${branch}`], { allowFail: true });
-    const [remote, ref = ''] = upstream.ok ? upstream.out.replace(/\r?\n$/, '').split(' ') : [];
-    return remote === 'origin' && ref.startsWith('refs/heads/') ? ref.slice('refs/heads/'.length) : branch;
-  }
-  if (call.route.key) return 'main';
-  const head = rawGit(call.project, ['symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD'], { allowFail: true });
-  return head.ok && head.out.startsWith('origin/') ? head.out.slice('origin/'.length).replace(/\r?\n$/, '') : 'main';
 }
 
 function migrateManifest(opts) {
@@ -145,7 +132,7 @@ function migrateManifest(opts) {
     const { owner } = roleDefaults(files);
     data.tasks.forEach((t, i) => {
       // As in the Markdown form: an agent imports no agent owner and does not pass over the owner default.
-      ownerWrite(actor, t.meta.id, owner, t.meta.owner || owner);
+      ownerWrite(model, actor, t.meta.id, owner, t.meta.owner || owner);
       const meta = { ...t.meta, status: t.legacyStage };
       const sections = { ...t.sections, acceptance: t.sections.acceptance.map(x => ({ ...x, checked: false })), dod: t.sections.dod.map(x => ({ ...x, checked: false })), summary: '' };
       const content = renderTask(meta, sections), version = taskVersion(parseTask(content));
@@ -167,7 +154,7 @@ function migrateManifest(opts) {
   print(opts, { ledger: res.commit, tasks: [...ids.keys()] }, `migrated ${ids.size} task(s)`);
 }
 
-const SETTINGS = ['parallel.max', 'parallel.exclusive', 'parallel.additive', 'integration', 'legacyIntegration', 'fastLane', 'goalFit', 'maxRunChars', 'pumpConfirm', 'admission', 'legacyRetiredHead'];
+const SETTINGS = ['parallel.max', 'parallel.exclusive', 'parallel.additive', 'parallel.sequences', 'integration', 'legacyIntegration', 'fastLane', 'taskSize', 'taskLimits', 'goalFit', 'maxRunChars', 'pumpConfirm', 'keepQuotes', 'admission', 'legacyRetiredHead'];
 
 // Script hashes from the activation histories on origin/<base> and in this checkout.
 function knownScripts(integration) {
@@ -193,6 +180,62 @@ function rewrites() {
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
 }
 
+export function verifyHistory(model, { current = false, foreign = false } = {}) {
+  const commit = model.commit;
+  const problems = [...model.errors];
+  const warnings = [...(model.newer ?? [])];
+  if (git(call.project, ['rev-list', '--merges', '--count', commit]).out !== '0') problems.push('ledger has merge commits');
+  const changed = git(call.project, ['log', '--format=', '--name-status', '--diff-filter=MDR', commit, '--', 'receipts', 'versions']).out;
+  if (changed) problems.push(`receipts or versions were modified or deleted:\n${changed}`);
+  const known = knownScripts(model.hb?.integration || 'main');
+  if (!known.scripts.size) warnings.push('no release history with script hashes is available; script hashes were not checked');
+  const dates = new Map();
+  const format = '--format=%H%x00%T%x00%cI%x00%an%x00%ae%x00%cn%x00%ce%x00%P%x00%s%x00%B';
+  const fields = git(call.project, ['log', '-z', format, commit]).out.split('\0');
+  // Parents can follow their children in the log.
+  const commits = [];
+  for (let i = 0; i < fields.length - 1; i += 10) commits.push(fields.slice(i, i + 10));
+  const trees = new Map(commits.map(([sha, tree]) => [sha, tree]));
+  for (const [sha, tree, date, author, email, committer, committerEmail, parents, subject, body] of commits) {
+    dates.set(sha, date);
+    const script = body.match(/^Hb-Script: (\S+)/m)?.[1];
+    const release = body.match(/^Hb-Release: (\S+)/m)?.[1];
+    const fence = !script && /^Integration fence [0-9a-f]{16}$/.test(body.split('\n')[0])
+      && /^Integration fence [0-9a-f]{16}$/.test(subject)
+      && author === 'Hornbook' && email === 'hornbook@localhost'
+      && committer === 'Hornbook' && committerEmail === 'hornbook@localhost'
+      && /^[0-9a-f]+$/.test(parents) && tree === trees.get(parents);
+    if (!script && !fence) problems.push(`${sha.slice(0, 12)}: not written by the task script`);
+    else if (script && known.scripts.size && !known.scripts.has(script)) {
+      if (newerRelease(release, known.newest)) warnings.push(`${sha.slice(0, 12)}: written by ${release}, newer than this checkout's ${known.newest}`);
+      else problems.push(`${sha.slice(0, 12)}: script ${script.slice(0, 12)} is not in any recorded release`);
+    }
+  }
+  // `at` is informational; the ledger order decides. Report receipts far from their commit's time.
+  for (const list of model.receipts.values()) for (const r of list) {
+    const date = r.commit && dates.get(r.commit);
+    if (date && Math.abs(Date.parse(r.at) - Date.parse(date)) > 10 * 60000) warnings.push(`${r.file}: at ${r.at} is more than 10 minutes from its commit time ${date}`);
+  }
+  if (foreign) return { problems, warnings, notes: [] };
+  // A rewrite a redaction receipt on this head records, of a tip at or behind its replaced head, is a note (DH-2192).
+  const notes = [];
+  const redaction = (old) => redactionOf(call.project, commit, old);
+  for (const line of rewrites()) {
+    const r = redaction(line.match(/ (\S+) replaced by /)?.[1]);
+    if (r) notes.push(`ledger history was rewritten by the redaction ${r.file}: ${line}`);
+    else problems.push(`ledger history was rewritten: ${line}`);
+  }
+  if (current) {
+    const seen = checkLastSeen(call.project, commit, call.route);
+    const r = !seen.ok && redaction(seen.seen);
+    if (r) {
+      notes.push(`last seen ${seen.seen.slice(0, 12)} was replaced by the redaction ${r.file}`);
+      fs.writeFileSync(ledgerPath(call.project, 'ledger-tip', call.route), `${commit}\n`);
+    } else if (!seen.ok) problems.push(`ledger was force-pushed: last seen ${seen.seen.slice(0, 12)} is not an ancestor of ${commit.slice(0, 12)}`);
+  }
+  return { problems, warnings, notes };
+}
+
 export default {
   docs(opts) {
     if (opts._.join(' ') !== 'refresh') throw new Error('usage: docs refresh [--commit <ref>] --as <actor>');
@@ -208,6 +251,7 @@ export default {
   init(opts) {
     // Before the fetch, the write and the checkout: a refused init writes nothing anywhere.
     assertCheckoutFree(call.project, call.route);
+    if (!opts.dryRun && !fs.existsSync(path.join(call.project, 'backlog', '.git'))) assertNotElsewhere(call.project, call.route);
     const base = fetchLedger(call.project, call.route);
     // A dry run on an existing ledger goes through write(), which reports it unchanged and creates no checkout.
     // So does a --prefix that differs from the ledger's: write() decides on a fresh read whether it still can apply.
@@ -227,13 +271,13 @@ export default {
           const config = files.get('config.yml') ?? '';
           return { message: `Set the task prefix to ${opts.prefix}`, changes: [['config.yml', /^task_prefix:.*$/m.test(config) ? config.replace(/^task_prefix:.*$/m, () => line) : `${line}\n${config}`]] };
         }
-        const integration = projectBranch();
+        const integration = projectBranch(call.project, call.route, git);
         if (call.route.key) assertRemoteBranch(integration);
         return {
           message: 'Create the backlog',
           changes: [
             ['config.yml', `${stringifyYaml({ task_prefix: opts.prefix ?? opts.initialPrefix ?? 'TASK' })}\nstatuses: [${[...STATUSES, CLOSED].join(', ')}]\ndefault_status: IDEA\nremote_operations: false\ncheck_active_branches: false\n`],
-            ['hb.json', `${JSON.stringify({ leaseHours: 24, staleDays: 14, maxRunChars: 40000, integration }, null, 2)}\n`],
+            ['hb.json', `${JSON.stringify({ leaseHours: 24, staleDays: 14, integration }, null, 2)}\n`],
             ['tasks/.keep', ''],
           ],
         };
@@ -266,12 +310,15 @@ export default {
   // default to an agent (owner: DH-1327).
   'role-default'(opts) {
     const actor = makeActor(opts, call.env);
-    const usage = 'usage: role-default <role>=<value> [<role>=<value>...] [--channel "<the person\'s words and where>"] | <role> <value> | <role> --clear --as <actor>; or, recording a person\'s chat words: <po|owner|coordinator|implementer>=<host>:<name> [...] --person human:<name> --words "<their exact words>" --source "<where and when>" --as <coordinator default>';
-    if (Object.keys(opts).some((key) => !['_', 'stage', 'claim', 'image', 'as', 'clear', 'json', 'channel', 'person', 'words', 'source'].includes(key)) || opts.stage.length || opts.claim.length || opts.image.length) throw new Error(usage);
+    // For the refusals before the write; a project with no ledger yet has the default.
+    const kept = () => { try { return quotesKept(load(opts)); } catch { return true; } };
+    const usage = () => (kept() ? 'usage: role-default <role>=<value> [<role>=<value>...] [--channel "<the person\'s words and where>"] | <role> <value> | <role> --clear --as <actor>; or, recording a person\'s chat words: <po|owner|coordinator|implementer>=<host>:<name> [...] --person human:<name> --words "<their exact words>" --source "<where and when>" --as <coordinator default> (with keepQuotes false, --summary "<your account of the decision>" in place of --words)'
+      : `usage: role-default <role>=<value> [<role>=<value>...] [--channel "${CHANNEL_SUMMARY}"] | <role> <value> | <role> --clear --as <actor>; or, recording a person's decision from the chat: <po|owner|coordinator|implementer>=<host>:<name> [...] ${SUMMARY_FORM} --as <coordinator default>`);
+    if (Object.keys(opts).some((key) => !['_', 'stage', 'claim', 'image', 'as', 'clear', 'json', 'channel', 'person', 'words', 'summary', 'source'].includes(key)) || opts.stage.length || opts.claim.length || opts.image.length) throw new Error(usage());
     const pairs = opts.clear ? (opts._.length === 1 ? [[opts._[0], null]] : null)
       : opts._.every((a) => a.includes('=')) ? opts._.map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)])
         : opts._.length === 2 ? [[opts._[0], opts._[1]]] : null;
-    if (!pairs?.length || pairs.some(([role, value]) => !ROLE_DEFAULTS.includes(role) || (value !== null && (!value.trim() || /[\r\n\s]/.test(value)))) || new Set(pairs.map(([r]) => r)).size !== pairs.length) throw new Error(usage);
+    if (!pairs?.length || pairs.some(([role, value]) => !ROLE_DEFAULTS.includes(role) || (value !== null && (!value.trim() || /[\r\n\s]/.test(value)))) || new Set(pairs.map(([r]) => r)).size !== pairs.length) throw new Error(usage());
     const channel = String(opts.channel ?? '').trim();
     const human = actor.kind === 'human' && /^human:\S+$/.test(actor.id);
     const said = chatWords(opts);
@@ -281,11 +328,11 @@ export default {
     for (const [role, value] of pairs) {
       if (role === 'owner' && value !== null && !/^human:\S+$/.test(value)) {
         if (!agentOwner(value)) throw new Error(`the owner is one person or one agent, not ${value}`);
-        if (!human && !channel && !said) throw new Error(`the owner is a person by default: role-default owner=human:<name>, not ${value}; ${agentOwnerHow()}`);
+        if (!human && !channel && !said) throw new Error(`the owner is a person by default: role-default owner=human:<name>, not ${value}; ${agentOwnerHow(kept())}`);
       }
       // A person's name goes into a role only on that person's words; the commit message keeps them. A person recording
       // themself writes under their own name, so needs no quote.
-      if (value !== null && /^human:/.test(value) && value !== actor.id && !channel) throw new Error(`role-default ${role}=${value} names a person: add --channel "<their words and where they said them>"`);
+      if (value !== null && /^human:/.test(value) && value !== actor.id && !channel) throw new Error(`role-default ${role}=${value} names a person: add --channel "${kept() ? '<their words and where they said them>' : CHANNEL_SUMMARY}"`);
     }
     const res = write(opts, actor, (model, files) => {
       const defaults = roleDefaults(files);
@@ -294,7 +341,7 @@ export default {
         // An agent becomes the owner on a person's words (--channel, or chat words checked by limits (a) and (b) below);
         // a person takes the role over from an agent owner.
         if ((agentOwner(value) && (channel || said)) || (human && !/^human:/.test(defaults.owner))) continue;
-        throw refuse(`the owner role changes hands only by the owner's own command: ${defaults.owner} runs hb task role-default owner=human:<name> --channel "<their words>" --as ${defaults.owner}; ${agentOwnerHow(defaults.owner)}`);
+        throw refuse(`the owner role changes hands only by the owner's own command: ${defaults.owner} runs hb task role-default owner=human:<name> --channel "${quotesKept(model) ? '<their words>' : CHANNEL_SUMMARY}" --as ${defaults.owner}; ${agentOwnerHow(quotesKept(model), defaults.owner)}`);
       }
       // A role default is a setting: the owner (an agent, or a ledger-wide owner delegate) changes po, coordinator and
       // implementer with --channel; the owner role itself keeps the rules below.
@@ -305,9 +352,11 @@ export default {
         if (actor.kind !== 'agent' || (defaults.coordinator !== actor.id && handedOver !== actor.id)) throw refuse(`limit (a): ${actor.id} may not record ${said.person}'s words for a role default; only the coordinator default (${defaults.coordinator || 'none'}) or the coordinator the latest \`*\` handover names (${handedOver || 'none'}) may; nothing was written`);
         const owner = projectOwner(model);
         if (said.person !== owner) throw refuse(`limit (b): ${said.person} may not move a role default; only the project's human owner (${owner || 'none named'}) may; nothing was written`);
+        chatForm(model, said);
       }
       const admitted = said || human || pairs.some(([role]) => role === 'owner') ? null : settingVia(model, defaults, actor, 'role-default');
-      const note = said ? ` (${said.person} said ${JSON.stringify(said.words)} (${said.source}); recorded by ${actor.id}${channel ? `; channel: ${channel}` : ''})`
+      const decision = said && (said.summary === undefined ? `${said.person} said ${JSON.stringify(said.words)}` : `${actor.id}'s summary of ${said.person}'s decision: ${JSON.stringify(said.summary)}`);
+      const note = said ? ` (${decision} (${said.source}); recorded by ${actor.id}${channel ? `; channel: ${channel}` : ''})`
         : admitted ? settingNote(opts, actor, 'role-default', admitted) : '';
       if (!said && !human && !admitted) {
         if (opts.clear) throw settingRefusal(defaults, actor, 'role-default');
@@ -322,10 +371,10 @@ export default {
         // An agent as owner on a person's words (the loop above refused it without them): not limited to once.
         const toAgent = pairs.length === 1 && pairs[0][0] === 'owner' && agentOwner(pairs[0][1]);
         if (pairs.some(([role]) => role === 'owner') && ownerEver && !toAgent) {
-          throw refuse(`${actor.id} may not set the owner: an owner was recorded on this ledger before, so only a person names or changes it, as themselves: hb task role-default owner=human:<name> --channel "<their words>" --as human:<name>; ${agentOwnerHow(defaults.owner)}`);
+          throw refuse(`${actor.id} may not set the owner: an owner was recorded on this ledger before, so only a person names or changes it, as themselves: hb task role-default owner=human:<name> --channel "${quotesKept(model) ? '<their words>' : CHANNEL_SUMMARY}" --as human:<name>; ${agentOwnerHow(quotesKept(model), defaults.owner)}`);
         }
         if (!firstSetup && !namesOwner && !toAgent) {
-          throw refuse(`${actor.id} may not set these role defaults: ${unroled ? 'the first setup records only' : `roles are recorded here already (hb task who lists them), so they are changed by a person, the owner (${defaults.owner || 'none named'}) or a ledger-wide owner delegate:`} ${unroled ? `coordinator=${actor.id} po=${actor.id} implementer=pool:agents` : 'hb task role-default <role>=<value> --channel "<why>" --as <one of them>'}; as the coordinator default, an agent records the owner a person names only once, while none was ever recorded, and records the project's human owner's chat words to move any of po, owner, coordinator and implementer to an agent: hb task role-default <role>=<host>:<name>... --person human:<name> --words "<their exact words>" --source "<where and when>" --as <the coordinator default>`);
+          throw refuse(`${actor.id} may not set these role defaults: ${unroled ? 'the first setup records only' : `roles are recorded here already (hb task who lists them), so they are changed by a person, the owner (${defaults.owner || 'none named'}) or a ledger-wide owner delegate:`} ${unroled ? `coordinator=${actor.id} po=${actor.id} implementer=pool:agents` : 'hb task role-default <role>=<value> --channel "<why>" --as <one of them>'}; as the coordinator default, an agent records the owner a person names only once, while none was ever recorded, and records the project's human owner's ${quotesKept(model) ? 'chat words' : 'decision from the chat'} to move any of po, owner, coordinator and implementer to an agent: hb task role-default <role>=<host>:<name>... ${quotesKept(model) ? '--person human:<name> --words "<their exact words>" --source "<where and when>"' : SUMMARY_FORM} --as <the coordinator default>${quotesKept(model) ? ' (with keepQuotes false, --summary "<your account of the decision>" in place of --words)' : ''}`);
         }
       }
       for (const [role, value] of pairs) if (value === null) delete defaults[role]; else defaults[role] = value;
@@ -349,10 +398,13 @@ export default {
     if (raw === undefined) throw new Error('usage: set <key> <value> [--channel "<why>"] --as <actor> (who may change which key: hb task help set)');
     const actor = makeActor(opts, call.env);
     let value;
-    if (['integration', 'legacyIntegration', 'legacyRetiredHead', 'goalFit', 'admission'].includes(key) && !raw.startsWith('"')) value = raw;
+    if (['integration', 'legacyIntegration', 'legacyRetiredHead', 'taskSize', 'goalFit', 'admission'].includes(key) && !raw.startsWith('"')) value = raw;
     else try { value = JSON.parse(raw); } catch { throw new Error(`${key} needs a JSON value, not ${raw}`); }
     if (['integration', 'legacyIntegration'].includes(key) && (typeof value !== 'string' || !value || value.startsWith('-') || !git(call.project, ['check-ref-format', '--branch', value], { allowFail: true }).ok || !git(call.project, ['check-ref-format', `refs/heads/${value}`], { allowFail: true }).ok)) throw new Error(`${key} needs a valid nonempty Git branch name`);
     if (key === 'legacyRetiredHead' && (typeof value !== 'string' || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(value))) throw new Error('legacyRetiredHead needs a full lowercase hex commit id (40 or 64 digits)');
+    if (key === 'taskSize' && !Object.hasOwn(TASK_SIZES, value)) throw new Error('taskSize must be small or large');
+    const limitsProblem = key === 'taskLimits' && taskLimitsProblem(value);
+    if (limitsProblem) throw new Error(limitsProblem);
     if (key === 'goalFit' && !['warn', 'required'].includes(value)) throw new Error('goalFit must be warn or required');
     if (key === 'admission' && !['declared', 'auto'].includes(value)) throw new Error('admission must be declared or auto');
     if (key === 'maxRunChars' && (!Number.isInteger(value) || value <= 0)) throw new Error('maxRunChars needs a positive integer');
@@ -444,7 +496,7 @@ export default {
         const targetHead = heads.get(`refs/heads/${value}`), legacyHead = heads.get(`refs/heads/${legacy}`);
         if (targetHead !== legacyHead) throw refuse(`integration heads differ: ${value} ${targetHead.slice(0, 12)}; ${legacy} ${legacyHead.slice(0, 12)}; make ${routeName()}'s heads equal before changing integration`);
       }
-      if (['integration', 'legacyIntegration', 'goalFit', 'admission'].includes(key)) {
+      if (['integration', 'legacyIntegration', 'taskSize', 'goalFit', 'admission'].includes(key)) {
         if (call.route.key && ['integration', 'legacyIntegration'].includes(key)) assertRemoteBranch(value);
         if (model.hb[key] === value) return null;
         return { message: `Set ${key}${note}`, changes: [['hb.json', `${JSON.stringify({ ...model.hb, [key]: value }, null, 2)}\n`]] };
@@ -455,12 +507,20 @@ export default {
         if (JSON.stringify(model.hb.fastLane) === JSON.stringify(value)) return null;
         return { message: `Set ${key}${note}`, changes: [['hb.json', `${JSON.stringify({ ...model.hb, fastLane: value }, null, 2)}\n`]] };
       }
-      if (key === 'pumpConfirm') {
+      if (key === 'taskLimits') {
+        // The whole setting is replaced; one that names no number is taken out again.
+        const next = { ...model.hb, taskLimits: value };
+        if (!Object.values(value).some((own) => Object.keys(own).length)) delete next.taskLimits;
+        if (JSON.stringify(next.taskLimits) === JSON.stringify(model.hb.taskLimits)) return null;
+        return { message: `Set ${key}${note}`, changes: [['hb.json', `${JSON.stringify(next, null, 2)}\n`]] };
+      }
+      if (key === 'pumpConfirm' || key === 'keepQuotes') {
         // On unless stored false: hb pump run by a task's PO or PO delegate confirms an adjudication that rejects every
-        // finding and records READY; who switched it is the commit's Hb-Actor. A choice equal to the default is still stored.
-        if (typeof value !== 'boolean') throw new Error('pumpConfirm needs true or false');
-        if (model.hb.pumpConfirm === value) return null;
-        return { message: `Set ${key} to ${value}${note}`, changes: [['hb.json', `${JSON.stringify({ ...model.hb, pumpConfirm: value }, null, 2)}\n`]] };
+        // finding and records READY; who switched it is the commit's Hb-Actor.
+        // keepQuotes, on unless stored false too: whether a handover stores the owner's words or a summary (DH-2618). A choice equal to the default is still stored.
+        if (typeof value !== 'boolean') throw new Error(`${key} needs true or false`);
+        if (model.hb[key] === value) return null;
+        return { message: `Set ${key} to ${value}${note}`, changes: [['hb.json', `${JSON.stringify({ ...model.hb, [key]: value }, null, 2)}\n`]] };
       }
       const current = model.hb.parallel && typeof model.hb.parallel === 'object' && !Array.isArray(model.hb.parallel) ? model.hb.parallel : {};
       const next = { ...model.hb, parallel: { ...current, [sub]: value } };
@@ -471,7 +531,7 @@ export default {
     // The exclusive list replaces the defaults, so the confirmation says so and names each default the new list drops.
     const dropped = key === 'parallel.exclusive' ? PARALLEL_DEFAULTS.exclusive.filter((f) => !value.includes(f)) : [];
     const exclusiveText = key !== 'parallel.exclusive' ? '' : `\nparallel.exclusive replaces the default list; the resulting list is ${JSON.stringify(value)}${dropped.length ? `; it drops the default${dropped.length > 1 ? 's' : ''} ${dropped.join(', ')}` : '; it keeps every default'}`;
-    print(opts, { key, value, ledger: res.commit ?? null, unchanged: !!res.unchanged, ...(key === 'parallel.exclusive' && { replacesDefaults: true, dropped }) }, (res.unchanged ? `${key} unchanged` : `set ${key} to ${JSON.stringify(value)}`) + exclusiveText);
+    print(opts, { key, value, ledger: res.commit ?? null, unchanged: !!res.unchanged, ...(key === 'parallel.exclusive' && { replacesDefaults: true, dropped }) }, (res.unchanged ? `${key} unchanged` : `set ${key} to ${JSON.stringify(value)}`) + exclusiveText + (key === 'parallel.sequences' && value.length ? `\n${sequencesText(value)}` : ''));
   },
   // A groom hold (DH-1627): the pump, hb deliver and the brief's refine plan leave a held REFINING task alone until --clear.
   // hb task redact (DH-2191): each string of --strings replaced by <private-n> in every commit of the ledger, with every
@@ -550,56 +610,7 @@ export default {
   verify(opts) {
     const model = load(opts);
     const commit = model.commit;
-    const problems = [...model.errors];
-    const warnings = [...(model.newer ?? [])];
-    if (git(call.project, ['rev-list', '--merges', '--count', commit]).out !== '0') problems.push('ledger has merge commits');
-    const changed = git(call.project, ['log', '--format=', '--name-status', '--diff-filter=MDR', commit, '--', 'receipts', 'versions']).out;
-    if (changed) problems.push(`receipts or versions were modified or deleted:\n${changed}`);
-    const known = knownScripts(model.hb?.integration || 'main');
-    if (!known.scripts.size) warnings.push('no release history with script hashes is available; script hashes were not checked');
-    const dates = new Map();
-    const format = '--format=%H%x00%T%x00%cI%x00%an%x00%ae%x00%cn%x00%ce%x00%P%x00%s%x00%B';
-    const fields = git(call.project, ['log', '-z', format, commit]).out.split('\0');
-    // Parents can follow their children in the log.
-    const commits = [];
-    for (let i = 0; i < fields.length - 1; i += 10) commits.push(fields.slice(i, i + 10));
-    const trees = new Map(commits.map(([sha, tree]) => [sha, tree]));
-    for (const [sha, tree, date, author, email, committer, committerEmail, parents, subject, body] of commits) {
-      dates.set(sha, date);
-      const script = body.match(/^Hb-Script: (\S+)/m)?.[1];
-      const release = body.match(/^Hb-Release: (\S+)/m)?.[1];
-      const fence = !script && /^Integration fence [0-9a-f]{16}$/.test(body.split('\n')[0])
-        && /^Integration fence [0-9a-f]{16}$/.test(subject)
-        && author === 'Hornbook' && email === 'hornbook@localhost'
-        && committer === 'Hornbook' && committerEmail === 'hornbook@localhost'
-        && /^[0-9a-f]+$/.test(parents) && tree === trees.get(parents);
-      if (!script && !fence) problems.push(`${sha.slice(0, 12)}: not written by the task script`);
-      else if (script && known.scripts.size && !known.scripts.has(script)) {
-        if (newerRelease(release, known.newest)) warnings.push(`${sha.slice(0, 12)}: written by ${release}, newer than this checkout's ${known.newest}`);
-        else problems.push(`${sha.slice(0, 12)}: script ${script.slice(0, 12)} is not in any recorded release`);
-      }
-    }
-    // `at` is informational; the ledger order decides. Report receipts far from their commit's time.
-    for (const list of model.receipts.values()) for (const r of list) {
-      const date = r.commit && dates.get(r.commit);
-      if (date && Math.abs(Date.parse(r.at) - Date.parse(date)) > 10 * 60000) warnings.push(`${r.file}: at ${r.at} is more than 10 minutes from its commit time ${date}`);
-    }
-    // A rewrite a redaction receipt on this head records, of a tip at or behind its replaced head, is a note (DH-2192).
-    const notes = [];
-    const redaction = (old) => redactionOf(call.project, commit, old);
-    for (const line of rewrites()) {
-      const r = redaction(line.match(/ (\S+) replaced by /)?.[1]);
-      if (r) notes.push(`ledger history was rewritten by the redaction ${r.file}: ${line}`);
-      else problems.push(`ledger history was rewritten: ${line}`);
-    }
-    if (!opts.ref) {
-      const seen = checkLastSeen(call.project, commit, call.route);
-      const r = !seen.ok && redaction(seen.seen);
-      if (r) {
-        notes.push(`last seen ${seen.seen.slice(0, 12)} was replaced by the redaction ${r.file}`);
-        fs.writeFileSync(ledgerPath(call.project, 'ledger-tip', call.route), `${commit}\n`);
-      } else if (!seen.ok) problems.push(`ledger was force-pushed: last seen ${seen.seen.slice(0, 12)} is not an ancestor of ${commit.slice(0, 12)}`);
-    }
+    const { problems, warnings, notes } = verifyHistory(model, { current: !opts.ref });
     for (const id of [...model.tasks.keys()].sort()) {
       const t = model.tasks.get(id), d = model.derived(id);
       if (t.meta.status !== d.stage) warnings.push(`${id}: status says ${t.meta.status}, receipts derive ${d.stage}`);
@@ -624,7 +635,7 @@ export default {
       // The imported tasks' owner (--owner, else --po): an agent names no agent as owner and does not pass over the
       // owner default; migrate takes no person's words for it.
       const { owner } = roleDefaults(files);
-      ownerWrite(actor, '<the imported tasks>', owner, (opts.owner ?? opts.po) || owner);
+      ownerWrite(model, actor, '<the imported tasks>', owner, (opts.owner ?? opts.po) || owner);
       const changes = [];
       parts.forEach(([, id, title, body], i) => {
         const legacyStage = stages[id];

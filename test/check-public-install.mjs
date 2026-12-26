@@ -1,10 +1,11 @@
-// Run from the canonical checkout after a release. Use fresh, anonymous Git
+// Run from the canonical checkout, before or after its tag is public. Use fresh, anonymous Git
 // clients for the film project, independent of the Actions checkout token.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { checkPolicy, checkProjectSpace } from './check-movie-policy.mjs'
 import { rehearse } from './check-platform.mjs'
@@ -30,8 +31,10 @@ export function upstreamTag(refs) {
 
 export function verifyBuild(dir, release, hb) {
   const bases = json(join(dir, 'harness.lock.json')).bases
+  // Hornbook publishes a version as 0.12.N and as v0.12.N. The commit below decides.
+  const number = tag => tag?.replace(/^v/, '')
   for (const { ref, tag, commit } of [release, hb]) {
-    assert.equal(bases[ref]?.tag, tag, 'Unexpected tag for ' + ref)
+    assert.equal(number(bases[ref]?.tag), number(tag), 'Unexpected tag for ' + ref)
     assert.equal(bases[ref].commit, commit, 'Unexpected commit for ' + ref)
   }
   const core = join(dir, 'claude/hb-core')
@@ -40,6 +43,14 @@ export function verifyBuild(dir, release, hb) {
     'archon/hornbook/film-output-review/font.mjs', 'archon/hornbook/film-output-review/frames.mjs', 'archon/hornbook/film-verify.mjs']) {
     assert.ok(readFileSync(join(dir, path)).length > 0, path)
   }
+}
+
+// Before its tag is public (docs/releasing.md, step 3) a version is tested from a local copy that has the tag.
+// After its release the public tag must exist. listTag throws when Git cannot read the tags.
+export function beforeTag(event, tag, listTag) {
+  if (listTag()) return false
+  assert.notEqual(event, 'release', tag + ' is released, but its tag is missing')
+  return true
 }
 
 // The steps of README.md, "Using it", from an empty folder. The commands come from
@@ -55,7 +66,10 @@ export function readmeSteps(readme) {
     hb: typed('node ../hornbook-for-film/bin/hb.mjs'),
     start: ['git config --global user.name "Your Name"', 'git config --global user.email "<your noreply address>"',
       'git init -b main', 'git commit --allow-empty -m "Start"', 'hb init --local-remote --as codex:director'].map(typed),
+    replace: find(/^3\. In `hornbook\.json`, replace `(hb:default)` with the movie profile value above/m),
+    disk: typed('"disk": { "runGB": 5 }'),
     apply: typed('hb apply --as codex:director'),
+    setup: find(/Follow the “(Setup files to save)” commands in order/),
     save: ['git commit -m "Set up Movie Harness"', 'git push origin HEAD:main'].map(typed),
     check: find(/^5\. Run `(hb doctor)` to check the setup/m),
     result: typed('drift none')
@@ -67,12 +81,14 @@ function followReadme(cwd, env, release) {
   const steps = readmeSteps(readFileSync(join(root, 'README.md'), 'utf8'))
   const film = join(cwd, 'my-film')
   mkdirSync(film)
-  // Shows progress at once and the whole output: nobody here can repeat a failure on a Mac.
+  // Shows progress at once and the whole output: nobody here can repeat a failure on a Mac. A command that hangs
+  // ends after ten minutes, before GitHub ends the job without a reason.
   const type = (command, folder = film) => {
     console.log('> ' + command)
-    const { status, stdout } = spawnSync(command.replace(/^hb(?= )/, steps.hb).replace('<your noreply address>', 'you@example.com'),
-      { cwd: folder, env, shell: true, encoding: 'utf8', maxBuffer: 2 ** 26, stdio: ['ignore', 'pipe', 'inherit'] })
+    const { status, stdout, error } = spawnSync(command.replace(/^hb(?= )/, steps.hb).replace('<your noreply address>', 'you@example.com'),
+      { cwd: folder, env, shell: true, encoding: 'utf8', maxBuffer: 2 ** 26, timeout: 600_000, stdio: ['ignore', 'pipe', 'inherit'] })
     process.stdout.write(stdout ?? '')
+    if (error) throw error
     assert.equal(status, 0, command)
     return stdout
   }
@@ -81,18 +97,19 @@ function followReadme(cwd, env, release) {
   steps.start.forEach(command => type(command))
   const settings = join(film, 'hornbook.json')
   const before = readFileSync(settings, 'utf8')
-  assert.ok(before.includes('"hb:default"'), 'hb init no longer writes hb:default')
-  writeFileSync(settings, before.replace('"hb:default"', JSON.stringify(steps.profile)))
+  assert.ok(before.includes(JSON.stringify(steps.replace)), 'hb init no longer writes ' + steps.replace)
+  // GitHub promises its machines less than the 20 GB that the movie profile asks for before each run.
+  writeFileSync(settings, before.replace(JSON.stringify(steps.replace), JSON.stringify(steps.profile)).replace('{', '{ ' + steps.disk + ','))
   let applied
   // The page says to run the same command again when a download breaks off.
   for (let left = 3; !applied; left--) {
     try { applied = type(steps.apply) } catch (error) {
-      if (left === 1) throw error
+      if (left === 1 || error.code === 'ETIMEDOUT') throw error
       console.log('::warning::hb apply failed and is run again. Its message stands above.')
     }
   }
   const saving = applied.split(/\r?\n/).filter(line => /^\s+git (add|rm) /.test(line))
-  assert.ok(saving.length, 'hb apply names no setup files to save')
+  assert.ok(applied.includes(steps.setup) && saving.length, 'hb apply names no setup files to save')
   for (const command of [...saving.map(line => line.trim()), ...steps.save]) type(command)
   assert.equal(type('git status --porcelain'), '')
   assert.ok(type(steps.check).includes(steps.result), 'hb doctor does not say ' + steps.result)
@@ -101,10 +118,34 @@ function followReadme(cwd, env, release) {
   for (const folder of ['.agents/skills/film-framework', '.archon/workflows/hornbook', '.hornbook/releases']) {
     assert.ok(type('git ls-tree --name-only origin/main ' + folder + '/'), folder + ' was not pushed')
   }
-  console.log('Set up a film as README.md says, with', steps.profile, 'at', release.tag)
+  // The one workflow that needs no AI account. It shows that hb starts, runs and checks workflows on this system.
+  try {
+    const { run } = JSON.parse(type('hb run hornbook-selftest --json --as codex:director'))
+    type('hb run --wait ' + run + ' --as codex:director')
+  } catch (error) {
+    // hb names only the gate that failed. The reason stands in these files, which go with the scratch folder.
+    const logs = join(film, '.hornbook')
+    for (const name of readdirSync(logs).filter(name => /^last-run-.*\.log$/.test(name))) {
+      console.log('> ' + name + '\n' + readFileSync(join(logs, name), 'utf8'))
+    }
+    throw error
+  }
+  console.log('Set up a film as README.md says, with', steps.profile, 'at', release.tag, 'and ran a workflow without AI')
 }
 
-function checkRelease() {
+// On Windows a program of hb that is still ending can hold the folder for a moment. That must not decide the result.
+async function removeFolder(folder) {
+  // Archon makes its store of workflows read-only, and outside Windows nothing can be removed from such a folder.
+  if (process.platform !== 'win32') spawnSync('chmod', ['-R', 'u+w', folder])
+  for (let left = 30; left; left--) {
+    try { return rmSync(folder, { force: true, recursive: true }) } catch (error) {
+      if (left === 1) console.log('::warning::' + folder + ' could not be removed: ' + error.message)
+      else await setTimeout(1000)
+    }
+  }
+}
+
+async function checkRelease() {
   const version = json(join(root, 'package.json')).version
   assert.match(version, /^\d+\.\d+\.\d+$/)
   const tag = 'v' + version
@@ -117,7 +158,8 @@ function checkRelease() {
   assert.equal(profile.extends, 'git:' + upstream + '@0.12//profiles/default')
 
   // The real path, as in a home folder: macOS and the Windows runner name their temp folder by a link or a short name.
-  const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'film-install-')))
+  // Keep the name short: on a Mac hb puts a socket into this folder, and the whole path of a socket may have 103 bytes.
+  const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'hb-')))
   try {
     const env = {
       PATH: process.env.PATH, HOME: cwd, USERPROFILE: cwd, TMPDIR: cwd, TMP: cwd, TEMP: cwd,
@@ -130,6 +172,13 @@ function checkRelease() {
       if (process.env[key]) env[key] = process.env[key]
     }
     const git = (...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim()
+    const source = 'https://github.com/' + movie
+    if (beforeTag(process.env.GITHUB_EVENT_NAME, tag, () => git('ls-remote', source, 'refs/tags/' + tag))) {
+      console.log(tag, 'is not public yet. This commit is tested in its place.')
+      git('clone', '--quiet', '--bare', root, 'movie.git')
+      git('-C', 'movie.git', 'tag', '--force', tag, commit)
+      git('config', '--global', 'url.' + pathToFileURL(join(cwd, 'movie')).href + '.insteadOf', source)
+    }
     const url = 'https://github.com/' + upstream + '.git'
     const hb = { ref: profile.extends, ...upstreamTag(git('ls-remote', '--tags', url)) }
     git('clone', '--quiet', '--depth=1', '--branch', hb.tag, url, 'builder')
@@ -145,11 +194,11 @@ function checkRelease() {
     verifyBuild(dir, release, hb)
     checkProjectSpace(dir, film, cli, undefined, env)
     rehearse(dir)
-    console.log('Verified public Movie Harness', tag, commit, 'with Hornbook', hb.tag, hb.commit)
+    console.log('Verified Movie Harness', tag, commit, 'with Hornbook', hb.tag, hb.commit)
     followReadme(cwd, env, release)
   } finally {
-    rmSync(cwd, { force: true, recursive: true, maxRetries: 5 })
+    await removeFolder(cwd)
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) checkRelease()
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) await checkRelease()

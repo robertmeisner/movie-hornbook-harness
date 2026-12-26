@@ -14,11 +14,12 @@ Accepted treatment, film-specific visual bible, canon snapshot from the project'
 ## Procedure
 
 1. Build a short canon lock with source path/locator and authority for names, relationships, chronology and world rules. A conversation or generated image is not authority to change source canon.
-2. Write the scene's dramatic purpose and action in observable beats. State permission before the permitted action, preparation before testing, and travel before arrival.
-3. Lock exact dialogue text, speaker and intended speech windows. Apply the film's dialogue and narrator decisions and follow the cast rules the project names for its canon authority. Never infer a ban on all dialogue from a narrower rule: that the ghost in the lighthouse never speaks does not silence the keeper.
-4. Check structural descriptions: a part that carries the load, a brace, a guide rail or line and a cover or decoration have different jobs. A missing visible preparation needs an explicit prepared-ellipsis note, the completed state it implies and a cited accepted basis.
-5. Split into provider-sized generation clips without rewriting the dramatic edit to match an arbitrary clip length. Respect the selected provider profile's dated clip limit.
-6. Identify speech timings as planned until an actual performance is measured. Record conflicts with both passages; propose a decision if the story or canon would change.
+2. Before the first line of dialogue or narration, [decide what the viewer has to know](../film-framework/procedures/viewer-attention.md#decide-what-the-viewer-has-to-know) and when they get it. Use the table of the treatment if there is one.
+3. Write the scene's dramatic purpose and action in observable beats. State permission before the permitted action, preparation before testing, and travel before arrival.
+4. Lock exact dialogue text, speaker and intended speech windows. Apply the film's dialogue and narrator decisions and follow the cast rules the project names for its canon authority. Never infer a ban on all dialogue from a narrower rule: that the ghost in the lighthouse never speaks does not silence the keeper.
+5. Check structural descriptions: a part that carries the load, a brace, a guide rail or line and a cover or decoration have different jobs. A missing visible preparation needs an explicit prepared-ellipsis note, the completed state it implies and a cited accepted basis.
+6. Split into provider-sized generation clips without rewriting the dramatic edit to match an arbitrary clip length. Respect the selected provider profile's dated clip limit.
+7. Identify speech timings as planned until an actual performance is measured. Record conflicts with both passages; propose a decision if the story or canon would change.
 
 ## Read the dialogue as one script
 
@@ -34,7 +35,7 @@ Retain a short full-read receipt: source/version and completeness check, the mai
 
 ## Outputs and checks
 
-Versioned screenplay, exact dialogue table, action dependencies and unresolved performance timings. Run the project's integrity gate (`npm run verify`) for clocks/links. Read the complete scene aloud or assess its planned delivery; word counts alone do not prove audible performance or runtime.
+Versioned screenplay, exact dialogue table, action dependencies and unresolved performance timings. Run the project's integrity gate (`npm run verify`) for clocks/links. Before finished pictures or a voice are made, [test the words alone](../film-framework/procedures/viewer-attention.md#test-the-words-before-the-pictures) on someone who knows nothing about the film. Read the complete scene aloud or assess its planned delivery; word counts alone do not prove audible performance or runtime.
 
 ## Exceptions and handover
 

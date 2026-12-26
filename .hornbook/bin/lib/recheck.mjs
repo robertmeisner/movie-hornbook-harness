@@ -66,12 +66,14 @@ const independentOfDrafts = (valid, r, version) => {
 
 // A task version needs a recheck when it differs from the last independent grill's version and no independent
 // recheck names it, unless the PO drafted it with no blocker open (`exempt`, as the READY gate decides). A version
-// without a draft, or a task without a grill, is a grooming problem, not a recheck.
-export function taskCoverage(valid, version, exempt = false) {
+// without a draft, or a task without a grill, is a grooming problem, not a recheck. `exactWords` is the gate's proof that
+// the version differs from a checked one only by a reviewer's own words (DH-2868).
+export function taskCoverage(valid, version, exempt = false, exactWords = false) {
   const grill = last([...valid.filter((r) => r.type === 'grill')].filter((g) => independentOfDrafts(valid, g, g.taskVersion)).sort(byOrder));
   if (!grill) return { uncovered: false, reason: 'no independent grill names a version; groom the task before rechecking it' };
   if (grill.taskVersion === version) return { uncovered: false, reason: `task version ${version.slice(0, 12)} is the grilled version` };
   if (!draftActors(valid, version).length) return { uncovered: false, reason: `task version ${version.slice(0, 12)} has no draft receipt; save the task first` };
+  if (exactWords) return { uncovered: false, reason: `task version ${version.slice(0, 12)} differs from a checked one only by the exact words of its reviewer` };
   if (exempt) return { uncovered: false, reason: `task version ${version.slice(0, 12)} was drafted by its PO and no blocker is open` };
   const named = valid.filter((r) => r.type === 'recheck' && r.subject === 'task' && r.taskVersion === version);
   if (named.some((r) => independentOfDrafts(valid, r, version))) return { uncovered: false, reason: `task version ${version.slice(0, 12)} has an independent recheck` };
@@ -117,10 +119,13 @@ function mergesOf(repo, base, head) {
   return res.ok ? res.out.split('\n').filter(Boolean) : null;
 }
 
-// The integration-branch merges a code recheck may read instead of the whole change (DH-1205): the commits after the
-// newest independent review or code recheck head, newest first, when every commit on the head's first-parent line back
-// to that head is a two-parent merge whose second parent the fetched integration tip holds; null otherwise or when git
-// cannot answer. An implementer's own recheck never anchors it, as codeCoverage counts independence.
+// The merges a code recheck may read instead of the whole change (DH-1205): the commits after the newest independent
+// review or code recheck head, newest first, when every commit on the head's first-parent line back to that head is a
+// two-parent merge whose second parent the fetched integration tip holds; null otherwise or when git cannot answer.
+// The head itself may also be the merge a landing makes (DH-2842), built the other way round: its first parent, the line
+// of the landing, holds the integration tip, and the walk goes on from its second parent, the task branch. A first
+// parent that holds the reviewed head is a line of the task branch, whose commits nobody may have read.
+// An implementer's own recheck never anchors it, as codeCoverage counts independence.
 function mergeScopeOf(valid, legacy, { head, repo, batchBaseline, integrationTip }) {
   if (!repo || !head || !batchBaseline || !integrationTip) return null;
   const implementers = implementersOf(valid, legacy);
@@ -129,15 +134,21 @@ function mergeScopeOf(valid, legacy, { head, repo, batchBaseline, integrationTip
     ...valid.filter((r) => r.type === 'recheck' && r.subject === 'code'),
   ].filter((r) => !implementers.has(r.actor.id) && r.head && r.head !== head && isAncestor(repo, r.head, head)).sort(byOrder))?.head;
   if (!anchor) return null;
-  const res = git(repo, ['rev-list', '--first-parent', '--parents', `${anchor}..${head}`], { allowFail: true });
-  const line = res.ok ? res.out.split('\n').filter(Boolean).map((l) => l.split(' ')) : null;
-  if (!line?.length) return null;
-  let next = head;
+  const lineTo = (commit) => {
+    const res = git(repo, ['rev-list', '--first-parent', '--parents', `${anchor}..${commit}`], { allowFail: true });
+    return res.ok ? res.out.split('\n').filter(Boolean).map((l) => l.split(' ')) : null;
+  };
+  let line = lineTo(head);
+  const [, lane, side, ...others] = line?.[0] ?? [];
+  const landed = side && !others.length && isAncestor(repo, integrationTip, lane) && !isAncestor(repo, anchor, lane);
+  if (landed) line = lineTo(side);
+  if (!line) return null;
+  let next = landed ? side : head;
   for (const [commit, first, second, ...more] of line) {
     if (commit !== next || !second || more.length || !isAncestor(repo, second, integrationTip)) return null;
     next = first;
   }
-  return next === anchor ? { from: anchor, merges: line.map(([commit]) => commit) } : null;
+  return next === anchor ? { from: anchor, merges: [...(landed ? [head] : []), ...line.map(([commit]) => commit)] } : null;
 }
 
 // Why a code recheck is not proof that a reviewer read the whole batch-baseline-to-head change (DH-985), or null when it
@@ -196,8 +207,9 @@ export function target(model, task, subject, { head, expectVersion, repo, covere
     if (expectVersion !== undefined && task.version !== expectVersion) {
       throw new Error(`${task.id} changed since the run captured it: task version ${expectVersion.slice(0, 12)} is now ${task.version.slice(0, 12)}; run hornbook-recheck again and confirm the new proposal`);
     }
-    const findings = selection(valid, 'task');
-    const coverage = taskCoverage(valid, task.version, derived.recheckExempt);
+    // An accepted finding whose exact words are in the text has nothing left to read.
+    const findings = selection(valid, 'task').filter((f) => !derived.exactWords?.applied.has(key(f)));
+    const coverage = taskCoverage(valid, task.version, derived.recheckExempt, derived.exactWords?.covered);
     return { id: task.id, subject, stage: derived.stage, condition, ledger: model.commit, taskVersion: task.version, target: task.version,
       findings, uncovered: coverage.uncovered, reason: coverage.reason, work: findings.length > 0 || coverage.uncovered };
   }

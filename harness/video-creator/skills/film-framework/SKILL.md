@@ -5,7 +5,7 @@ description: Shared film-production framework for the video-creator skills; hold
 
 # Film framework
 
-For creative work, [set a useful goal](procedures/viewer-attention.md#set-a-useful-goal) from the brief. Say who watches, what they gain and why they stay. Use that goal to pick a shot and to check what the cut delivers.
+For creative work, [set a useful goal](procedures/viewer-attention.md#set-a-useful-goal) from the brief. Say who watches, what they know already, what they gain and why they stay. Use that goal to pick a shot and to check what the cut delivers. Before the first line of a script, [decide what the viewer has to know](procedures/viewer-attention.md#decide-what-the-viewer-has-to-know) and when they get it.
 
 For a new film, or a new version of its story, send the owner [the first look](procedures/owner-viewing.md#the-first-look) at the whole story. It comes before the detailed rehearsal of any one scene.
 

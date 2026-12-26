@@ -4,7 +4,7 @@ A procedure the coordinator keeps repeating by hand, such as a staging release, 
 
 ## When a procedure is worth a workflow
 
-A procedure done by hand leaves no run record, so nobody can see in hb ui where it stands, and a step missed on one repeat goes unnoticed. The coordinator judges each case; there is no fixed count of repeats. It weighs how often the procedure recurs, how many steps it has, whether a person needs to follow it, and the risk of a missed or misordered step. When it is worth it, the coordinator files a task for the workflow and delivers it like any other change: groom, READY, a build with hornbook-task, landing, then a release that installs it.
+A procedure done by hand leaves no run record, so nobody can see in hb ui where it stands, and a step missed on one repeat goes unnoticed. The second time a step is done by hand or by a script, the coordinator files a task that says what hb lacked. Whether the answer is a workflow is judged case by case; there is no fixed count of repeats. It weighs how often the procedure recurs, how many steps it has, whether a person needs to follow it, and the risk of a missed or misordered step. When a workflow is worth it, the coordinator delivers that task like any other change: groom, READY, a build with hornbook-task, landing, then a release that installs it.
 
 ## A worked example: a staging release
 
@@ -83,7 +83,7 @@ hb upgrade
 
 Then commit and push what the activation added, as [Commit and push](getting-started.md#commit-and-push) says: every workflow starts by checking the pushed release. A project workflow may only add files: it cannot take a shipped workflow's name or put files in `.shared/`, and the build stops with a duplicate-path error if it does.
 
-Check a change to a project workflow before it lands with `hb build --dry-run`. It runs the whole release build, every rule included, in a scratch folder under the system temporary folder, and writes nothing in the project: no lock file, state folder or release. A mistake, such as a step with its own `provider:` line where `workflow-models.yaml` sets the model, prints the build's own refusal with the workflow, the step and the line, and the command exits 1; a clean build prints `"dryRun": true` and the release id it would build. The dry run stops at the first refusal, as the build does, and takes no `--bump`.
+Check a change to a project workflow before it lands with `hb build --dry-run`. It runs the whole release build, every rule included, in a scratch folder under the system temporary folder, and writes nothing in the project: no lock file, state folder or release. A mistake, such as a step with its own `provider:` line where `workflow-models.yaml` sets the model, prints the build's own refusal with the workflow, the step and the line, and the command exits 1; a clean build prints `"dryRun": true`, the release id it would build and [what setup would add, change and remove](getting-started.md#see-what-setup-adds-first). The dry run stops at the first refusal, as the build does, and takes no `--bump`.
 
 ## Running it and what hb records
 

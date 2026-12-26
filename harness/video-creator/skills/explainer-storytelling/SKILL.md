@@ -11,7 +11,8 @@ Find one thing the viewer will be able to predict, explain or do after watching.
 
 ## 1. Find the tension before writing the script
 
-- Name the viewer, their likely starting belief and why the answer matters to them. Phrase the belief as a reasonable prediction. If you have no audience evidence, call it a guess. Avoid telling viewers what everyone supposedly gets wrong.
+- Name the viewer, what they know already, their likely starting belief and why the answer matters to them. Phrase the belief as a reasonable prediction. If you have no audience evidence, call it a guess. Avoid telling viewers what everyone supposedly gets wrong.
+- Before the first line, [decide what else they have to know](../film-framework/procedures/viewer-attention.md#decide-what-the-viewer-has-to-know) and when they get it. Once the lines stand, [test the words before the pictures](../film-framework/procedures/viewer-attention.md#test-the-words-before-the-pictures).
 - Pick a moment they could see that would challenge the prediction. What else could explain it? What would count as no difference? If the evidence already answers the question, show the answer early and investigate **why** it happens. Never conceal a necessary condition to create surprise.
 - Make the claim supportable. Mark what is observed, what is inferred and what is still open. Keep a checkable source, time in the footage or measurement for each factual claim using the [existing evidence and cue plan](../coded-graphics/explainer.md). Clearly distinguish a reconstruction, an illustration and a recorded test.
 
@@ -27,7 +28,7 @@ A **thumbnail** is the small picture people see before they choose a video. The 
 
 The **hook** is what makes the first moment worth watching. Start on the object, action or conflict in the chosen pair. Identify what the viewer is seeing. Give them a chance to predict the result and show how you will test it. Leave a specific question open long enough for the evidence to mean something.
 
-Write down the opening image, first sentence or silent action, and where the question will be answered. Play just the opening. If the viewer has to wait through an introduction for the promised subject, move that introduction or cut it. Answer a small question along the way if the main test takes time.
+Write down the opening image, first sentence or silent action, and where the question will be answered. Play just the opening. If the viewer has to wait through an introduction for the promised subject, move that introduction or cut it. Then say at which moment the viewer gets what the introduction told. Answer a small question along the way if the main test takes time.
 
 ## 4. Weave the explanation through the action
 
@@ -87,7 +88,7 @@ Start with a paper plan, phone-size images, a spoken read and a cheap [rehearsal
 
 Copy only the lines that help into the current assignment. Keep the approved story, rights and publication decisions with their existing owners.
 
-> Who is watching, what might they predict, and why should they care?
+> Who is watching, what do they know already, what might they predict, and why should they care?
 >
 > Give me two title and thumbnail pairs. Name the shot that earns each promise.
 >

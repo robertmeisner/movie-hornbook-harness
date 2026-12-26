@@ -2,20 +2,24 @@
 // Shared state and helpers come from task.mjs, which imports this module: read them only inside functions, never at load.
 import { declinesOf } from '../lib/declines.mjs';
 import { fastLaneSettings } from '../lib/fast-lane.mjs';
+import { taskSizeText } from '../lib/task-size-line.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { STATUSES, openQuestions, settleLine, shellArg, runBudget, taskCheckFinding } from '../lib/format.mjs';
+import { STATUSES, openQuestions, settleLine, shellArg, sizeWord, runBudget, taskAims, taskCheckFinding } from '../lib/format.mjs';
 import { git } from '../lib/ledger.mjs';
 import { byOrdinal, claimChecks, parallelSettings, pathClaim, pathHolders, pathOverlap, priorityOf, proposalOrder, readyPathCounts, startHoldText } from '../lib/groom.mjs';
 import { lastGroomSplit } from '../lib/split.mjs';
 import { endedStore } from '../lib/brief-ended.mjs';
 import { buildSplits, splitText } from '../lib/build-split.mjs';
-import { CLOSED, NO_OWNER, admissionSetting, countedReceipts, effectiveRoles, ended, landed, liveBranch, makeActor, matchesResponsibility, pumpConfirmSetting, repairDue, roleDefaults, taskDecisions, continuingVersions } from '../lib/state.mjs';
-import { APART, COMBINE, DEFAULT, NAMES, OWNER_QUESTION, RECORDING, ROLES, firstTask, nextStep, ownerLines, resumePerson, unsettledLines, wordsForm } from '../lib/next-step.mjs';
+import { gapText, landingGaps, landingLists, unknownText } from '../lib/landing-gap.mjs';
+import { CLOSED, NO_OWNER, admissionSetting, countedReceipts, effectiveRoles, ended, historyFetchText, keepQuotesSetting, landed, liveBranch, makeActor, matchesResponsibility, projectOwner, pumpConfirmSetting, quotesForm, repairDue, roleDefaults, taskDecisions, continuingVersions, withOwner } from '../lib/state.mjs';
+import { APART, CHANNEL_SUMMARY, COMBINE, DEFAULT, NAMES, OWNER_QUESTION, RECORDING, ROLES, firstTask, nextStep, ownerLines, resumePerson, resumersText, startHoldLine, takeoverLines, unsettledLines, wordsForm } from '../lib/next-step.mjs';
 import { acceptedChangeOf, decisionOf } from '../lib/acceptance.mjs';
 import { manifestName, statePath } from '../lib/names.mjs';
 import { branchMismatches, cache, call, callerGroups, callerOf, checksNoneDeclaration, fastLaneProposalOf, harness, hasGoalFit, idOrder, load, loadLocal, mismatchText, openTasks, out, ownerHolder, print, resumeOwners, shareLine, sizeOf, stepView, task, acceptanceWait } from '../task.mjs';
 import { waitText } from '../lib/after-landing-wait.mjs';
+import { ageText, longWaitLines, longWaits } from '../lib/long-waits.mjs';
+import { ADD_CHECK, NO_CHECK_FINISHED } from '../lib/no-checks.mjs';
 
 // Files and changed lines of a range, with code, tests and docs apart. A rename is one file, its lines counted from the
 // new path; a binary file counts as a file with no lines. Null when git cannot diff the range.
@@ -77,6 +81,17 @@ const linkText = (d) => [
 
 const gateText = (d) => d.gates.map((g) => `  ${g.ok ? 'ok  ' : 'todo'} ${g.into}${g.legacy ? ' (legacy, unverified)' : ''}${g.direct ? ' (direct)' : ''}${g.reasons.length ? `: ${g.reasons.join('; ')}` : ''}`).join('\n');
 
+// The line under the stage for roles a handover moved (DH-2647): each holder with its roles and the handover's receipt;
+// empty while every field, or the project default behind an empty owner field, still holds.
+function movedRoles(model, t, roles) {
+  const { meta } = withOwner(model, t);
+  const moved = new Map();
+  for (const [role, { holder, via }] of Object.entries(roles)) {
+    if (holder !== (meta[role] ?? '')) moved.set(via[holder], { holder, roles: [...(moved.get(via[holder])?.roles ?? []), role] });
+  }
+  return moved.size ? `roles now: ${[...moved].map(([receipt, m]) => `${m.holder} is ${m.roles.join(', ')} by ${receipt}; `).join('')}for these roles the handover counts, not the fields above\n` : '';
+}
+
 // The fields of a task that name the retired branch, read as the project's integration branch (DH-1301): its stored
 // fields stay, and claim, groom and build use `liveBaseline` and `liveIntegration`, each set only when it differs.
 function liveTargets(model, t) {
@@ -128,6 +143,7 @@ function nextAction(model, t, d, wait) {
   // A parent's stage follows its children and has no gates of its own; its action is to follow them.
   if (model.children.has(id)) return `parent: follow ${model.children.get(id).join(', ')}`;
   if (d.stage === 'READY') {
+    if (d.startHold && !d.claim) return `waits: ${startHoldLine(id, d.startHold)}`;
     const dependency = d.gates.find((g) => g.into === 'IMPLEMENTING')?.reasons.find((r) => r.startsWith('dependency'));
     return dependency ? `waits: ${dependency}` : `claim: hb task claim ${id} --as <you>`;
   }
@@ -140,6 +156,8 @@ function nextAction(model, t, d, wait) {
     if (d.open.code.length || d.open.owed.length) return `adjudicate: hb run hornbook-adjudicate --task ${id} --subject code --as <coordinator>`;
     return `review: ${d.gates.find((g) => g.into === 'VERIFY')?.reasons[0] ?? 'review the task branch'}`;
   }
+  if (d.historyFetch) return `waits: ${historyFetchText(d.historyFetch)}`;
+  if (d.stage === 'VERIFY' && checksNoneDeclaration()) return NO_CHECK_FINISHED;
   // A reviewed fast-lane task waits on the coordinator's diff attestation while its command would not refuse (DH-1812).
   if (d.stage === 'VERIFY' && d.fastLane?.next) return `attest: inspect the diff and attest it with ${d.fastLane.next}`;
   if (d.stage === 'VERIFY') return `verify: integrate into ${liveBranch(model.hb, t.meta.integration) || 'main'} and record verify`;
@@ -148,7 +166,7 @@ function nextAction(model, t, d, wait) {
 }
 
 // The coordinator's route for a pause a person lifts in the chat (DH-1116): its agent coordinator by field or handover
-// records the person's words; empty when no person or no agent coordinator qualifies.
+// records the person's decision; empty when no person or no agent coordinator qualifies.
 function chatResume(model, id) {
   const t = task(model, id);
   const roles = effectiveRoles(model, t);
@@ -156,7 +174,17 @@ function chatResume(model, id) {
   const resumers = resumeOwners(model, t);
   const person = resumePerson(roles.po.holder, roles.owner.holder, resumers.handover ?? resumers.project);
   return person && coordinator && !coordinator.startsWith('human:')
-    ? ` When ${person} says in the chat to resume it, its coordinator records it: \`hb task resume ${id} ${wordsForm(person, coordinator)}\`.` : '';
+    ? ` When ${person} says in the chat to resume it, its coordinator records it: \`hb task resume ${id} ${wordsForm(person, coordinator, quotesForm(model))}\`.` : '';
+}
+
+// What to do when the reason of a pause has ended: who may resume the task, and the command that records their decision.
+function resumeText(model, id) {
+  const t = task(model, id);
+  const roles = effectiveRoles(model, t);
+  const resumers = resumeOwners(model, t);
+  const words = quotesForm(model) === 'summary' ? CHANNEL_SUMMARY : '<their words and where they said them>';
+  return `${resumersText({ po: roles.po.holder, owner: roles.owner.holder, handoverOwner: resumers.handover ?? resumers.project })}.${
+    chatResume(model, id) || ` They record it: \`hb task resume ${id} --channel "${words}" --as <that person>\`.`}`;
 }
 
 // The repair build is named first only at REVIEW, where branch findings are owed; findings owed later are integration
@@ -232,10 +260,11 @@ function briefDecisions(model, ordered, waits = new Map()) {
   const runsFile = call && statePath(call.project, 'runs.jsonl'); // briefOf called in-process has no project and no runs
   let runs;
   const read = () => (runs ??= fs.readFileSync(runsFile, 'utf8'));
-  // The lane's settings and the release's checks: none declaration, read once and only when a REFINING task asks; briefOf
+  // The lane's settings per word of taskSize and the release's checks: none declaration, read once and only when a REFINING task asks; briefOf
   // called in-process has no project, so it offers no fast lane.
-  let limits, checksNone;
-  const lane = () => (limits ??= fastLaneSettings(model.hb));
+  let checksNone;
+  const limits = {};
+  const laneOf = (t) => { const size = sizeWord(model.hb, t.meta); return (limits[size] ??= fastLaneSettings(model.hb, size)); };
   const declared = () => (checksNone ??= [checksNoneDeclaration()])[0];
   return ordered.flatMap((t) => {
     const d = model.derived(t.id);
@@ -243,7 +272,7 @@ function briefDecisions(model, ordered, waits = new Map()) {
       && lastGroomSplit(countedReceipts(model, t.id).valid, t.id, t.version, runsFile, read);
     const decisions = taskDecisions(model, t, d).filter((x) => !(x.kind === 'po-approval' && (d.condition === 'PAUSED' || split)) && !(x.kind === 'acceptance' && waits.has(t.id)));
     // DH-2401: the pump grooms no task at REFINING with an eligible, unanswered fast-lane offer; it waits on the coordinator.
-    if (call && d.stage === 'REFINING' && fastLaneProposalOf(model, t, d, lane(), lane().enabled && declared())?.eligible) {
+    if (call && d.stage === 'REFINING' && fastLaneProposalOf(model, t, d, laneOf(t), laneOf(t).enabled && declared())?.eligible) {
       decisions.push({ task: t.id, kind: 'fast-lane', text: `inspect the fast-lane offer, then accept it with hb task fast-lane ${t.id} --attest observable --as <coordinator> or take the full route with hb task fast-lane ${t.id} --full --as <coordinator>` });
     }
     return split ? [...decisions, { task: t.id, kind: 'split', run: split.run, count: split.count,
@@ -251,18 +280,22 @@ function briefDecisions(model, ordered, waits = new Map()) {
   });
 }
 
+// The decisions a coordinator takes, by the outcome hb task report names them with.
+const OFFERS = { 'fast-lane': 'Fast lane', split: 'Split' };
+
 // Every receipt, in ledger order.
 function receiptsInOrder(model) {
   return [...model.receipts.entries()].flatMap(([task, list]) => list.map((r) => ({ task, r })))
     .sort((a, b) => a.r.order - b.r.order || (a.r.file < b.r.file ? -1 : a.r.file > b.r.file ? 1 : 0));
 }
 
-// The fast lane's state and caps, for hb brief and the start screen of whoever may select the lane.
+// The fast lane's state, for hb brief and the start screen of whoever may select the lane.
 function fastLaneLine(model) {
+  if (checksNoneDeclaration()) return `fast lane: closed while the project has no check: ${ADD_CHECK}`;
   const f = fastLaneSettings(model.hb);
-  return f.enabled ? `fast lane: enabled; source maxFiles ${f.maxFiles}, maxLines ${f.maxLines}; support (tests and docs) maxSupportFiles ${f.maxSupportFiles}, maxSupportLines ${f.maxSupportLines}${f.auto ? '; auto selection on' : ''}`
-    : `fast lane: off (${f.reason})`;
+  return f.enabled ? `fast lane: enabled${f.auto ? '; auto selection on' : ''}` : `fast lane: off (${f.reason})`;
 }
+const taskSizeLine = (model) => `task size: ${taskSizeText(model.hb)}`;
 
 // The full brief of the backlog: the JSON of acceptance point #1, its text and its short form. With `ended`, the store of
 // finished tasks (lib/brief-ended.mjs, DH-2294), every helper reads the model through its view and the store is saved once.
@@ -272,7 +305,12 @@ export function briefOf(base, { ended } = {}) {
   // Closed tasks are counted on their own, so no stage's count holds them.
   const stages = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   let closed = 0;
-  for (const t of ordered) { const { stage } = model.derived(t.id); if (stage === CLOSED) closed += 1; else stages[stage] += 1; }
+  const open = new Set(); // neither DONE nor CLOSED; paused tasks and parents with open children are in it
+  for (const t of ordered) {
+    const { stage } = model.derived(t.id);
+    if (stage === CLOSED) closed += 1; else stages[stage] += 1;
+    if (stage !== 'DONE' && stage !== CLOSED) open.add(t.id);
+  }
   const claims = ordered.flatMap((t) => {
     const c = pathClaim(model, t.id);
     if (!c) return [];
@@ -290,18 +328,26 @@ export function briefOf(base, { ended } = {}) {
   });
   // Tasks delivered outside the workflows (hb task direct), DONE ones included, counted on a line of their own.
   const direct = ordered.filter((t) => model.derived(t.id).route === 'direct').map((t) => t.id);
+  const directOpen = direct.filter((id) => open.has(id));
   const plan = briefPlan(model);
   // The tasks under a start hold (DH-2146): the plan leaves them out, and each is named once here.
   const held = ordered.flatMap((t) => { const h = model.derived(t.id).startHold; return h ? [{ task: t.id, ...h }] : []; });
-  const heldLine = (h) => `${startHoldText(h.task, h)}; clear with hb task start-hold ${h.task} --clear --reason "<why>"`;
+  // The paused and held tasks whose reason nobody checked for a week (DH-2978).
+  const long = longWaits(model, ordered, (id) => resumeText(model, id));
   const mismatches = [...new Set([...plan.claim, ...plan.parallel])].flatMap((id) => branchMismatches(model, model.tasks.get(id)));
   // READY tasks the pump and hb deliver would start but cannot, as no coordinator or PO may also build them (DH-2153).
   const buildSplit = buildSplits(model, ordered.map((t) => t.id), { readyOnly: true });
+  // Integration branches none of whose open tasks' coordinators or POs may land there, and those not fetched here (DH-2564).
+  const { landingGap, landingUnknown } = landingGaps(model, openTasks(model));
+  const landingLines = [...landingGap.map(gapText), ...landingUnknown.map(unknownText)];
   const stoppedCount = buildSplit.reduce((n, g) => n + g.tasks.length, 0);
   const decisions = briefDecisions(model, ordered, waits);
   const rows = receiptsInOrder(model);
   const delegations = rows.filter(({ r }) => r.type === 'delegation')
     .map(({ r }) => ({ role: r.role ?? null, delegate: r.delegate ?? null, scope: r.scope ?? null, actor: r.actor?.id ?? null, at: r.at ?? null }));
+  // The printed forms name the delegations that can still matter and count the others; the JSON keeps every one (DH-2870).
+  const delegationsShown = delegations.filter((d) => d.scope === '*' || open.has(d.scope));
+  const delegationsLeft = delegations.length - delegationsShown.length;
   // Path entries more than three READY tasks name: they keep those tasks from being built together (DH-1405).
   const hotFiles = [...readyPathCounts(model)].filter(([, n]) => n > 3).map(([p, n]) => ({ path: p, tasks: n }))
     .sort((a, b) => b.tasks - a.tasks || (a.path < b.path ? -1 : 1));
@@ -313,39 +359,45 @@ export function briefOf(base, { ended } = {}) {
   const stagesShown = [...Object.entries(stages).filter(([, n]) => n > 0).map(([s, n]) => `${s} ${n}`), ...(closed ? [`${CLOSED} ${closed}`] : [])];
   const planCount = new Set([...plan.claim, ...plan.parallel, ...plan.refine]).size;
   const planText = `claim ${ids(plan.claim)}; parallel ${ids(plan.parallel)}; refine ${ids(plan.refine)}`;
-  const shortLine = (part, entries, count = entries.length) => `${part}: ${count}${count ? ` — ${entries.slice(0, 3).join('; ')}` : ''}`;
+  const shortLine = (part, entries, count = entries.length) => `${part}: ${count}${entries.length ? ` — ${entries.slice(0, 3).join('; ')}` : ''}`;
   const text = [
-    'backlog', `  ledger ${String(model.commit).slice(0, 12)}`, `  admission: ${admission.value} (${admission.source})`, `  pumpConfirm: ${pumpConfirm.value} (${pumpConfirm.source}${pumpConfirm.problem ? `: ${pumpConfirm.problem}` : ''})`, `  ${fastLaneLine(model)}`,
+    'backlog', `  ledger ${String(model.commit).slice(0, 12)}`, `  admission: ${admission.value} (${admission.source})`, `  pumpConfirm: ${pumpConfirm.value} (${pumpConfirm.source}${pumpConfirm.problem ? `: ${pumpConfirm.problem}` : ''})`, `  ${fastLaneLine(model)}`, `  ${taskSizeLine(model)}`,
     'stages', ...(stagesShown.length ? stagesShown.map((s) => `  ${s}`) : ['  none']),
-    ...(direct.length ? [`direct ${direct.length}, delivered outside the workflows: ${direct.join(', ')}`] : []),
+    ...(direct.length ? [`direct ${direct.length}, delivered outside the workflows; still open: ${ids(directOpen)}`] : []),
     'claims', ...(claims.length ? claims.map((c) => `  ${c.task} ${c.actor.id} since ${c.since}${c.expired ? ' EXPIRED' : ''} last ${c.lastActivity ?? '-'} ${c.branch ?? ''}`) : ['  none']),
     'next', ...(next.length ? next.map((n) => `  ${n.id} ${n.stage}${n.route ? ' (direct)' : ''} ${n.action}`) : ['  none']),
     'plan', `  claim ${ids(plan.claim)}`, `  parallel ${ids(plan.parallel)}`, `  refine ${ids(plan.refine)}`,
     ...mismatches.map((m) => `  warning: ${mismatchText(m)}`),
     ...(buildSplit.length ? ['builds stopped', ...buildSplit.map((g) => `  ${splitText(g)}`)] : []),
-    ...(held.length ? ['held', ...held.map((h) => `  ${heldLine(h)}`)] : []),
+    ...(landingLines.length ? ['landing gaps', ...landingLines.map((l) => `  ${l}`)] : []),
+    ...(held.length ? ['held', ...held.map((h) => `  ${startHoldLine(h.task, h)}`)] : []),
+    ...(long.length ? ['waiting a week or longer; check that the reason still holds before you repeat it to a person', ...long.flatMap(longWaitLines).map((l) => `  ${l}`)] : []),
     ...(hotFiles.length ? ['hot files', ...hotFiles.map((h) => `  ${shareLine(h)}`)] : []),
     'decisions', ...(decisions.length ? decisions.flatMap((d) => [`  ${d.task} ${d.kind}: ${d.text}`, ...(d.settle ? [`    settle: ${d.settle}`] : [])]) : ['  none']),
     ...(waiting.length ? ['waiting', ...waiting.map((w) => `  ${w.task} ${waitText(w)}`)] : []),
-    'delegations', ...(delegations.length ? delegations.map((d) => `  ${d.role} ${d.delegate} scope ${d.scope} by ${d.actor} at ${d.at}`) : ['  none']),
+    'delegations', ...(delegations.length ? delegationsShown.map((d) => `  ${d.role} ${d.delegate} scope ${d.scope} by ${d.actor} at ${d.at}`) : ['  none']),
+    ...(delegationsLeft ? [`  ${delegationsLeft} delegation${delegationsLeft === 1 ? '' : 's'} of tasks DONE, CLOSED or no longer in the backlog not listed: hb task history <id> shows one task's, the Setup page of hb ui shows all`] : []),
   ].join('\n');
   const short = [
     'backlog',
     shortLine('stages', stagesShown),
-    ...(direct.length ? [shortLine('direct', direct)] : []),
+    ...(direct.length ? [shortLine('direct', directOpen, direct.length)] : []),
     shortLine('next', next.map((n) => `${n.id} ${n.action}`)),
     `plan: ${planCount}${planCount ? ` — ${planText}` : ''}`,
     ...mismatches.map((m) => `warning: ${mismatchText(m)}`),
     ...(buildSplit.length ? [shortLine('builds stopped', buildSplit.map(splitText), stoppedCount)] : []),
+    ...(landingLines.length ? [shortLine('landing gaps', landingLines)] : []),
     ...(held.length ? [shortLine('held', held.map((h) => startHoldText(h.task, h)))] : []),
+    ...(long.length ? [shortLine('waiting a week or longer', long.map((w) => `${w.task} ${ageText(w.days)}`))] : []),
     shortLine('decisions', decisions.map((d) => `${d.task} ${d.kind}`)),
     ...(waiting.length ? [shortLine('waiting', waiting.map((w) => `${w.task} until ${w.until}`))] : []),
     shortLine('claims', claims.map((c) => `${c.task} ${c.actor.id}${c.expired ? ' EXPIRED' : ''}`)),
-    shortLine('delegations', delegations.map((d) => `${d.delegate} ${d.scope}`)),
+    shortLine('delegations', delegationsShown.map((d) => `${d.delegate} ${d.scope}`)),
   ].join('\n');
   ended?.save();
-  return { ledger: model.commit, now: model.now, settings: { admission, pumpConfirm }, stages, closed, claims, next, plan, ...(mismatches.length && { mismatches }), ...(held.length && { held }), decisions, waiting, delegations, runs, text, short,
-    ...(direct.length && { direct }), ...(hotFiles.length && { hotFiles }), ...(buildSplit.length && { buildSplit }) };
+  return { ledger: model.commit, now: model.now, settings: { admission, pumpConfirm, keepQuotes: keepQuotesSetting(model) }, stages, closed, claims, next, plan, ...(mismatches.length && { mismatches }), ...(held.length && { held }), ...(long.length && { longWaits: long }), decisions, waiting, delegations, runs, text, short,
+    ...(direct.length && { direct }), ...(hotFiles.length && { hotFiles }), ...(buildSplit.length && { buildSplit }),
+    ...(landingGap.length && { landingGap }), ...(landingUnknown.length && { landingUnknown }) };
 }
 
 // --- start: the one screen that starts work ---
@@ -373,36 +425,44 @@ const NEVER = [
 // The stages in the order a session acts on them: finishing work comes before starting more.
 const START_ORDER = ['ACCEPTANCE', 'VERIFY', 'REVIEW', 'IMPLEMENTING', 'READY', 'REFINING', 'IDEA'];
 
-function startOf(model, actor) {
+// The start screen's data. It reads finished tasks from the store briefOf keeps, and saves it for either (DH-2627).
+function startOf(loaded, actor, store) {
+  const model = store.view(loaded);
   const open = openTasks(model).filter((t) => !model.children.has(t.id));
+  store.save(); // openTasks read every task, so the store is complete
   const views = open.map((t) => stepView(model, t.id, actor));
   // The roles new tasks get (config.yml role_defaults) name the project's coordinator even before any task is open.
   let defaults = {};
   try { defaults = roleDefaults(model.files); } catch { /* an invalid setting names nobody */ }
-  const named = Object.fromEntries(['coordinator', 'po', 'owner', 'implementer'].map((role) => [role, [...new Set([...open.map((t) => t.meta[role]), defaults[role]].filter(Boolean))]]));
-  const noneNamed = Object.values(named).every((names) => !names.length);
+  const namesIn = (list) => Object.fromEntries(['coordinator', 'po', 'owner', 'implementer'].map((role) => [role, [...new Set([...list.map((x) => x[role]), defaults[role]].filter(Boolean))]]));
+  // The screen names the holders in force; what else the answer says still reads the tasks' own fields (DH-2647).
+  const named = namesIn(views), fields = namesIn(open.map((t) => t.meta));
+  const noneNamed = Object.values(fields).every((names) => !names.length);
   // The owner is a person, often named after the first setup; until then the coordinator default asks for the name.
   const base = { project: projectFacts(), ledger: model.commit, actor: actor?.id ?? null, named, noneNamed, never: NEVER,
-    ownerNamed: named.owner.length > 0, coordinatorDefault: defaults.coordinator ?? null, openTasks: open.length };
+    keepsQuotes: keepQuotesSetting(model).value !== false, ownerNamed: fields.owner.length > 0, coordinatorDefault: defaults.coordinator ?? null, openTasks: open.length };
   if (!actor) return { ...base, roles: null, next: null, also: [], required: ['hb-guide'], missingSkills: [], load: ['hb-delivery (the stages and gates)'] };
   const settings = parallelSettings(model.hb);
   const holders = pathHolders(model);
   const rank = new Map(proposalOrder(model).map((p, i) => [p.task.id, i]));
-  // A READY task is yours only when a claim would pass now; another claim's paths can hold it.
+  // A READY task is yours only when a claim would pass now; another claim's paths can hold it. A held one asks for no claim.
   const claimable = (v) => {
     if (v.stage !== 'READY') return true;
     try { claimChecks(model, model.tasks.get(v.id), actor, holders, settings.exclusive); return true; } catch (e) { if (e.refusal) return false; throw e; }
   };
-  // A paused task is not open, but the person who may lift its pause is offered that first (DH-1021).
-  const paused = byOrdinal(model).filter((t) => !model.children.has(t.id) && model.derived(t.id).condition === 'PAUSED')
+  // A paused task is not open, but the person who may lift its pause is offered that first (DH-1021). A finished one is
+  // nobody's next step, and its stored state lacks what stepView reads.
+  const paused = byOrdinal(model).filter((t) => { const d = model.derived(t.id); return !model.children.has(t.id) && d.condition === 'PAUSED' && !ended(d.stage); })
     .map((t) => stepView(model, t.id, actor)).map((v) => ({ v, step: nextStep(v) })).filter(({ step }) => step.mine);
-  const mine = [...paused, ...views.map((v) => ({ v, step: nextStep(v) })).filter(({ v, step }) => step.mine && claimable(v))]
+  const mine = [...paused, ...views.map((v) => ({ v, step: nextStep(v) })).filter(({ v, step }) => step.mine && (step.held || claimable(v)))]
     .sort((a, b) => START_ORDER.indexOf(a.v.stage) - START_ORDER.indexOf(b.v.stage) || (rank.get(a.v.id) ?? 1e9) - (rank.get(b.v.id) ?? 1e9));
   // A role by the task's own field; one held by a delegation is listed with the person who made it.
   const count = (role) => views.filter((v) => v.roles.has(role) && !v.via.has(role)).length;
   const roles = {
     coordinator: count('coordinator'), po: count('po'), owner: count('owner'), claims: views.filter((v) => v.roles.has('claimant')).map((v) => v.id),
     build: views.filter((v) => v.stage === 'READY' && v.roles.has('implementer') && claimable(v)).length,
+    // The building role a handover gave, also while none of its tasks can be claimed (DH-2767).
+    handedBuild: views.filter((v) => v.builderByHandover).length,
     // Only delegations that count on an open task: made by the role's human holder (delegated()).
     delegations: [...new Set(views.flatMap((v) => [...v.via]))],
     delegators: Object.fromEntries(['po', 'owner', 'coordinator'].map((role) => [role, [...new Set(views.filter((v) => v.via.has(role) && !(role === 'coordinator' && v.appointmentOwner)).map((v) => v[role]))]]).filter(([, names]) => names.length)),
@@ -412,22 +472,30 @@ function startOf(model, actor) {
   const appointmentView = actor.kind === 'agent' && views.find((v) => v.via.has('owner') && !v.roles.has('coordinator'));
   const wideOwner = appointmentView && (model.receipts.get('*') ?? []).some((r) => r.type === 'delegation' && r.role === 'owner' && r.scope === '*' && r.delegate === actor.id && r.actor?.kind === 'human' && r.actor.id === appointmentView.owner);
   const appointmentScope = appointmentView ? (wideOwner ? '*' : appointmentView.id) : null;
-  const [first] = mine;
-  const also = mine.slice(1).filter(({ v }) => !first.v.peers.includes(v.id)).map(({ v }) => ({ task: v.id, stage: v.stage }));
+  // A held task is named only when nothing else waits on the actor (DH-2740).
+  const free = mine.filter(({ step }) => !step.held);
+  const [first, ...others] = free.length ? free : mine.slice(0, 1);
+  const also = others.filter(({ v }) => !first.v.peers.includes(v.id)).map(({ v }) => ({ task: v.id, stage: v.stage }));
   // hb-guide first for everyone, then the required skill of every role the actor holds.
   const holds = (role) => roles[role] > 0 || roles.delegations.includes(role) || roles.defaults.includes(role);
-  const builds = roles.claims.length > 0 || roles.build > 0 || (!!defaults.implementer && matchesResponsibility(actor, defaults.implementer));
-  // DH-2394: an agent no role field, default, claim, delegation or appointment names by its own id (a pool: value alone
-  // does not) has no settled role, though a pool may let it claim; it is not handed the builder's skill as its own.
+  const builds = roles.claims.length > 0 || roles.build > 0 || roles.handedBuild > 0 || (!!defaults.implementer && matchesResponsibility(actor, defaults.implementer));
+  // DH-2394: an agent no role field, default, handover, claim, delegation or appointment names by its own id (a pool:
+  // value alone does not) has no settled role, though a pool may let it claim; it is not handed the builder's skill as its own.
   const unsettled = actor.kind === 'agent' && !noneNamed && !roles.claims.length && !roles.delegations.length && !roles.appointmentOwners.length
-    && !Object.values(named).flat().some((field) => String(field).split(',').map((s) => s.trim()).includes(actor.id));
+    && ![...Object.values(fields), ...Object.values(named)].flat().some((field) => String(field).split(',').map((s) => s.trim()).includes(actor.id));
+  // An agent that holds none of the three roles reads how to take them over once a person says so (DH-2565). The person is
+  // the project's human owner, else the one person the open tasks name as owner.
+  const people = fields.owner.filter((id) => /^human:/.test(id));
+  const takeover = actor.kind === 'agent' && !noneNamed && !['coordinator', 'po', 'owner'].some(holds) && {
+    person: projectOwner(model) ?? (people.length === 1 ? people[0] : 'human:<name>'), form: keepQuotesSetting(model).value === false ? 'summary' : 'words',
+    tasks: model.tasks.size > 0, landing: landingLists(model, open), ...(defaults.coordinator && !/^(human|pool):|,/.test(defaults.coordinator) && { recorder: defaults.coordinator }) };
   // Only the skills this project's active release installed are named; a role skill it lacks is said to be missing.
   const wanted = Object.entries(ROLE_SKILLS).filter(([role]) => (role === 'implementer' ? builds && !unsettled : holds(role))).map(([, skill]) => skill);
   const required = ['hb-guide', ...wanted.filter(installedSkill)];
   const missingSkills = wanted.filter((skill) => !installedSkill(skill));
   const load = ['hb-delivery (the stages and gates)', ...(holds('coordinator') ? ['hb-batch (several tasks at once)'] : []),
     ...(builds ? ['hb-testing (tests)'] : []), 'hb-review (when you review a change you did not build)'];
-  return { ...base, appointmentScope, ...(unsettled && { unsettled: { coordinator: named.coordinator, po: named.po, owner: named.owner } }), roles: { ...roles, implementer: builds }, ...((holds('coordinator') || holds('po')) && { fastLane: fastLaneLine(model) }), next: first ? { task: first.v.id, stage: first.v.stage, lines: first.step.lines } : null, also, required, missingSkills, load };
+  return { ...base, appointmentScope, ...(unsettled && { unsettled: { coordinator: named.coordinator, po: named.po, owner: named.owner } }), ...(takeover && { takeover }), roles: { ...roles, implementer: builds }, ...((holds('coordinator') || holds('po')) && { fastLane: fastLaneLine(model), taskSize: taskSizeLine(model) }), next: first ? { task: first.v.id, stage: first.v.stage, lines: first.step.lines } : null, also, required, missingSkills, load };
 }
 
 // Whether the project's active release installed a skill, on either surface: the CLI may know skills the project's
@@ -474,6 +542,7 @@ const whoText = (r) => [
   ...Object.entries(r.delegators ?? {}).map(([role, names]) => `${ROLE_NAME[role]} by delegation of ${names.join(', ')}`),
   r.defaults?.length && `the default ${r.defaults.join(', ')} of new tasks`,
   r.claims.length && `holds the claim on ${r.claims.join(', ')}`,
+  r.handedBuild && `implementer by handover of ${r.handedBuild} open task(s)`,
   r.build && `may claim ${r.build} READY task(s)`,
 ].filter(Boolean).join('; ') || 'no open task names you and you hold no claim';
 
@@ -483,16 +552,18 @@ function unsettledText(s) {
   const agents = [...new Set(Object.values(s.unsettled).flat())].filter((id) => !/^(human|pool):|,/.test(id));
   return [`you: ${first}`, ...rest.map((l) => `  ${l}`), 'the command for each answer:',
     ...(agents.length ? [`  you act as a holder named above: hb start --as ${agents.join(' or hb start --as ')}`] : []),
-    `  you take over coordinator, product owner or owner (or all three): the person records it, for the roles new tasks get: hb task role-default <role>=${s.actor} --channel "<their words and where>" --as human:<name>`,
-    `    or the role's holder, for one task or all (*): hb task delegate <id|*> --role po|owner|coordinator --delegate ${s.actor} --channel "<their words and where>" --as <holder>`,
+    ...(s.takeover ? takeoverLines(s.actor, s.takeover).map((l) => `  ${l}`) : []),
     `  implementer: ${s.next ? 'the next lines below claim and build' : 'no READY task waits that you may claim now'}`,
     '  reviewer: load hb-review and review only a change you did not build'];
 }
 
+// Before any command, since some forms below ask for words (DH-2871).
+const SUMMARISE = "this project keeps no quotations: write a person's decision down as a summary in your own words, with who decided, when and where, in free text such as --channel or a note and wherever hb takes a summary";
+
 function startText(s) {
   const lines = [`hb start: ${s.project.name}, release ${s.project.release}`,
     `goal: ${s.project.goal ?? 'none written yet; the coordinator writes it at the head of docs/goals.md'}`,
-    ...(s.project.goals.length ? [`goals: ${s.project.goals.join('; ')}`] : [])];
+    ...(s.project.goals.length ? [`goals: ${s.project.goals.join('; ')}`] : []), ...(s.keepsQuotes ? [] : [SUMMARISE])];
   const roleless = !s.actor || s.required.length + s.missingSkills.length === 1;
   const me = s.actor ?? '<host>:<name>';
   // No role at all (a ledger made without hb apply --as): the default, recorded by the agent that sets the harness up.
@@ -514,10 +585,10 @@ function startText(s) {
     else lines.push(`you: ${s.actor}: ${whoText(s.roles)}`);
     // No role here while others hold roles: what to ask, and the commands that give this actor a role.
     if (roleless && !s.noneNamed && !s.unsettled) {
-      lines.push(...ROLE_TABLE, '  ask the person you work for whether you are to coordinate, build or both', `  ${RECORDING}`, '  the person, for the roles new tasks get:',
-        `    hb task role-default <role>=${s.actor} --channel "<their words and where>" --as human:<name>`,
+      lines.push(...ROLE_TABLE, '  ask the person you work for whether you are to coordinate, build or both', `  ${RECORDING}`, ...(s.takeover ? [] : ['  the person, for the roles new tasks get:',
+        `    hb task role-default <role>=${s.actor} --channel "${s.keepsQuotes ? '<their words and where>' : CHANNEL_SUMMARY}" --as human:<name>`,
         '  or the person who holds a role, for one task or all (*):',
-        `    hb task delegate <id|*> --role po|owner|coordinator --delegate ${s.actor} --channel "<their words and where>" --as <holder>`);
+        `    hb task delegate <id|*> --role po|owner|coordinator --delegate ${s.actor} --channel "${s.keepsQuotes ? '<their words and where>' : CHANNEL_SUMMARY}" --as <holder>`]));
     }
     if (s.appointmentScope) lines.push(`if the owner has explicitly appointed you to coordinate existing tasks, record it: hb task appoint-coordinator ${s.appointmentScope === '*' ? "'*'" : s.appointmentScope} --delegate ${s.actor} --channel "<appointment and where>" --as ${s.actor} (limited to your human-issued owner delegation)`);
     // The coordinator of a project with no task yet: how the first one is made.
@@ -525,10 +596,11 @@ function startText(s) {
     if (s.roles.po || s.roles.delegations.includes('po') || s.roles.defaults.includes('po')) {
       lines.push('your decisions as product owner: approve READY (hb task ready), decline a version (ready --decline), change scope (hb task scope-change), delegate (hb task delegate), close what the project will not do (hb task close) and bring it back (hb task reopen)');
     }
-    if (s.fastLane) lines.push(s.fastLane);
+    if (s.fastLane) lines.push(s.fastLane, s.taskSize);
     if (s.next) lines.push(`next, for ${s.next.task} at ${s.next.stage}:`, ...s.next.lines.map((l) => `  ${l}`));
     else if (!roleless && s.openTasks) lines.push('next: nothing waits on you now', `  hb brief shows every task and run; hb task new "<title>" --as ${s.actor} adds work`);
     if (s.also.length) lines.push(`also yours: ${s.also.slice(0, 8).map((a) => `${a.task} ${a.stage}`).join(', ')}${s.also.length > 8 ? `, and ${s.also.length - 8} more` : ''}`);
+    if (s.takeover && !s.unsettled) lines.push(...takeoverLines(s.actor, s.takeover));
   }
   const roleSkills = Object.values(ROLE_SKILLS).filter(installedSkill);
   lines.push('never:', ...s.never.map((l) => `  - ${l}`),
@@ -538,6 +610,13 @@ function startText(s) {
     ...(s.missingSkills.length ? [`this project's release ${s.project.release} does not have ${s.missingSkills.join(', ')} yet: the coordinator${s.named.coordinator.length ? ` (${s.named.coordinator.join(', ')})` : ''} gets ${s.missingSkills.length > 1 ? 'them' : 'it'} with hb upgrade --bump patch; then run hb start --as ${s.actor} again`] : []),
     'more: hb brief (runs, releases, every task); hb task status <id> (what a task still needs); hb help <command>');
   return lines.join('\n');
+}
+
+// What a history row says of a person's decision: their words under `said`, or the recorder's account under `summary`.
+function summaryOf(r) {
+  if (r.type === 'handover') return r.storedType && { summary: { owner: r.authorization?.owner, text: r.authorization?.summary, source: r.authorization?.source } };
+  if (r.said?.summary === undefined) return r.said && { said: r.said };
+  return { summary: { person: r.said.person, text: r.said.summary, source: r.said.source } };
 }
 
 export default {
@@ -553,7 +632,7 @@ export default {
   // what never to do. The command comes from the same table every write prints its next step from.
   start(opts) {
     const actor = opts.as || call.env.HB_ACTOR ? makeActor(opts, call.env) : null;
-    const data = startOf(load(opts), actor);
+    const data = startOf(load(opts), actor, endedStore(cache(), { readOnly: !!opts.readOnly }));
     print(opts, data, () => startText(data));
   },
 
@@ -567,11 +646,15 @@ export default {
   },
 
   list(opts) {
-    const model = load(opts);
+    const store = endedStore(cache(), { readOnly: !!opts.readOnly });
+    const model = store.view(load(opts));
+    const ownGoalFit = (m, id) => m.derived(id).ownGoalFit;
     const row = (t, depth) => {
       const d = model.derived(t.id);
+      // Read from the model: a stored task holds neither its parent nor its children.
+      const children = (model.children.get(t.id) ?? []).map((id) => ({ id, stage: model.derived(id).stage }));
       return { id: t.id, title: t.meta.title, stage: d.stage, condition: d.condition, priority: priorityOf(t), regrill: d.regrill ?? null, declined: d.declined ?? null, ordinal: t.meta.ordinal ?? null, claimant: d.claim?.actor.id ?? null, coordinator: d.roles?.coordinator?.holder || null,
-        labels: [].concat(t.meta.labels ?? []), parent: d.parent, parent_task_id: String(t.meta.parent_task_id ?? '').trim() || null, dependencies: [].concat(t.meta.dependencies ?? []), references: [].concat(t.meta.references ?? []), children: d.children.map((c) => c.id), goalFit: hasGoalFit(model, t.id), groomHold: d.groomHold ?? null, startHold: d.startHold ?? null, depth, done: d.children.filter((c) => c.stage === 'DONE').length, ...(d.route && { route: d.route }) };
+        labels: [].concat(t.meta.labels ?? []), parent: model.parents.get(t.id) ?? null, parent_task_id: String(t.meta.parent_task_id ?? '').trim() || null, dependencies: [].concat(t.meta.dependencies ?? []), references: [].concat(t.meta.references ?? []), children: children.map((c) => c.id), goalFit: hasGoalFit(model, t.id, ownGoalFit), ...(d.historyFetch && { historyFetch: d.historyFetch }), groomHold: d.groomHold ?? null, startHold: d.startHold ?? null, ...(d.stage === 'VERIFY' && { reviewedHead: d.reviewedHead ?? null, landYes: d.landYes ?? null }), stageSince: d.stageSince ?? null, paused: d.paused ?? null, depth, done: children.filter((c) => c.stage === 'DONE').length, ...(d.route && { route: d.route }) };
     };
     // Without --status: top-level tasks by ordinal, each parent followed by its children. With it: leaf tasks only, flat.
     const tree = (t, depth) => [row(t, depth), ...(model.children.get(t.id) ?? []).flatMap((c) => tree(model.tasks.get(c), depth + 1))];
@@ -584,14 +667,21 @@ export default {
     const rows = (stages ? byOrdinal(model).map((t) => row(t, 0)).filter((r) => !r.children.length && stages.has(r.stage))
       : byOrdinal(model).filter((t) => !model.parents.has(t.id)).flatMap((t) => tree(t, 0))).filter(shown);
     const line = (r) => `${'  '.repeat(r.depth)}${r.id.padEnd(8)} ${r.stage.padEnd(12)} ${r.claimant ?? ''} ${r.title}${r.children.length ? ` (parent, ${r.done}/${r.children.length} children DONE)` : ''}${r.route === 'direct' ? ' (direct)' : ''}`;
-    print(opts, { ledger: model.commit, settings: { integration: model.hb.integration ?? null, legacyIntegration: model.hb.legacyIntegration ?? null, legacyRetiredHead: model.hb.legacyRetiredHead ?? null }, mismatches: byOrdinal(model).filter((t) => { const d = model.derived(t.id); return !ended(d.stage) && d.condition !== 'SUPERSEDED'; }).flatMap((t) => branchMismatches(model, t)), tasks: rows.map(({ depth, done, ...r }) => r) }, () => rows.map(line).join('\n') || 'no tasks');
+    const mismatches = byOrdinal(model).filter((t) => { const d = model.derived(t.id); return !ended(d.stage) && d.condition !== 'SUPERSEDED'; }).flatMap((t) => branchMismatches(model, t));
+    // Every task was read by now: a save after only some would drop the others.
+    store.save();
+    print(opts, { ledger: model.commit, settings: { integration: model.hb.integration ?? null, legacyIntegration: model.hb.legacyIntegration ?? null, legacyRetiredHead: model.hb.legacyRetiredHead ?? null }, mismatches, tasks: rows.map(({ depth, done, ...r }) => r) }, () => rows.map(line).join('\n') || 'no tasks');
   },
 
-  // Read only: the estimate of each finished task and what its last verified range delivered, with its rounds. With
-  // --counts <file> the delivered counts of each range are kept in that file, so a later call diffs only new ranges
-  // (DH-1791): the diff of two fixed commits never changes. The printed result is the same either way.
+  // The estimate of each finished task and what its last verified range delivered, with its rounds, from the last fetched
+  // ledger, without a fetch. The stage, range and rounds of a finished task come from the store lib/brief-ended.mjs keeps
+  // while nothing they depend on changed (DH-2886); the card's size and finding are worked out on each call. With --counts
+  // <file> the delivered counts of each range are kept in that file, so a later call diffs only new ranges (DH-1791): the
+  // diff of two fixed commits never changes; that call also refreshes hb's cache folder, the store included. Without
+  // --counts the cache is read and nothing is written. The printed result is the same either way.
   sizes(opts) {
-    const model = loadLocal(opts);
+    const store = endedStore(cache({ readOnly: !opts.counts }));
+    const model = store.view(load({ ...opts, noFetch: true }));
     runBudget(model.hb);
     const counts = opts.counts ? readCounts(opts.counts) : null;
     let learned = false;
@@ -607,15 +697,13 @@ export default {
     const tasks = [...model.tasks.keys()].filter((id) => model.derived(id).stage === 'DONE').sort(idOrder).map((id) => {
       const { chars, criteria, steps, paths, class: cls } = sizeOf(model.tasks.get(id), model.hb);
       const finding = taskCheckFinding(model.tasks.get(id), model.hb);
-      const { valid } = countedReceipts(model, id);
-      const verify = valid.filter((r) => r.type === 'verify').at(-1);
-      const diff = verify ? deliveredOf(verify.range.base, verify.range.head) : null;
-      const runs = [...new Map(valid.filter((r) => r.type === 'run').map((r) => [r.run, r])).values()].filter((r) => r.tokens);
-      const reviews = runs.flatMap((r) => r.tokens.nodes ?? []).filter((n) => /^review-r\d+$/.test(n.node) && n.state === 'completed').length;
+      const { range, groomRounds, reviewRounds } = model.derived(id).delivery;
+      const diff = range ? deliveredOf(range.base, range.head) : null;
       return { id, chars, class: cls, criteria, checks: finding.checks, finding: finding.message, steps, paths, files: diff?.files ?? null, lines: diff?.lines ?? { code: null, tests: null, docs: null },
-        groomRounds: valid.filter((r) => r.type === 'draft' && r.actor?.kind === 'workflow-node').length, reviewRounds: runs.length ? reviews : null };
+        groomRounds, reviewRounds };
     });
     if (learned) writeCounts(opts.counts, counts);
+    store.save();
     print(opts, { ledger: model.commit, tasks }, () => tasks.map(sizeLine).join('\n') || 'no finished tasks');
   },
 
@@ -628,6 +716,8 @@ export default {
     const settings = parallelSettings(model.hb);
     const holders = pathHolders(model);
     const needsYou = [], finished = [], done = [], claims = [], next = [];
+    // DH-2980: the offers that wait on the coordinator, as hb brief lists them; only a task at REFINING has one.
+    const offers = Map.groupBy(briefDecisions(model, byOrdinal(model).filter((t) => model.derived(t.id).stage === 'REFINING')).filter((x) => OFFERS[x.kind]), (x) => x.task);
     const material = (text) => text.replace(/^material:\s*/i, '').replace(/^owner:\s*/i, '').replace(/\r?\n/g, ' ').trim();
     // AC #3: one item per reason, tasks in ordinal order and Decision before PO approval before Acceptance.
     // DH-1317: ended tasks hold no item; each item names the role holder it waits on, whether that is a person (an
@@ -648,6 +738,7 @@ export default {
         if (ready?.reasons.length === 1 && ready.reasons[0] === 'no PO approval for the current version') item('PO approval', t.meta.title, roles.po.holder);
       }
       if (d.stage === 'ACCEPTANCE') item('Acceptance', t.meta.title, roles.owner.holder);
+      for (const o of offers.get(t.id) ?? []) needsYou.push({ id: t.id, outcome: OFFERS[o.kind], result: o.text, waitsOn: roles.coordinator.holder, person: false, since });
     }
     // AC #4: the latest owner acceptance in the window, with the count from the verify receipt it binds.
     for (const t of byOrdinal(model)) {
@@ -720,7 +811,7 @@ export default {
     const related = opts.related ? relatedTasks(model, t) : null;
     const relatedLines = (related ?? []).map((r) => `related ${r.id} ${r.stage}${r.claim ? ` (claimed by ${r.claim})` : ''}: ${r.title} [${r.why.join(', ')}${r.overlap ? `: ${r.overlap} ${r.paths.join(', ')}` : ''}]`);
     // Keep the original contract beside the current, receipt-derived authority.
-    print(opts, { ledger: model.commit, id: t.id, file: t.file, version: t.version, meta: t.meta, ...liveTargets(model, t), owner: roles.owner.holder || null, roles, coordinators: roles.coordinator.actors.filter((id) => id !== t.meta.coordinator || roles.coordinator.via[id]), sections: t.sections, derived: d, size, raw: t.raw, landings, accepted: accepted ?? null, acceptedChange: acceptedChangeOf(model, t.id), ...((v) => v.length ? { continuesFrom: v.map((x) => x.slice(0, 12)) } : {})(continuingVersions(model, t.id)), ...((decisions) => decisions.length ? { interpretations: decisions } : {})(countedReceipts(model, t.id).valid.filter((r) => r.type === 'interpretation' && r.taskVersion === t.version)), ...((list) => list.length ? { declines: list } : {})(declinesOf(model, t.id)), ...(related ? { related } : {}) }, () => `${t.raw}\n${t.id} ${d.stage}\n${linkText(d)}${gateText(d)}${relatedLines.map((l) => `\n${l}`).join('')}`);
+    print(opts, { ledger: model.commit, id: t.id, file: t.file, version: t.version, meta: t.meta, ...liveTargets(model, t), owner: roles.owner.holder || null, roles, coordinators: roles.coordinator.actors.filter((id) => id !== t.meta.coordinator || roles.coordinator.via[id]), sections: t.sections, derived: d, size, aims: taskAims(model.hb, t.meta), raw: t.raw, landings, accepted: accepted ?? null, acceptedChange: acceptedChangeOf(model, t.id), ...((v) => v.length ? { continuesFrom: v.map((x) => x.slice(0, 12)) } : {})(continuingVersions(model, t.id)), ...((decisions) => decisions.length ? { interpretations: decisions } : {})(countedReceipts(model, t.id).valid.filter((r) => r.type === 'interpretation' && r.taskVersion === t.version)), ...((list) => list.length ? { declines: list } : {})(declinesOf(model, t.id)), ...(related ? { related } : {}) }, () => `${t.raw}\n${t.id} ${d.stage}\n${movedRoles(model, t, roles)}${linkText(d)}${gateText(d)}${relatedLines.map((l) => `\n${l}`).join('')}`);
   },
 
   status(opts) {
@@ -730,17 +821,18 @@ export default {
     const priority = priorityOf(t);
     let proposal = null;
     if (opts.json) {
-      const limits = fastLaneSettings(model.hb);
+      const limits = fastLaneSettings(model.hb, sizeWord(model.hb, t.meta));
       proposal = fastLaneProposalOf(model, t, d, limits, limits.enabled && checksNoneDeclaration());
       if (proposal?.eligible) proposal.command = `hb task fast-lane ${shellArg(d.id)} --attest observable --as ${shellArg(d.roles.coordinator.holder)}`;
     }
-    // What hb deliver reads to admit its own launches: the setting, and the limit it compares the active runs with; and the goal-fit
-    // setting with whether this task has the coordinator's goal-fit record, which ready needs under goalFit required.
+    // What hb deliver reads to admit its own launches: the setting, and the limit it compares the active builds with (all active
+    // and paused runs for a groom or a weighing); and the goal-fit setting with whether this task has the coordinator's
+    // goal-fit record, which ready needs under goalFit required.
     let admission = null, admissionError = null, parallelMax = null, parallelError = null;
     try { admission = admissionSetting(model).value; } catch (e) { admissionError = e.message; }
     try { parallelMax = parallelSettings(model.hb).max; } catch (e) { parallelError = e.message; }
     const lease = model.lease(d.id);
-    print(opts, { ledger: model.commit, now: model.now, ...d, priority, fastLaneProposal: proposal, dependencyWaits: dependencyWaits(model, d.id), lease, actionable: actionableTask(model, d), admission, ...(admissionError && { admissionError }), parallelMax, ...(parallelError && { parallelError }), goalFit: model.hb.goalFit === 'required' ? 'required' : 'warn', goalFitRecorded: hasGoalFit(model, d.id) }, () => `${d.id} ${d.stage}${d.condition ? ` (${d.condition})` : ''}${d.condition === 'PAUSED' ? `\npaused: ${latestPause(model, d.id)?.reason || 'no reason recorded'}` : ''}\npriority: ${priority ?? 'none'}${admissionError ? `\nadmission error: ${admissionError}` : ''}${parallelError ? `\n${parallelError}` : ''}\n${linkText(d)}${gateText(d)}${d.fastLane?.next ? `\n  fast lane: ${d.fastLane.reason}; inspect the diff and attest it with ${d.fastLane.next}` : ''}${d.advice?.length ? `\n  advice, does not block: ${d.advice.map((f) => `${f.receipt}#${f.id}`).join(', ')}` : ''}${d.answered?.length ? `\n  answered by the PO: ${d.answered.map((f) => `${f.receipt}#${f.id}`).join(', ')}` : ''}`);
+    print(opts, { ledger: model.commit, now: model.now, ...d, priority, fastLaneProposal: proposal, dependencyWaits: dependencyWaits(model, d.id), lease, actionable: actionableTask(model, d), admission, ...(admissionError && { admissionError }), parallelMax, ...(parallelError && { parallelError }), goalFit: model.hb.goalFit === 'required' ? 'required' : 'warn', goalFitRecorded: hasGoalFit(model, d.id) }, () => `${d.id} ${d.stage}${d.condition ? ` (${d.condition})` : ''}${d.condition === 'PAUSED' ? `\npaused: ${latestPause(model, d.id)?.reason || 'no reason recorded'}` : ''}\npriority: ${priority ?? 'none'}${d.batchBaseline ? `\nbatch baseline: ${d.batchBaseline}` : ''}${admissionError ? `\nadmission error: ${admissionError}` : ''}${parallelError ? `\n${parallelError}` : ''}\n${linkText(d)}${gateText(d)}${d.fastLane?.next ? `\n  fast lane: ${d.fastLane.reason}; inspect the diff and attest it with ${d.fastLane.next}` : ''}${d.advice?.length ? `\n  advice, does not block: ${d.advice.map((f) => `${f.receipt}#${f.id}`).join(', ')}` : ''}${d.answered?.length ? `\n  answered by the PO: ${d.answered.map((f) => `${f.receipt}#${f.id}`).join(', ')}` : ''}`);
     // The one clock the output reads: a stored result is stale once the lease could expire (DH-1272).
     return lease && !lease.expired ? lease.expires : null;
   },
@@ -770,12 +862,14 @@ export default {
     const { mismatches } = callerGroups(model);
     const differing = new Set(mismatches.map((m) => m.actor));
     // An adjudication row names its run; a one-task read also says whether it still counts (a reject or reopen sets it
-    // aside), computed for that task alone so an unfiltered read keeps its cost (DH-811).
-    const counted = only && only !== '*' ? new Set(countedReceipts(model, only).valid.map((r) => r.file)) : null;
+    // aside), computed for that task alone so an unfiltered read keeps its cost (DH-811); a release then also says whether
+    // it ended finished work or sent the task back (DH-2879).
+    const own = only && only !== '*' ? countedReceipts(model, only) : null;
+    const counted = own && new Set(own.valid.map((r) => r.file));
     const adjudication = (r) => r.type === 'adjudication' && { run: r.run ?? null, ...(counted && { counted: counted.has(r.file) }) };
-    const rows = [...model.receipts.entries()].flatMap(([id, list]) => list.map((r) => ({ order: r.order, task: id, type: r.type, at: r.at, actor: r.actor, role: r.role, outcome: r.outcome ?? r.verdict ?? null, commit: r.commit, receipt: r.file, caller: r.caller && typeof r.caller === 'object' ? callerOf(r.caller) : null, mismatch: differing.has(r.actor?.id ?? ''), ...(r.said && { said: r.said }), ...(r.reason != null && { reason: r.reason }), ...(r.type === 'owner-decision' && r.outcome === 'reject' && { returnTo: r.returnTo ?? null }), ...adjudication(r), ...(r.type === 'recheck' && { subject: r.subject, head: r.head }) })))
+    const rows = [...model.receipts.entries()].flatMap(([id, list]) => list.map((r) => ({ order: r.order, task: id, type: r.type === 'handover' ? r.storedType ?? r.type : r.type, at: r.at, actor: r.actor, role: r.role, outcome: r.outcome ?? r.verdict ?? null, commit: r.commit, receipt: r.file, caller: r.caller && typeof r.caller === 'object' ? callerOf(r.caller) : null, mismatch: differing.has(r.actor?.id ?? ''), ...(r.type === 'delegation' && { delegate: r.delegate ?? null, scope: r.scope ?? null }), ...summaryOf(r), ...(r.reason != null && { reason: r.reason }), ...(r.type === 'owner-decision' && r.outcome === 'reject' && { returnTo: r.returnTo ?? null }), ...adjudication(r), ...(own && r.type === 'release' && { finished: own.finished.has(r.file) }), ...(r.type === 'recheck' && { subject: r.subject, head: r.head }), ...(r.type === 'fast-lane' && { attestation: r.attestation }), ...(r.type === 'fast-lane' && r.limits && { taskSize: r.taskSize, limits: r.limits }) })))
       .filter((r) => (!only || r.task === only) && (!opts.actor || r.actor?.id === opts.actor))
       .sort((a, b) => a.order - b.order || (a.receipt < b.receipt ? -1 : 1)).map(({ order, ...r }) => r);
-    print(opts, { ledger: model.commit, history: rows }, (x) => x.history.map((r) => `${r.at} ${r.task.padEnd(8)} ${r.type.padEnd(15)} ${r.actor?.id ?? ''}${r.said ? ` for ${r.said.person} said ${JSON.stringify(r.said.words)} (${r.said.source})` : ''} caller ${r.caller === null ? 'not recorded' : callerLabel(r.caller)}${r.outcome ? ` ${r.outcome}` : ''}${r.mismatch ? ' mismatch' : ''}`).join('\n') || 'no history');
+    print(opts, { ledger: model.commit, history: rows }, (x) => x.history.map((r) => `${r.at} ${r.task.padEnd(8)} ${r.type.padEnd(15)} ${r.actor?.id ?? ''}${r.said ? ` for ${r.said.person} said ${JSON.stringify(r.said.words)} (${r.said.source})` : ''}${r.summary ? ` summary of ${r.summary.person ?? r.summary.owner}'s decision: ${JSON.stringify(r.summary.text)} (${r.summary.source})` : ''}${r.type === 'delegation' ? ` gives ${r.role} to ${r.delegate} scope ${r.scope}` : ''} caller ${r.caller === null ? 'not recorded' : callerLabel(r.caller)}${r.outcome ? ` ${r.outcome}` : ''}${r.mismatch ? ' mismatch' : ''}`).join('\n') || 'no history');
   },
 };

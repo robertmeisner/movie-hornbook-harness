@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { commonDir } from './cache.mjs';
 import { manifestName } from './names.mjs';
+import { settingsFault } from './settings-fault.mjs';
 
 const refuse = (why) => new Error(`workflowRemote routing refused: ${why}`);
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -73,6 +75,21 @@ function* parents(dir) {
   }
 }
 
+// Windows realpath can preserve the caller's drive and directory casing.
+function directoryKey(dir) {
+  if (!dir || process.platform !== 'win32') return dir;
+  try {
+    const stat = fs.statSync(dir, { bigint: true });
+    if (stat.isDirectory() && stat.ino > 0n) return `${stat.dev}:${stat.ino}`;
+  } catch { /* An unresolved directory cannot prove ownership. */ }
+  return null;
+}
+
+export function sameDirectory(left, right) {
+  const key = directoryKey(left);
+  return Boolean(key) && key === directoryKey(right);
+}
+
 function checkoutGitDir(candidate, git, options) {
   const marker = path.join(candidate, '.git');
   if (!fs.existsSync(marker)) return null;
@@ -83,7 +100,7 @@ function checkoutGitDir(candidate, git, options) {
 function primaryCheckout(dir, ancestors, shared, git, options) {
   const unidentified = () => refuse('the primary checkout could not be identified; run from the primary checkout');
 
-  const pointsToPrimary = (candidate) => checkoutGitDir(candidate, git, options) === shared;
+  const pointsToPrimary = (candidate) => sameDirectory(checkoutGitDir(candidate, git, options), shared);
 
   // Use the invocation's repository even if core.worktree points Git's reported root at another clone.
   const worktrees = git(dir, ['worktree', 'list', '--porcelain', '-z'], options);
@@ -94,16 +111,16 @@ function primaryCheckout(dir, ancestors, shared, git, options) {
     const [entry, head] = listing.out.split('\n');
     const candidate = entry.startsWith('worktree ') && !hasReplacement(entry) && real(entry.slice(9));
     // Git reports a bare main explicitly: there is no primary checkout and so no hidden manifest.
-    if (listing.ok && head === 'bare' && candidate === shared) return null;
+    if (listing.ok && head === 'bare' && sameDirectory(candidate, shared)) return null;
     if (!listing.ok || !candidate || !/^HEAD [0-9a-f]{40,64}$/.test(head)) throw unidentified();
-    if (path.join(candidate, '.git') === shared) return candidate;
-    if (candidate !== shared) throw unidentified();
+    if (sameDirectory(path.join(candidate, '.git'), shared)) return candidate;
+    if (!sameDirectory(candidate, shared)) throw unidentified();
   } else {
     const first = worktrees.out.split('\0');
     const root = first[0]?.startsWith('worktree ') && first[0].slice(9);
-    if (worktrees.ok && first[1] === 'bare' && real(root) === shared) return null;
+    if (worktrees.ok && first[1] === 'bare' && sameDirectory(real(root), shared)) return null;
     if (!worktrees.ok || !root || first[1] === 'bare') throw unidentified();
-    if (real(root) !== shared) {
+    if (!sameDirectory(real(root), shared)) {
       if (!pointsToPrimary(root)) throw unidentified();
       return root;
     }
@@ -126,23 +143,28 @@ function primaryCheckout(dir, ancestors, shared, git, options) {
     if (path.basename(tree) !== 'backlog' || !fields.some((field) => /^branch refs\/heads\/hb\/(?:backlog|ledger\/[a-f0-9]{64})$/.test(field))) return [];
     return [path.dirname(tree)];
   });
-  const candidates = [...new Set([...ancestors, ...parents(shared), ...ledgerParents].map(real))]
-    .filter((candidate) => candidate && pointsToPrimary(candidate));
-  if (candidates.length !== 1) {
+  const candidates = new Map();
+  for (const candidate of new Set([...ancestors, ...parents(shared), ...ledgerParents].map(real))) {
+    if (!candidate || !pointsToPrimary(candidate)) continue;
+    const key = directoryKey(candidate);
+    if (!key) throw unidentified();
+    candidates.set(key, candidate);
+  }
+  if (candidates.size !== 1) {
     throw refuse('the primary checkout could not be identified from this linked worktree of a --separate-git-dir repository.\nRun hb from the primary checkout.');
   }
-  return candidates[0];
+  return candidates.values().next().value;
 }
 
 function manifestRoute(dir) {
   const name = manifestName(dir);
   const invalid = (issue) => ({ alias: 'origin', manifestError: refuse(`${name}: ${issue}; fix the project manifest before writing Hornbook refs`) });
-  let manifest;
-  try { manifest = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')); }
+  let text, manifest;
+  try { manifest = JSON.parse(text = fs.readFileSync(path.join(dir, name), 'utf8')); }
   catch (e) {
     if (e.code === 'ENOENT') return { alias: 'origin' };
     // JSON.parse can quote the manifest in its error message.
-    const issue = e instanceof SyntaxError ? 'invalid JSON' : `could not be read (${e.code ?? e.name})`;
+    const issue = e instanceof SyntaxError ? `invalid JSON${settingsFault(text, e)}` : `could not be read (${e.code ?? e.name})`;
     return invalid(issue);
   }
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return invalid('expected a JSON object');
@@ -171,8 +193,8 @@ export function workflowConfig(project, run) {
     checkout = real(top);
     const gitDir = real(admin);
     if (!paths.ok || !checkout || !gitDir || end !== '' || extra.length) throw refuse('the checkout root could not be identified');
-    worktree = real(path.join(nearestGit, '.git')) === gitDir ? nearestGit
-      : ancestors.find((candidate) => checkoutGitDir(candidate, git, options) === gitDir);
+    worktree = sameDirectory(real(path.join(nearestGit, '.git')), gitDir) ? nearestGit
+      : ancestors.find((candidate) => sameDirectory(checkoutGitDir(candidate, git, options), gitDir));
     if (!worktree) throw refuse('the worktree could not be identified');
     // A linked .git symlink can look like a directory even though Git uses a separate administrative directory.
     if (fs.existsSync(path.join(gitDir, 'commondir'))) {
@@ -188,10 +210,10 @@ export function workflowConfig(project, run) {
   }
   // The host can use a manifest below the worktree root. It cannot safely stage a separately routed project there.
   let nestedError;
-  if (worktree && dir !== worktree) {
+  if (worktree && !sameDirectory(dir, worktree)) {
     const primaryDir = path.join(primary, path.relative(worktree, dir));
     const nested = manifestRoute(dir);
-    const primaryNested = primaryDir === dir ? nested : manifestRoute(primaryDir);
+    const primaryNested = sameDirectory(primaryDir, dir) ? nested : manifestRoute(primaryDir);
     if (nested.alias !== 'origin' || primaryNested.alias !== 'origin') {
       throw refuse('a nested project configures a private route; set workflowRemote in the primary checkout root');
     }
@@ -209,9 +231,9 @@ export function workflowConfig(project, run) {
     const checkoutCommon = nearestGit && gitCommonDir(checkout);
     const locations = `invocation: ${JSON.stringify(invokedCommon || dir)}, checkout: ${JSON.stringify(checkoutCommon || checkout)}`;
     if (!invokedCommon || !checkoutCommon) throw refuse(`the common Git directory could not be identified (${locations})`);
-    if (invokedCommon !== checkoutCommon) throw refuse(`the checkout root belongs to a different Git repository (${locations})`);
+    if (!sameDirectory(invokedCommon, checkoutCommon)) throw refuse(`the checkout root belongs to a different Git repository (${locations})`);
   }
-  const mismatch = worktree && worktree !== primary && !manifestError && !nestedError ? routeMismatch(worktree, primary, alias) : null;
+  const mismatch = worktree && !sameDirectory(worktree, primary) && !manifestError && !nestedError ? routeMismatch(worktree, primary, alias) : null;
   if (mismatch) return { primary, checkout, alias, manifestError: mismatch, routeMismatch: true };
   return { primary, checkout, alias, manifestError: manifestError ?? nestedError };
 }
@@ -237,13 +259,31 @@ export function guardWorkflowWrite({ manifestError }) {
 // a private workflow route; code without it may ignore workflowRemote and write Hornbook refs to origin.
 export const SPLIT_ROUTING = 1;
 
+// DH-2616: the fixed-route capability, read as text like the marker above. While HB_PUMP_ROUTE holds the key of the
+// private route a pump was admitted on, this code refuses every other route, origin included; older code ignores the key.
+export const FIXED_ROUTE = 1;
+export const ROUTE_CHANGED = 'is not the private workflow route this pump was started on';
+export const NO_FIXED_ROUTE = 'cannot check the private workflow route a pump is bound to';
+
+export function hasFixedRoute(file) {
+  try { return /^export const FIXED_ROUTE = 1;$/m.test(fs.readFileSync(file, 'utf8')); } catch { return false; }
+}
+
+function boundRoute(route) {
+  const key = process.env.HB_PUMP_ROUTE;
+  if (key && route.key !== key) throw refuse(`the current route, ${route.alias}, ${ROUTE_CHANGED}; nothing was sent`);
+  return route;
+}
+
 // Why each command that cannot tell the private workflow remote from public origin stays unavailable on a private route.
 const UNROUTED = {
-  clean: 'it deletes run branches and Hornbook refs on origin',
+  // Plain hb clean works there, for the folders of landings only (DH-2562).
+  'clean --archive': "it takes folders by origin's backlog and branches; plain hb clean removes the folders of proven landings here",
+  'clean --records': "it reads finished tasks from origin's backlog",
+  'clean --completed-worktrees-only': 'it deletes run branches; plain hb clean removes the folders of proven landings here',
   'uninstall --all': 'it removes Hornbook branches on origin',
   promote: 'it plans a pull request between origin branches, while accepted work is on the private remote; the owner publishes reviewed code by hand',
   release: "the source-builder release pushes the builder's tags and branches to origin",
-  pump: 'it keeps builds and grooms running without checking the route of each one',
   bench: 'benchmark projects keep their own origin',
   probe: 'probes start workflows that are not checked against the route',
   push: 'this push is not bound to the route',
@@ -291,13 +331,35 @@ export const originRoute = {
 
 export const workflowRef = (model, branch) => (model.route ?? originRoute).ref(branch);
 
+// The branch a new project lands tasks on, asked by hb init for integration.allow and by hb task init for the ledger, so
+// the two agree (DH-2723). On a private route it is the primary checkout's branch. On the default route: the branch of
+// origin the checked-out one follows (hb init --local-remote publishes a worktree branch as main), else the checked-out
+// one when origin has it, else the one origin/HEAD names, else the main checkout's, so a new worktree's own branch is
+// never taken for the project's. Reads only what is fetched here.
+export function projectBranch(project, route, git) {
+  // Only the line end goes: a branch name may end in a space character that trim() would take.
+  const read = (cwd, ...args) => { const res = git(cwd, args, { allowFail: true, raw: true }); return res.ok ? res.out.replace(/\r?\n$/, '') : ''; };
+  if (route.key) return read(route.primary, 'branch', '--show-current') || 'main';
+  const current = read(project, 'branch', '--show-current');
+  if (current) {
+    const [remote, ref = ''] = read(project, 'for-each-ref', '--format=%(upstream:remotename) %(upstream:remoteref)', `refs/heads/${current}`).split(' ');
+    if (remote === 'origin' && ref.startsWith('refs/heads/')) return ref.slice('refs/heads/'.length);
+    if (read(project, 'rev-parse', '--verify', '--quiet', route.ref(current))) return current;
+  }
+  const head = read(project, 'symbolic-ref', '-q', 'refs/remotes/origin/HEAD');
+  if (head.startsWith('refs/remotes/origin/')) return head.slice('refs/remotes/origin/'.length);
+  // The shared Git folder's own HEAD is the main checkout's, or a bare repository's default branch.
+  const shared = read(project, 'rev-parse', '--path-format=absolute', '--git-common-dir');
+  return (shared && read(project, '--git-dir', shared, 'branch', '--show-current')) || 'main';
+}
+
 export function workflowPushRoute(project, git, { route, env = process.env } = {}) {
   guardWorkflowGitContext(env);
   const config = workflowConfig(project, git);
   guardWorkflowWrite(config);
   if (route && config.alias !== route.alias) throw refuse('the workflow remote changed during the command; retry');
   guardWorkflowRemote(config.alias, 'push', Boolean(route));
-  return route ?? originRoute;
+  return boundRoute(route ?? originRoute);
 }
 
 export function pushWorkflowRefs(project, git, flags, refs, { cwd = project, route, run = git, env } = {}) {
@@ -403,9 +465,39 @@ function configured(cwd, alias, git, resolve) {
   return { fetch: urls(false), push: urls(true) };
 }
 
-export function resolveWorkflowRoute(project, { primary, checkout, alias }, git) {
-  if (alias === 'origin') return originRoute;
-  const routeGit = ask((cwd, args, options) => git(cwd, args, { ...options, env: { ...quietRouteTrace, ...options?.env } }));
+// The Git view hb gives the Archon process of one launch (workflowBaseView in src/archon-gitconfig.mjs) redirects origin to
+// the private remote until the run branch exists, and the run's steps inherit it. Its folder lies in the repository's own
+// Git folder, so its place shows that hb made it. Besides the redirect it holds exactly these settings.
+export const runViewRoot = (project) => path.join(commonDir(project), 'hb');
+export const RUN_VIEW_FOLDER = 'hb-view-';
+export const RUN_VIEW_FILE = 'view.gitconfig';
+// Origin follows no tags, prunes nothing and keeps its HEAD ref, so Archon's fetch writes only the base's tracking ref.
+export const RUN_VIEW_SETTINGS = [['remote.origin.tagOpt', '--no-tags'], ['remote.origin.prune', 'false'], ['remote.origin.pruneTags', 'false'], ['remote.origin.followRemoteHEAD', 'never']];
+
+// The environment entries that put hb's own redirect out of force: each include of it gets a key Git does not use. Every
+// other setting in the environment, another redirect included, stays. A view that is already gone needs none.
+function withoutRunView(primary, git, env) {
+  const own = (file) => {
+    const found = path.isAbsolute(file) && real(file);
+    if (!found || path.basename(found) !== RUN_VIEW_FILE) return false;
+    const dir = path.dirname(found);
+    if (!path.basename(dir).startsWith(RUN_VIEW_FOLDER) || !sameDirectory(path.dirname(dir), real(runViewRoot(primary)))) return false;
+    const held = git(primary, ['config', '--file', found, '--no-includes', '--null', '--list'], { allowFail: true, raw: true, env: quietRouteTrace });
+    const [redirect, ...rest] = held.out.split('\0').filter(Boolean);
+    return held.ok && /^url\..+\.insteadof\n/.test(redirect) && rest.join('\0') === RUN_VIEW_SETTINGS.map(([key, value]) => `${key.toLowerCase()}\n${value}`).join('\0');
+  };
+  const off = {};
+  for (let i = 0; i < (Number(env.GIT_CONFIG_COUNT) || 0); i++) {
+    if (/^includeIf\.gitdir:.+\.path$/.test(env[`GIT_CONFIG_KEY_${i}`]) && own(env[`GIT_CONFIG_VALUE_${i}`] ?? '')) off[`GIT_CONFIG_KEY_${i}`] = 'hb.unusedView';
+  }
+  return off;
+}
+
+// `env` is the environment `git` runs with.
+export function resolveWorkflowRoute(project, { primary, checkout, alias }, git, env = process.env) {
+  if (alias === 'origin') return boundRoute(originRoute);
+  const direct = withoutRunView(primary, git, env);
+  const routeGit = ask((cwd, args, options) => git(cwd, args, { ...options, env: { ...quietRouteTrace, ...direct, ...options?.env } }));
   const verify = (cwd) => {
     const endpoints = new Map();
     const resolve = (url, name) => {
@@ -431,7 +523,7 @@ export function resolveWorkflowRoute(project, { primary, checkout, alias }, git)
   if (checkout !== project && checkout !== primary) check(checkout);
   const key = hash(`${alias}\0${expected.identity}`);
   const prefix = `refs/hb/workflow/${key}`;
-  return {
+  return boundRoute({
     alias, key, primary, prefix,
     ref: (branch) => `${prefix}/${branch}`,
     branch: `hb/ledger/${key}`,
@@ -465,5 +557,5 @@ export function resolveWorkflowRoute(project, { primary, checkout, alias }, git)
         return settled(transfer(cwd, [...args, ...isolated, alias, ...refs], { allowFail: true, config: settings, env }));
       } catch { throw refuse(`Git could not run the bound request to ${this.alias}`); }
     },
-  };
+  });
 }

@@ -6,12 +6,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { acquireHeavyCheck, ADMITTED_ENV, CUSTODY_ENV, groupGone, heavyCheckSettings, heavyWorkers, identityGone, loadAverage, machineSnapshot, processIdentity, WORKERS_ENV } from './heavy-checks.mjs';
-import { DETACHED, STOP_SIGNALS, endTree, whenReady } from './process-tree.mjs';
+import { DETACHED, STOP_SIGNALS, endTree, outsideGroup, psGroupMembers, whenReady } from './process-tree.mjs';
+import { quietPicture, stoodStill, stoodStillSeen } from './quiet-picture.mjs';
+import { reproductionFault } from './reproduction.mjs';
 import { isTestPath } from './test-changes.mjs';
 import { workspaceLfs } from './lfs-bytes.mjs';
-import { PROSE, wordMergeFile } from './wordmerge.mjs';
+import { wordMergeFile } from './wordmerge.mjs';
 import writes from './test-writes.cjs';
-import { LEAK_GUARD, leakOwners } from './leak-owners.mjs';
+import { LEAK_GUARD, leakOwners, partialFailure, planOf } from './leak-owners.mjs';
 import { failureLine, fingerprintOf, readRecord, recoverable, WINDOW_DAYS, writeRecord } from './fingerprints.mjs';
 import { assertStoreSeparate, DIGEST_STATE, manifestName, showState, STATE_DIRS, stateName, statePath, stateRel, currentWorkflow } from './names.mjs';
 
@@ -191,20 +193,6 @@ function slow(r) {
   if (r.writesUnmeasured) console.log(`test writes unmeasured (${r.writesUnmeasured})`);
 }
 
-// The test cap a check's own record line names (DH-155: test/run-suite.mjs prints it before the tests start). The last such
-// line decides; with no line, or one that is malformed or has a wrong key or type, the record is null.
-const RECORD = '# hb-test-concurrency ';
-function testConcurrencyOf(text) {
-  const line = text.split('\n').map((l) => l.replace(/\r$/, '')).filter((l) => l.startsWith(RECORD)).pop();
-  if (line === undefined) return null;
-  let r;
-  try { r = JSON.parse(line.slice(RECORD.length)); } catch { return null; }
-  const count = (n) => Number.isInteger(n) && n >= 1;
-  const ok = r !== null && typeof r === 'object' && !Array.isArray(r) && Object.keys(r).sort().join() === 'cores,runningSuites,value'
-    && count(r.runningSuites) && count(r.cores) && (r.value === null || (Number.isInteger(r.value) && r.value >= 2));
-  return ok ? { value: r.value, runningSuites: r.runningSuites, cores: r.cores } : null;
-}
-
 // The child that runs now (a check, or the Jev launcher), and the signal that stopped the gate. Both run in this process's
 // supervision. Checks lead their own POSIX group so ending their shell also ends its children. Output above OUTPUT_CAP on
 // one stream is ended and fails.
@@ -224,6 +212,8 @@ let heavySlot = null;
 let groomLock = null;
 // setTimeout fires at once for a delay above this, so a longer limit is re-armed until its deadline (DH-166).
 const TIMER_MAX = 2 ** 31 - 1;
+// The end of a check's output its picture shows, both streams in the order they arrived (DH-2909).
+const RECENT_BYTES = 16384;
 const exited = (c) => c.exitCode !== null || c.signalCode !== null;
 // Resolves when the child has exited, or after ms, whichever comes first.
 const exitedWithin = (c, ms) => new Promise((resolve) => {
@@ -265,8 +255,10 @@ const checkGraceMs = () => {
   return Number.isFinite(value) && value >= 0 ? value : 1000;
 };
 
-// The Linux supervisor leads the group. If procfs is unavailable, keep the full grace.
+const supervised = process.platform === 'linux' || process.platform === 'darwin';
+// The supervisor leads the group. If the process list is unavailable, keep the full grace.
 function groupHasOthers() {
+  if (process.platform === 'darwin') return psGroupMembers()?.length !== 0;
   try {
     for (const pid of fs.readdirSync('/proc')) {
       if (!/^\d+$/.test(pid) || Number(pid) === process.pid) continue;
@@ -284,10 +276,14 @@ function groupHasOthers() {
 }
 
 // A check has a small owner outside the gate's process group. If the gate is killed, its IPC channel closes and this
-// owner still ends the check's group. Detached descendants are tracked by the slot's inherited custody marker.
+// owner still ends the check's group, and what the check started outside it. A detached program that had already lost its
+// parent, or that a finished check leaves behind, is tracked by the slot's inherited custody marker.
 // The owner waits for the gate's start message, so the gate can record the owner in the heavy-check slot before any
 // check runs; a gate that dies first leaves no check tree behind (DH-636).
 async function superviseCheck(command) {
+  // Linux with session groups weighs whole sessions: this check's own session takes its niceness too (DH-2852). 'r+' never makes the file.
+  const nice = os.getPriority();
+  if (nice > 0) try { fs.writeFileSync(path.join(process.env.HB_TEST_PROC_ROOT || '/proc', 'self/autogroup'), String(nice), { flag: 'r+' }); } catch { /* no session groups */ }
   let child = null;
   let started = false;
   let finishing = false;
@@ -297,9 +293,12 @@ async function superviseCheck(command) {
     finishing = true;
     // The whole check's disk writes, once: the kernel counts the writes of the children this process waited for in its own figure (DH-1244).
     const after = before === null ? null : writes.writeBytes();
+    // A check that hb ends takes what it started in other groups with it (DH-2931).
+    const outside = !finishedCheck && outsideGroup(process.pid);
     const stop = () => {
+      if (outside) outside.send('SIGTERM');
       try { process.kill(-process.pid, 'SIGTERM'); } catch {}
-      const end = () => { try { process.kill(-process.pid, 'SIGKILL'); } catch { process.exit(1); } };
+      const end = () => { if (outside) outside.send('SIGKILL'); try { process.kill(-process.pid, 'SIGKILL'); } catch { process.exit(1); } };
       const grace = checkGraceMs();
       setTimeout(end, grace);
       if (grace && finishedCheck) {
@@ -324,7 +323,7 @@ async function superviseCheck(command) {
     });
     // A check that could not be started is reported as such, not as a check that ran and exited 1.
     child.on('error', (e) => finish(1, typeof e.code === 'string' ? e.code : 'error'));
-    child.on('exit', (code) => finish(code, undefined, true));
+    child.on('exit', (code, signal) => finish(code ?? 128 + (os.constants.signals[signal] ?? 0), undefined, true));
   };
   process.on('disconnect', () => finish(1));
   for (const signal of STOP_SIGNALS) process.on(signal, () => finish(128 + os.constants.signals[signal]));
@@ -338,7 +337,7 @@ async function superviseCheck(command) {
 // exit, not for its output to close. A check whose own process has already exited keeps its status, and the first exit
 // (or failure to start) settles the result; the limit owns the end once it starts.
 function runCheck(name, command, env, seconds, options = {}) {
-  // A check is admitted only under a held slot: the supervisor (Linux) or this gate (elsewhere) then names it, so a test
+  // A check is admitted only under a held slot: the supervisor (Linux and macOS) or this gate (elsewhere) then names it, so a test
   // command inside it takes no second slot, and its worker budget (DH-1644) sizes its test workers; with no slot none of
   // the three may leak in from the gate's own environment. The budget follows the limit the slot was taken under.
   const held = options.slot?.slot != null;
@@ -348,7 +347,7 @@ function runCheck(name, command, env, seconds, options = {}) {
   delete env[CUSTODY_ENV];
   delete env[ADMITTED_ENV];
   delete env[WORKERS_ENV];
-  if (held && process.platform !== 'linux') {
+  if (held && !supervised) {
     env[ADMITTED_ENV] = '1';
     if (workers !== null) env[WORKERS_ENV] = String(workers);
   }
@@ -357,7 +356,7 @@ function runCheck(name, command, env, seconds, options = {}) {
   const readyFile = process.env.HB_TEST_CHECK_READY ? path.join(process.env.HB_TEST_CHECK_READY, `${name}.ready`) : '';
   if (readyFile) fs.rmSync(readyFile, { force: true });
   return new Promise((resolve) => {
-    const child = process.platform === 'linux'
+    const child = supervised
       ? spawn(process.execPath, [process.argv[1], 'check-supervisor', JSON.stringify(command)], { cwd: options.cwd, stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true, detached: true, env })
       : spawn(Array.isArray(command) ? command[0] : command, Array.isArray(command) ? command.slice(1) : [], { shell: !Array.isArray(command), cwd: options.cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: DETACHED, env });
     running = child;
@@ -366,16 +365,18 @@ function runCheck(name, command, env, seconds, options = {}) {
     const size = { stdout: 0, stderr: 0 };
     let capped = null;
     let ending = null;
-    const end = () => (ending ??= process.platform === 'linux' ? endCheckSupervisor(child) : endTree(child, JEV_GRACE).then(() => true));
+    const end = () => (ending ??= supervised ? endCheckSupervisor(child) : endTree(child, JEV_GRACE).then(() => true));
     runningEnd = end;
     const requireEnd = async () => { if (!await end()) die(`check ${name} supervisor (pid ${child.pid}) did not exit; cleanup unconfirmed; no further check runs`); };
     let timedOut = false;
     let ended = false;
     let timer;
     let deadline;
+    let quietTimer, quiet = null, spoke, recent = Buffer.alloc(0);
     let cancelReady = () => {};
     const take = (stream) => (d) => {
       parts[stream].push(d);
+      if (options.quiet) { spoke = performance.now(); recent = Buffer.concat([recent, d]).subarray(-RECENT_BYTES); }
       size[stream] += d.length;
       if (size[stream] > OUTPUT_CAP && !capped) { capped = stream; requireEnd(); }
     };
@@ -386,17 +387,21 @@ function runCheck(name, command, env, seconds, options = {}) {
       ended = true;
       cancelReady();
       clearTimeout(timer);
+      clearTimeout(quietTimer);
       // Keep supervising the group until its descendants have ended, including after the shell exits.
       await requireEnd();
       if (running === child) { running = null; runningEnd = null; }
       await drained([child.stdout, child.stderr], DRAIN_MS);
+      if (activePostFixAttempt && name === 'check-setup' && status > 0 && !timedOut && !capped && !error
+        && child.stdout.readableEnded && child.stderr.readableEnded) activePostFixAttempt.exitedSetup = child.pid;
       child.stdout.destroy();
       child.stderr.destroy();
       let stderr = Buffer.concat(parts.stderr).toString('utf8');
       if (capped) stderr += `\nhb: ${capped} passed ${OUTPUT_CAP} bytes; the check was ended\n`;
-      if (timedOut) stderr += `\nhb: timed out after ${seconds} s; the check's process tree was ended\n`;
+      if (quiet) stderr += `\nhb: ${stoodStill(quiet)} (checkQuietSeconds); the check's process tree was ended\n`;
+      else if (timedOut) stderr += `\nhb: timed out after ${seconds} s; the check's process tree was ended\n`;
       if (error) stderr += `\n${error.message}\n`;
-      resolve({ status: timedOut || capped || error ? null : status, timedOut, stdout: Buffer.concat(parts.stdout).toString('utf8'), stderr, ...(supervisorWrites !== null && { writeBytes: supervisorWrites }), ...(error && { spawnError: typeof error.code === 'string' ? error.code : 'error' }) });
+      resolve({ status: timedOut || capped || error ? null : status, timedOut, ...(quiet && { quiet }), stdout: Buffer.concat(parts.stdout).toString('utf8'), stderr, ...(supervisorWrites !== null && { writeBytes: supervisorWrites }), ...(error && { spawnError: typeof error.code === 'string' ? error.code : 'error' }) });
     };
     // A check that has exited on its own is not ended; the exit event that follows the tree's end settles the result.
     const limit = async () => {
@@ -408,13 +413,34 @@ function runCheck(name, command, env, seconds, options = {}) {
     };
     // A monotonic clock: a step of the wall clock neither ends a check early nor extends its limit.
     const arm = () => { timer = setTimeout(() => (performance.now() < deadline ? arm() : limit()), Math.min(Math.max(deadline - performance.now(), 0), TIMER_MAX)); };
-    cancelReady = whenReady(readyFile, () => { if (ended) return; deadline = performance.now() + seconds * 1000; arm(); });
+    // DH-2909: a check that printed nothing for options.quiet seconds stands still: its picture is taken first, then it is
+    // ended as at the limit. Output that has arrived but was not read yet still counts, so the last look comes after a poll.
+    const silentFor = () => performance.now() - spoke;
+    const listen = () => { quietTimer = setTimeout(() => setImmediate(silence), Math.min(Math.max(options.quiet * 1000 - silentFor(), 0), TIMER_MAX)); };
+    const silence = async () => {
+      if (ended || ending) return;
+      if (silentFor() < options.quiet * 1000) return listen();
+      clearTimeout(timer);
+      // The supervisor that leads the group is hb's own.
+      const text = quietPicture({ ...(supervised ? { group: child.pid } : { root: child.pid }), seconds: options.quiet, output: () => recent });
+      // One more poll: a check that ended by itself while its picture was taken keeps its own result.
+      await new Promise(setImmediate);
+      if (ended) return;
+      if (!exited(child)) quiet = { seconds: options.quiet, text };
+      await limit();
+    };
+    cancelReady = whenReady(readyFile, () => {
+      if (ended) return;
+      deadline = performance.now() + seconds * 1000;
+      arm();
+      if (options.quiet) { spoke = performance.now(); listen(); }
+    });
     child.on('error', (e) => settle(null, e));
     let supervisorStatus = null;
     let supervisorWrites = null;
     let supervisorError;
     let supervisorRecorded = false;
-    if (process.platform === 'linux') child.on('message', (message) => {
+    if (supervised) child.on('message', (message) => {
       if (Number.isInteger(message?.status)) {
         supervisorStatus = message.status;
         if (Number.isInteger(message.writeBytes)) supervisorWrites = message.writeBytes;
@@ -432,7 +458,7 @@ function runCheck(name, command, env, seconds, options = {}) {
       try { postFixSupervisor(supervisor); } catch (e) { die('post-fix: cannot record check owner: ' + e.message); }
       try { child.send({ start: true, custody: registered ? options.slot?.custody : null, admitted: registered && held, workers }); } catch { /* the supervisor is gone; its exit settles the result */ }
     });
-    child.on('exit', (code) => settle(process.platform === 'linux' ? supervisorStatus : code, supervisorError));
+    child.on('exit', (code) => settle(supervised ? supervisorStatus : code, supervisorError));
   });
 }
 
@@ -488,6 +514,12 @@ async function runRecorded(name, command, env, seconds, log, { exclusive = false
       fs.writeFileSync(log, text, { flag: 'wx' });
     }
   } else fs.writeFileSync(log, text);
+  // The picture lies beside the log; one that cannot be written leaves the record without its place.
+  if (res.quiet) {
+    let picture = `${log}.quiet.txt`;
+    try { fs.writeFileSync(picture, res.quiet.text); } catch (e) { console.error(`the picture of the silent check cannot be written: ${e.message}`); picture = null; }
+    res.quiet = { seconds: res.quiet.seconds, picture };
+  }
   return { res, durationMs, log, text };
 }
 
@@ -546,6 +578,14 @@ function checkLimit(budget) {
   return s;
 }
 
+// The silent time of the named check in seconds, or null (DH-2909): the `quiet` build writes into check-limit.json where the
+// project sets checkQuietSeconds, one number for every check or a map of check names.
+function quietLimit(name) {
+  const file = `${SHARED}/check-limit.json`, quiet = fs.existsSync(file) ? readJson(file).quiet : null;
+  const s = quiet && typeof quiet === 'object' ? Object.hasOwn(quiet, name) && quiet[name] : quiet;
+  return on(s) ? s : null;
+}
+
 // Tier identity includes the whole contract, so a quick result cannot satisfy a full gate.
 const tierConfig = () => fs.existsSync(`${SHARED}/check-tiers.json`) ? readJson(`${SHARED}/check-tiers.json`) : null;
 // A project's optional afterFix tier replaces the full tier at the post-fix step (DH-931) and at verify, the stop check's
@@ -590,6 +630,8 @@ function sidecarSubtotals(file) {
   } catch { return {}; }
 }
 const durationsOf = (results) => `${results.replace(/\.json$/, '')}-durations.json`;
+// A round's results file name comes back in the next round, so what an earlier one left there never counts for a later one.
+const clearResults = (results) => { for (const file of [results, durationsOf(results), planOf(results)]) fs.rmSync(file, { force: true }); };
 
 // A log is evidence only as a readable regular file (DH-55): a missing path, a directory or an unreadable file is not
 // proof the check ran, so a result that names one is run again.
@@ -982,12 +1024,12 @@ async function groomBaseline(outDir) {
           : (process.env.PATH ?? '').split(path.delimiter).some((p) => executableFile(path.resolve(worktree, p, executable))));
         const slot = available ? await admitHeavyCheck(root, !!tiers, 'groom') : null;
         const load = slot ? loadAverage() : null;
-        const recorded = available ? await runRecorded('groom-' + log, command, process.env, seconds, path.join(dir, log), { cwd: worktree, slot }) : null;
+        const recorded = available ? await runRecorded('groom-' + log, command, process.env, seconds, path.join(dir, log), { cwd: worktree, slot, quiet: quietLimit(name) }) : null;
         const check = recorded ? recorded.res : { status: null, timedOut: false, stdout: '', stderr: 'cannot start ' + executable };
         const durationMs = recorded?.durationMs;
         if (shellCannotStart(check.status)) check.status = null;
         if (!available) fs.writeFileSync(path.join(dir, log), check.stdout + check.stderr);
-        result.checks.push({ name, exitCode: check.status, timedOut: check.timedOut, log, sha256: hash(path.join(dir, log)), ...(available && { durationMs, loadAverage: load }) });
+        result.checks.push({ name, exitCode: check.status, timedOut: check.timedOut, ...(check.quiet && { quiet: { ...check.quiet, picture: check.quiet.picture && path.basename(check.quiet.picture) } }), log, sha256: hash(path.join(dir, log)), ...(available && { durationMs, loadAverage: load }) });
       }
     } catch (e) { result.error = e.message; }
     finally {
@@ -1029,7 +1071,7 @@ async function groomBaseline(outDir) {
   const unavailable = result.error || result.checks.length !== Object.keys(result.contract.checks).length || result.checks.some((x) => x.exitCode == null || x.timedOut);
   const failures = result.checks.filter((x) => x.exitCode !== 0);
   if (unavailable || (repairs.length && (!repair || failures.length !== 1 || failures[0].name !== repair))) {
-    const evidence = failures.map((x) => `${x.name} at ${baseline}: ${path.join(dir, x.log)}`).join('; ');
+    const evidence = failures.map((x) => `${x.name} at ${baseline}${x.quiet ? ` ${stoodStillSeen(x.quiet, x.quiet.picture && path.join(dir, x.quiet.picture))}` : ''}: ${path.join(dir, x.log)}`).join('; ');
     die(`groom baseline blocked: ${result.error || evidence || 'check unavailable'}; evidence ${manifestFile}`);
   }
   for (const check of failures) console.error(`baseline warning: ${check.name} at ${baseline}: ${path.join(dir, check.log)}`);
@@ -1044,7 +1086,7 @@ const singleTestCommand = (tiers, id) => tiers.singleTest.map((x) => x === '{tes
 // test of the baseline one, so it is never run at the baseline (DH-926).
 const outsideCheckout = (id) => path.isAbsolute(id) || /^\.\.(?:[\\/]|$)/.test(path.normalize(id));
 
-// Baseline evidence of a failed full check (DH-924): each failing identity runs alone through singleTest in a disposable
+// Baseline evidence of a failed full check (DH-924): each failing identity classify asks for runs alone through singleTest in a disposable
 // checkout of the claim baseline, after the setups; the whole suite and the full tier never run there. An identity's
 // status is read only from the results file its own run wrote with an entry for it, so a test file the change adds, a
 // refused run or a timed-out run has none and stays unavailable. A saved record is reused when its key matches, the setup
@@ -1155,16 +1197,17 @@ function touchedBy(id, { diff, files }) {
 
 // baselineFor(failures) answers the baseline record for the failing identities that get a classification. `folder` is the gate
 // step's own folder under the run, so a later step or fix round never overwrites the evidence a recovered record names.
-// A check whose every named failing test passed at the claim baseline and passes alone counts as passed (DH-1240): the record
+// Every test runs alone at the head first; the baseline is asked only about what that leaves open (DH-2785).
+// A check whose every named failing test passes alone counts as passed (DH-1240): the record
 // keeps the suite's exit in suiteExitCode and the tests in loadSensitive. A failure whose fingerprint the project's record holds
-// (DH-1245) is `known` when the change touches neither the test, its imports nor a file they name: it runs nowhere, and it counts like a suite-only one.
+// (DH-1245) is `known` when the change touches neither the test, its imports nor a file they name: load-sensitive matches also require a fresh isolated pass.
 async function classify(root, tiers, results, seconds, env, baselineFor, { folder = 'required-check', owesSuite = false } = {}) {
   const dir = path.resolve(root, 'classification');
   const own = path.join(dir, folder);
   fs.mkdirSync(own, { recursive: true });
   const evidence = [];
   const failures = [];
-  // Unknown leak-guard items: run nowhere, yet they count among their check's items when recovery is decided.
+  // Unknown items that name no test to run (a leak guard, a partial failure): they count among their check's items when recovery is decided.
   const unblamed = [];
   const logs = new Map();
   const logOf = (check) => { if (!logs.has(check.name)) { try { logs.set(check.name, fs.readFileSync(check.log, 'utf8')); } catch { logs.set(check.name, null); } } return logs.get(check.name); };
@@ -1182,6 +1225,13 @@ async function classify(root, tiers, results, seconds, env, baselineFor, { folde
           guidance: 'Read the leak guard\'s failure in the full check log: it keeps this check failed until the test that left the process is found and fixed.' };
         evidence.push(item); unblamed.push(item);
       }
+    }
+    const partial = partialFailure(check.exitCode, check.testResults, list);
+    if (partial) {
+      const item = { check: check.name, classification: 'unknown', baseline: null, isolated: null, reason: partial.reason,
+        guidance: 'This keeps the check failed even when every listed failure passes alone. Read the full check log for why the check did not run to its end.' };
+      evidence.push(item); unblamed.push(item);
+      console.log(`${check.name}: ${partial.reason}; this check stays failed`);
     }
     if (!ids.length && !unblamed.some((x) => x.check === check.name)) evidence.push({ check: check.name, classification: 'unknown', reason: 'no identifiable failed tests', guidance: 'Inspect the full check log and restore valid test results.' });
     for (const id of ids) failures.push({ check, id });
@@ -1203,9 +1253,25 @@ async function classify(root, tiers, results, seconds, env, baselineFor, { folde
     touch ??= touchContext(claim);
     if (touchedBy(x.id, touch) === false) stored.set(x, entry);
   }
-  // Only the identities that get a rerun at the head are run at the baseline, and none when no test is named or all are paths outside the checkout.
-  const rerun = failures.filter((x) => !stored.has(x));
-  const asked = rerun.slice(0, 20).filter((x) => !outsideCheckout(x.id));
+  const rerun = failures.filter(x => stored.get(x)?.classification !== 'baseline');
+  const bounded = rerun.slice(0, 20);
+  const typeAt = (rev, at = '') => /^[0-9a-f]{40}$/.test(rev ?? '') ? git('cat-file', '-t', `${rev}${at}`).stdout?.trim() : null;
+  const fileAt = (rev, id) => !outsideCheckout(id) && typeAt(rev, `:${id}`) === 'blob';
+  const needsBaseline = x => stored.has(x) ? x.finished && x.isolated.exitCode !== 0 : !(x.passed && x.atBaseline);
+  for (const [i, x] of bounded.entries()) {
+    const { id, check } = x;
+    const log = path.join(own, `${i}.log`), file = path.join(own, `${i}.json`);
+    fs.rmSync(file, { force: true }); fs.rmSync(log, { force: true });
+    const slot = await admitHeavyCheck(root, true, 'rerun');
+    const { res, durationMs } = await runRecorded(`isolated-${i}`, singleTestCommand(tiers, id), { ...env, HB_TEST_RESULTS: file }, seconds, log, { slot });
+    const executionId = randomUUID();
+    x.isolated = { exitCode: res.status, timedOut: res.timedOut, log, results: file, durationMs, executionId };
+    retainTiming(root, { id: executionId, kind: 'rerun', source: 'head', check: check.name, durationMs, outcome: res.timedOut ? 'timed-out' : res.status === 0 ? 'passed' : 'failed' });
+    x.finished = res.status !== null && !res.timedOut;
+    x.passed = x.finished && res.status === 0 && testResults(file)?.find(y => y.id === id)?.status === 'passed';
+    x.atBaseline = x.passed && fileAt(claim, id);
+  }
+  const asked = bounded.filter(x => !outsideCheckout(x.id) && needsBaseline(x));
   const baseline = asked.length ? await baselineFor(asked) : { reason: null, identities: [] };
   if (baseline.reason) console.log(`baseline evidence unavailable: ${baseline.reason}`);
   const items = [...unblamed];
@@ -1213,33 +1279,27 @@ async function classify(root, tiers, results, seconds, env, baselineFor, { folde
   const written = [];
   for (const x of failures) {
     const { check, id } = x;
-    if (stored.has(x)) {
-      const entry = stored.get(x);
+    const entry = stored.get(x);
+    if (entry && (entry.classification === 'baseline' || x.passed)) {
       Object.assign(entry, { lastSeen: now, hits: (entry.hits ?? 0) + 1 });
       const item = { check: check.name, id, classification: 'known', stored: entry.classification, fingerprint: x.fingerprint, record: 'known',
-        guidance: `Already classified as ${entry.classification} by a recorded fingerprint, so it was not run at the baseline or alone. Do not repair it unless the task covers it; when no task files this test's fix yet, report a coordinator: item that names the test.` };
+        ...(x.isolated && { isolated: x.isolated }),
+        guidance: x.isolated ? 'The load-sensitive recorded fingerprint matched and the test passed alone at head. See the isolated log and results. No baseline rerun was needed.'
+          : `Already classified as ${entry.classification} by a recorded fingerprint, so it was not run at the baseline or alone. Do not repair it unless the task covers it; when no task files this test's fix yet, report a coordinator: item that names the test.` };
       evidence.push(item); items.push(item);
       continue;
     }
-    const i = rerun.indexOf(x);
-    const item = { check: check.name, id, classification: 'unknown', baseline: null, isolated: null };
-    item.baseline = baseline.identities.find((y) => y.check === check.name && y.id === id)?.status ?? null;
-    if (i < 20) {
-      const log = path.join(own, `${i}.log`), file = path.join(own, `${i}.json`);
-      fs.rmSync(file, { force: true }); fs.rmSync(log, { force: true });
-      const slot = await admitHeavyCheck(root, true, 'rerun');
-      const { res, durationMs } = await runRecorded(`isolated-${i}`, singleTestCommand(tiers, id), { ...env, HB_TEST_RESULTS: file }, seconds, log, { slot });
-      const executionId = randomUUID();
-      item.isolated = { exitCode: res.status, timedOut: res.timedOut, log, results: file, durationMs, executionId };
-      retainTiming(root, { id: executionId, kind: 'rerun', source: 'head', check: check.name, durationMs, outcome: res.timedOut ? 'timed-out' : res.status === 0 ? 'passed' : 'failed' });
+    const item = { check: check.name, id, classification: 'unknown', baseline: null, isolated: x.isolated ?? null };
+    if (needsBaseline(x)) item.baseline = baseline.identities.find((y) => y.check === check.name && y.id === id)?.status ?? null;
+    if (item.isolated) {
       if (outsideCheckout(id)) item.reason = 'the identity is a path outside the baseline checkout, so it is not run at the baseline';
-      if (res.status !== null && !res.timedOut) {
-        if (item.baseline === 'failed') item.classification = 'baseline';
-        else if (item.baseline === 'passed' && res.status === 0) {
-          // Its own passing result is the evidence: an exit 0 without it proves nothing, as in the lane.
-          if (testResults(file)?.find((y) => y.id === id)?.status === 'passed') item.classification = 'suite-only';
-          else item.reason = 'the isolated run exited 0 but its own results file has no passed entry for the test';
-        } else if (item.baseline === 'passed') {
+      if (x.finished) {
+        // A result the old code gives for a file only the head has says nothing about that test, so it never lets it through.
+        if (x.passed && !x.atBaseline && fileAt(check.head, id)) item.reason = `${typeAt(claim) === 'commit' ? 'the claim baseline has no such test file' : 'the run has no usable claim baseline to look for this test file in'}, so passing alone does not excuse its failure in the full check`;
+        else if (x.passed && (x.atBaseline || item.baseline)) item.classification = 'suite-only';
+        else if (item.baseline === 'failed') item.classification = 'baseline';
+        else if ((entry || item.baseline === 'passed') && item.isolated.exitCode === 0) item.reason = 'the isolated run exited 0 but its own results file has no passed entry for the test';
+        else if (item.baseline === 'passed') {
           touch ??= touchContext(claim);
           item.touched = touchedBy(id, touch);
           item.classification = item.touched === false ? 'flaky' : 'regression';
@@ -1253,7 +1313,7 @@ async function classify(root, tiers, results, seconds, env, baselineFor, { folde
     // Each label says whose failure it is (DH-148), so a builder does not repair a failure its change did not cause.
     item.guidance = {
       baseline: 'Failed at the claim baseline too: this change did not cause it. Do not repair it unless the task covers it; when it keeps the checks failing, report it as a coordinator: item that names the test.',
-      'suite-only': 'Passed at the claim baseline and passes when run alone: load-sensitive, or dependent on test order or shared state. Repair it only when this change added that state or load; otherwise leave the code as it is. When every failing test of a check passes alone, the check counts as passed and the test is recorded under loadSensitive.',
+      'suite-only': 'Passes when run alone on the new code: load-sensitive, or dependent on test order or shared state. The claim baseline may not have been asked. Repair it only when this change added that state or load; otherwise leave the code as it is. When every failing test of a check passes alone, the check counts as passed and the test is recorded under loadSensitive.',
       regression: 'Passed at the claim baseline and fails when run alone: caused by this change. Repair it first.',
       flaky: 'Passed at the claim baseline and fails when run alone, but this change does not touch the test, the modules it imports or a file they name. Do not repair it. Report a coordinator: item that names the test and asks for a retry, which runs the checks again.',
       unknown: 'Inspect logs and restore missing or ambiguous evidence.',
@@ -1288,8 +1348,12 @@ async function classify(root, tiers, results, seconds, env, baselineFor, { folde
     check.suiteExitCode = check.exitCode;
     check.exitCode = 0;
     if (owesSuite) check.wholeSuiteOwed = true;
-    check.loadSensitive = mine.map((x) => x.classification === 'known' ? { id: x.id, known: true, classification: x.stored, fingerprint: x.fingerprint } : { id: x.id, log: x.isolated.log, results: x.isolated.results, durationMs: x.isolated.durationMs });
-    console.log(`recovered ${check.name}: ${mine.length} failing test${mine.length === 1 ? '' : 's'} passed before this change and pass alone or are known, so the check counts as passed (suite exit ${check.suiteExitCode}); file them as flaky tests: ${mine.slice(0, 5).map((x) => oneLine(x.id)).join(', ')}${mine.length > 5 ? ` and ${mine.length - 5} more` : ''}`);
+    check.loadSensitive = mine.map(x => ({
+      id: x.id,
+      ...(x.classification === 'known' && { known: true, classification: x.stored, fingerprint: x.fingerprint }),
+      ...(x.isolated && { log: x.isolated.log, results: x.isolated.results, durationMs: x.isolated.durationMs }),
+    }));
+    console.log(`recovered ${check.name}: ${mine.length} failing test${mine.length === 1 ? ' passes alone or is' : 's pass alone or are'} known, so the check counts as passed (suite exit ${check.suiteExitCode}); file them as flaky tests: ${mine.slice(0, 5).map((x) => oneLine(x.id)).join(', ')}${mine.length > 5 ? ` and ${mine.length - 5} more` : ''}`);
   }
 }
 
@@ -1390,6 +1454,14 @@ function afterFixPassHead(root, tiers, release, execution) {
 // runs the whole suite. It is a base, never proof of a full pass.
 function claimBase(root) {
   try {
+    const base = pinnedClaim(root);
+    return base && integrationBase(base);
+  } catch { return null; }
+}
+
+// The claim baseline of provenance.json where the launch record agrees and it is an ancestor of HEAD, else null.
+function pinnedClaim(root) {
+  try {
     const run = process.env.WORKFLOW_ID, project = projectCheckout(), provenance = readJson(path.join(root, 'provenance.json')), base = provenance.claimBaseline;
     if (!run || !project || provenance.run !== run || !/^[0-9a-f]{40}$/.test(base ?? '')) return null;
     let pinned = null;
@@ -1397,8 +1469,19 @@ function claimBase(root) {
       try { const row = JSON.parse(line); if (row.run === run && currentWorkflow(row.workflow) === 'hornbook-task' && row.deliveryLaunch) pinned = row.deliveryLaunch.claimBaseline; } catch { /* a partial journal line */ }
     }
     if (!(pinned === base && git('cat-file', '-t', base).stdout.trim() === 'commit' && git('merge-base', '--is-ancestor', base, 'HEAD').status === 0)) return null;
-    return integrationBase(base);
+    return base;
   } catch { return null; }
+}
+
+// Whether no check of the afterFix tier has failed since the task was claimed (DH-2846): the run began at its claim baseline, so
+// it repairs no earlier run, and timing.jsonl holds no failed one, a recovered one included. Anything missing or unreadable is no.
+function noFailedCheck(root) {
+  try {
+    const claim = pinnedClaim(root);
+    return claim !== null && readJson(path.join(root, 'provenance.json')).baseline === claim
+      && fs.readFileSync(path.join(root, TIMING_FILE), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
+        .every((x) => x.kind !== 'check' || x.tier !== 'afterFix' || (x.exitCode === 0 && !x.timedOut));
+  } catch { return false; }
 }
 
 // The newest commit of the run's integration branch already merged into HEAD, when it descends from the claim baseline and is
@@ -1515,7 +1598,9 @@ async function checks(outDir, step = null, flag) {
   // The afterFix commands learn where the run's last whole-suite pass was, so they run what changed since (DH-931); else the run's
   // last passing changed-tier head, else the newest merged integration commit or the claim baseline (DH-969, DH-1239). They also
   // learn the tree whose quick tier already passed (DH-1239); each is unset when it cannot be proven, and no inherited value is
-  // evidence. HB_FULL_PASS_HEAD keeps its whole-suite meaning and still takes precedence.
+  // evidence. HB_FULL_PASS_HEAD keeps its whole-suite meaning and still takes precedence. HB_NO_FAILED_CHECK=1 lets them leave slow
+  // tests to the landing (DH-2846).
+  delete env.HB_NO_FAILED_CHECK;
   if (step === 'post-fix' || step === 'verify') {
     delete env.HB_FULL_PASS_HEAD;
     delete env.HB_CHANGED_BASE;
@@ -1528,6 +1613,7 @@ async function checks(outDir, step = null, flag) {
     if (passing) env.HB_CHANGED_BASE = passing;
     if (claim) env.HB_CHANGED_BASE = claim;
     if (quick && tree === quick) env.HB_QUICK_PASS_TREE = quick;
+    if (tiers?.afterFix && noFailedCheck(root)) env.HB_NO_FAILED_CHECK = '1';
   }
   const results = [];
   // The stop check starts its quick and verify phases itself; the workflow's own verify node uses the same step name.
@@ -1541,10 +1627,12 @@ async function checks(outDir, step = null, flag) {
     const log = path.join(outDir, 'check-setup.log');
     const text = `${res.stdout ?? ''}${res.stderr ?? ''}`;
     fs.writeFileSync(log, text);
-    fs.writeFileSync(path.join(outDir, 'check-setup.json'), JSON.stringify({ command: checkSetup, exitCode: res.status, timedOut: res.timedOut, durationMs: Math.round(performance.now() - t), log, lfs: res.status === 0 ? workspaceLfs(process.cwd()) : null }, null, 2));
+    const record = JSON.stringify({ command: checkSetup, exitCode: res.status, timedOut: res.timedOut, durationMs: Math.round(performance.now() - t), log, lfs: res.status === 0 ? workspaceLfs(process.cwd()) : null }, null, 2);
+    fs.writeFileSync(path.join(outDir, 'check-setup.json'), record);
     if (res.status !== 0) {
       console.log(`FAIL setup (${checkSetup.join(' ')})\n${text.slice(-2000)}`);
       stopHandlers();
+      if (activePostFixAttempt) finishFailedSetup(activePostFixAttempt, record, text);
       process.exit(1);
     }
     if (!res.timedOut) setupProof = { command: checkSetup, exitCode: 0, timedOut: false, log, outputSha256: sha256(fs.readFileSync(log)) };
@@ -1559,13 +1647,13 @@ async function checks(outDir, step = null, flag) {
     try { machine = machineSnapshot({ env: process.env, project: process.cwd() }); } catch { /* diagnostic only */ }
     const t = performance.now();
     const testFile = tiers && step !== 'implement' ? path.resolve(outDir, `test-results-${sha256(name).slice(0, 16)}.json`) : null;
-    if (testFile) { fs.rmSync(testFile, { force: true }); fs.rmSync(durationsOf(testFile), { force: true }); }
+    if (testFile) clearResults(testFile);
     // A marker or runner context inherited from an outer test file would hide the check's own test files from the preload.
     const writesFile = measuring ? path.resolve(outDir, `test-writes-${sha256(name).slice(0, 16)}.jsonl`) : null;
     if (writesFile) fs.rmSync(writesFile, { force: true });
     const checkEnv = { ...env, ...(testFile && { HB_TEST_RESULTS: testFile }), ...(writesFile && { HB_TEST_WRITES: writesFile }) };
     if (writesFile) { delete checkEnv.HB_TEST_FILE; delete checkEnv.NODE_TEST_CONTEXT; }
-    const recorded = await runRecorded(name, command, checkEnv, seconds, path.join(outDir, 'check-' + name + '.log'), { slot, started: t, exclusive: true, stopAware: true });
+    const recorded = await runRecorded(name, command, checkEnv, seconds, path.join(outDir, 'check-' + name + '.log'), { slot, quiet: quietLimit(name), started: t, exclusive: true, stopAware: true });
     if (!recorded) return;
     const { res, durationMs, log, text } = recorded;
     // Read only the lines of the reporter the gate added; the last line for a path is the gate's own.
@@ -1586,11 +1674,11 @@ async function checks(outDir, step = null, flag) {
       if (res.status === 0 && !passed.has(command)) { passed.add(command); writeJson(path.join(root, PASSED_FILE), [...passed]); }
     } catch { /* reporting must not affect the check */ }
     const executionId = randomUUID();
-    const r = { name, command, exitCode: res.status, log, head, tree, key, step, executionId, reused: false, ...(owesSuite && res.status === 0 && { wholeSuiteOwed: true }), execution, ...(setupProof && { setup: setupProof }), durationMs, loadAverage: load, ...(detail && { failureDetail: detail }), ...(stop && { cannotStart: stop.cause }), ...(Object.keys(fileMs).length && { fileMs }), slowCheck, slowFiles, ...writeFields, testConcurrency: testConcurrencyOf(text) };
+    const r = { name, command, exitCode: res.status, log, head, tree, key, step, executionId, reused: false, ...(owesSuite && res.status === 0 && { wholeSuiteOwed: true }), execution, ...(setupProof && { setup: setupProof }), durationMs, loadAverage: load, ...(detail && { failureDetail: detail }), ...(stop && { cannotStart: stop.cause }), ...(Object.keys(fileMs).length && { fileMs }), slowCheck, slowFiles, ...writeFields };
     // A slow result keeps the budget it was judged against, so a reused result prints the same lines.
     const slowWrites = writeFields.slowWriteFiles?.length > 0;
     if (slowCheck || slowFiles.length || slowWrites) r.testBudget = { suiteSeconds: budget.suiteSeconds ?? null, fileSeconds: budget.fileSeconds ?? null, ...(slowWrites && { fileWriteMB: writeBudget }) };
-    if (res.timedOut) Object.assign(r, { timedOut: true, reason: `timed out after ${seconds} s` });
+    if (res.timedOut) Object.assign(r, { timedOut: true, reason: res.quiet ? stoodStill(res.quiet) : `timed out after ${seconds} s`, ...(res.quiet && { quiet: res.quiet }) });
     if (testFile) {
       r.testResults = testFile;
       r.testEvidenceAvailable = testResults(testFile) !== null && !res.timedOut && res.status !== null;
@@ -1604,6 +1692,7 @@ async function checks(outDir, step = null, flag) {
     console.log(`${res.status === 0 ? 'pass' : 'FAIL'} ${name} (${command})`);
     slow(r);
     if (res.status !== 0) console.log(text.replace(/^# hb-test-file .*\r?\n?/gm, '').slice(-2000));
+    if (res.quiet) console.log(stoodStillSeen(res.quiet));
     // The remaining checks would meet the same cause, and a rerun to classify the failure would too.
     if (stop) { blockedBy = { step, check: name, ...stop, head, tree, log }; break; }
   }
@@ -1830,7 +1919,7 @@ function provenance(outDir, runId, workflow, task, commit) {
   // make, which runs at the release level. A garbled value is refused before anything is written.
   const runEffort = process.env.HB_RUN_EFFORT;
   const effort = runEffort === undefined || runEffort === '' ? [null, identity.effort, 'manifest']
-    : runEffort.match(/^([a-z]+) \((task \S+|profile [a-z][a-z0-9-]*|manifest)\)$/) ?? die(`HB_RUN_EFFORT is not "<level> (<source>)": ${JSON.stringify(runEffort)}`);
+    : runEffort.match(/^([a-z]+) \((task \S+|profile [a-z][a-z0-9-]*|manifest|economy)\)$/) ?? die(`HB_RUN_EFFORT is not "<level> (<source>)": ${JSON.stringify(runEffort)}`);
   const originalTask = task;
   let snapshot;
   // With a file route the message here is the short pointer; the checks below read the full message it names.
@@ -2093,8 +2182,10 @@ function saveReview(outDir, raw, contract = 'legacy') {
     review = { n, head: now, tree, verdict: out.verdict, findings: out.findings ?? [], ...(out.coverage !== undefined && { coverage: out.coverage }) };
   } else {
     const strict = (x) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).sort().join(',') === 'id,text' && typeof x.id === 'string' && x.id.trim() && typeof x.text === 'string' && x.text.trim();
-    if (contract !== 'defects-only-v1' || out.policy !== contract || Object.keys(out).sort().join(',') !== 'advice,blockers,coverage,policy' || !Array.isArray(out.blockers) || !Array.isArray(out.advice) || !Array.isArray(out.coverage) || !out.blockers.every(strict) || !out.advice.every(strict) || new Set([...out.blockers, ...out.advice].map((f) => f.id)).size !== out.blockers.length + out.advice.length) die('round: invalid defects-only-v1 review output');
-    review = { n, head: now, tree, policy: out.policy, verdict: out.blockers.length ? 'changes' : 'approve', findings: out.blockers.map((f) => ({ ...f, severity: 'blocker' })), advice: out.advice, coverage: out.coverage };
+    // DH-2864: the answers per criterion are saved as given and decide nothing, so no shape of them is refused.
+    const { criteria, ...form } = out;
+    if (contract !== 'defects-only-v1' || out.policy !== contract || Object.keys(form).sort().join(',') !== 'advice,blockers,coverage,policy' || !Array.isArray(out.blockers) || !Array.isArray(out.advice) || !Array.isArray(out.coverage) || !out.blockers.every(strict) || !out.advice.every(strict) || new Set([...out.blockers, ...out.advice].map((f) => f.id)).size !== out.blockers.length + out.advice.length) die('round: invalid defects-only-v1 review output');
+    review = { n, head: now, tree, policy: out.policy, verdict: out.blockers.length ? 'changes' : 'approve', findings: out.blockers.map((f) => ({ ...f, severity: 'blocker' })), advice: out.advice, coverage: out.coverage, ...(criteria !== undefined && { criteria }) };
   }
   const bad = receiptProblem(review, n, { verdict: ['approve', 'changes'], findings: true });
   if (bad) die(`round: the review output ${bad}`);
@@ -2219,6 +2310,47 @@ function postFixSupervisor(supervisor) {
   value.supervisor = supervisor;
   savePostFixAttempt(file, value); // Before the supervisor is told to start its check.
 }
+// A normal Windows exit can still leave children with closed pipes. Query only on a failed deferred setup.
+function windowsSetupEnded(pid) {
+  const root = process.env.SystemRoot;
+  if (process.platform !== 'win32' || !/^[a-z]:\\/i.test(root) || !Number.isSafeInteger(pid) || pid <= 0) return false;
+  const system = path.join(root, 'System32');
+  const shell = path.join(system, 'WindowsPowerShell/v1.0/powershell.exe');
+  const script = `$ErrorActionPreference = 'Stop'
+    $query = [System.Management.ManagementObjectSearcher]::new("SELECT ProcessId,ParentProcessId,CreationDate FROM Win32_Process")
+    $rows = foreach ($p in $query.Get()) {
+      if ($p.ProcessId -in 0,4) { continue }
+      $time = [System.Management.ManagementDateTimeConverter]::ToDateTime($p.CreationDate).ToUniversalTime()
+      $micros = [long](($time.Ticks - 621355968000000000L) / 10)
+      '[{0},{1},{2}]' -f $p.ProcessId,$p.ParentProcessId,$micros
+    }
+    [Console]::Write('[' + ($rows -join ',') + ']')`;
+  const result = spawnHidden(shell, ['-NoProfile', '-NonInteractive', '-Command', script], {
+    cwd: system, env: { SystemRoot: root, PATH: system }, encoding: 'utf8', timeout: 5000, maxBuffer: 1024 * 1024,
+  });
+  if (result.status !== 0 || result.error || result.stderr) return false;
+  let rows;
+  try { rows = JSON.parse(result.stdout); } catch { return false; }
+  if (!Array.isArray(rows) || !rows.every(row => Array.isArray(row) && row.length === 3
+    && row.every(x => Number.isSafeInteger(x) && x > 0))) return false;
+  const starts = new Map(rows.map(([id, , start]) => [id, start]));
+  const gate = starts.get(process.pid);
+  if (!gate || starts.has(pid) || starts.size !== rows.length
+    || !rows.some(([id, parent, start]) => id === result.pid && parent === process.pid && start > gate)) return false;
+  // Each newer process must trace through strictly older live parents to the gate or an earlier process.
+  // A missing helper or reused parent PID breaks that chain, even if the worker closed both pipes.
+  return rows.every(([id, parent, start]) => id === process.pid || start < gate || starts.get(parent) < start);
+}
+const setupFailureDigest = (attempt, record, log) => sha256(JSON.stringify(['setup-tree-v2', attempt, sha256(record), sha256(log)]));
+function finishFailedSetup({ file, value, lock, me, exitedSetup }, record, text) {
+  if (stopped || !exitedSetup || value.owner.start !== null || value.context.node !== 'save-review-r' + (value.context.n + 1)
+    || !sameOwner(lockOwner(lock), me)) return;
+  if (supervised ? !knownIdentity(value.supervisor) || !identityGone(value.supervisor) || !groupGone(value.supervisor.pid)
+    : !windowsSetupEnded(exitedSetup)) return;
+  // Publish under the lock. A crash before release leaves the unknown lock in place and prevents admission.
+  savePostFixAttempt(file, { ...value, setupFailure: setupFailureDigest(value, record, text) });
+  releaseLock(lock, me);
+}
 function postFixAttempt(outDir, n, replay = false) {
   const file = postFixAttemptFile(outDir, n);
   if (!fs.existsSync(file)) return null;
@@ -2240,8 +2372,15 @@ function postFixAttempt(outDir, n, replay = false) {
       || !['fix-check-r' + n, 'save-review-r' + (n + 1)].includes(c.node)
       || (JSON.stringify(c) !== JSON.stringify(expected) && !repairedSetup)
       || (process.env.WORKFLOW_ID && process.env.WORKFLOW_ID !== c.run)) throw new Error('conflicting attempt context');
+    const { setupFailure, ...prior } = a;
+    if (setupFailure !== undefined && (!repairedSetup || setup.timedOut || !(setup.exitCode > 0)
+      || !Array.isArray(expected.setup) || !expected.setup.length || !expected.setup.every((arg, i) => typeof arg === 'string' && (i > 0 || arg.trim()))
+      || c.node !== 'save-review-r' + (n + 1) || a.owner.start !== null || supervised !== (a.supervisor !== null)
+      || fs.existsSync(path.join(path.dirname(file), 'checks-not-applicable.json'))
+      || ![file, setupFile, setup.log].every(name => fs.lstatSync(name).isFile())
+      || setupFailure !== setupFailureDigest(prior, fs.readFileSync(setupFile), fs.readFileSync(setup.log)))) throw new Error('invalid setup failure proof');
     if (replay || a.state === 'running') {
-      if (!knownIdentity(a.owner) || !identityGone(a.owner)
+      if ((!setupFailure && (!knownIdentity(a.owner) || !identityGone(a.owner)))
         || (a.supervisor !== null && (!knownIdentity(a.supervisor) || !identityGone(a.supervisor) || !groupGone(a.supervisor.pid)))) throw new Error('attempt owner or check tree is live or unknown');
     }
     if (replay) {
@@ -2386,7 +2525,7 @@ async function runPostFix(outDir, n) {
     if (attempt?.state === 'running') fs.renameSync(dir, dir + '.interrupted-' + randomUUID());
     fs.mkdirSync(dir, { recursive: true });
     const value = { version: 1, state: 'running', context, owner: processIdentity(process.pid), supervisor: null };
-    activePostFixAttempt = { file: postFixAttemptFile(outDir, n), value };
+    activePostFixAttempt = { file: postFixAttemptFile(outDir, n), value, lock, me };
     savePostFixAttempt(activePostFixAttempt.file, value);
     await checks(dir, 'post-fix');
     value.state = 'complete';
@@ -2431,7 +2570,7 @@ function runNodes() {
   } catch { return null; }
 }
 // The first of these nodes Archon records as failed with error text, as "<node> failed: <error>", the error on one line
-// cut at 300 characters the way the run record keeps it; null when none did or the states could not be read.
+// cut at 300 characters; null when none did or the states could not be read.
 const failedNode = (nodes, ids) => {
   const n = (nodes ?? []).find((x) => ids.includes(x?.nodeId) && x.state === 'failed' && typeof x.error === 'string' && x.error.trim());
   return n ? `${n.nodeId} failed: ${n.error.replace(/\s+/g, ' ').trim().slice(0, 300)}` : null;
@@ -2560,12 +2699,19 @@ function routedFetch(fail, id) {
 }
 
 const refLock = () => import(pathToFileURL(path.resolve(statePath('.', 'bin/lib/ref-lock.mjs'))).href);
+// A backlog fetch's result: git's own words, or how a git that printed nothing ended, as silentEnd in ledger.mjs says it.
+const fetchResult = (r) => ({
+  ok: r.status === 0,
+  err: (r.stderr ?? '').trim() || (r.error
+    ? `Git ${r.error.syscall === 'spawnSync git' && r.status === null && r.signal === null ? 'could not run' : 'did not complete'} (${r.error.code ?? 'no code'}: ${r.error.message})`
+    : `Git printed nothing; ${r.signal ? `it was ended by signal ${r.signal}` : `exit status ${r.status}`}`),
+});
 // A fetch that loses a ref-lock race with another git process in this repository, or its connection, is tried again,
 // as hb task does.
 async function fetchRefs(fail, refspec, id) {
   if (routeRefs()) return routedFetch(fail, id);
   const { isLockRace, lockRetry, LOCK_ATTEMPTS, netRetry } = await refLock();
-  const res = netRetry(() => lockRetry(() => { const r = git('fetch', '-q', 'origin', refspec); return { ok: r.status === 0, err: (r.stderr ?? '').trim() }; }));
+  const res = netRetry(() => lockRetry(() => fetchResult(git('fetch', '-q', 'origin', refspec))));
   if (!res.ok) die(isLockRace(res.err) ? `${fail} after ${LOCK_ATTEMPTS} attempts: ${res.err}` : `${fail}: ${res.err}`);
 }
 
@@ -2744,7 +2890,7 @@ async function roundSizes(outDir, n) {
   const files = [['proposal.md', 'proposal'], ...draftNames(path.join(dir, 'split')).map((f) => [`split/${f}`, `split ${parseInt(f, 10)}`])];
   return files.map(([name, label]) => {
     const p = parseTask(fs.readFileSync(path.join(dir, name), 'utf8'));
-    return { name, label, checks: taskCheckFinding(p).checks, size: taskSize({ id: p.meta.id, version: taskVersion(p), title: p.meta.title, meta: p.meta, sections: p.sections, paths: p.meta.paths, integration: p.meta.integration }, { maxRunChars }) };
+    return { name, label, checks: taskCheckFinding(p).checks, size: taskSize({ id: p.meta.id, version: taskVersion(p), title: p.meta.title, meta: p.meta, sections: p.sections, paths: p.meta.paths, integration: p.meta.integration }, { maxRunChars }, maxRunChars) };
   });
 }
 
@@ -2973,10 +3119,16 @@ async function saveSynthesis(outDir, raw) {
     const route = state.fixed ? 'Tighten or replace text, or move text that does not fit to Excluded; a fixed task is never split.' : 'Tighten or replace text, or split the task.';
     data.findings.push({ id: 'SIZE', severity: 'blocker', text: `${files.join('. ')}. ${route}` });
   }
-  // Nits: the proposal is XL by the size classes, or it grew past 1.5 times the size the task started from. Round 1
+  // Nits: the proposal is above a number of the task's size (aims.advice; a small task without its own numbers has none and
+  // keeps the advice for XL by the size classes), or it grew past 1.5 times the size the task started from. Round 1
   // of a stub has no growth, because its baseline is its own proposal. A fixed task never gets the SPLIT nit.
-  const { size: proposal } = sizes[0];
-  if (proposal.class === 'XL' && !state.fixed) {
+  const { size: proposal, checks } = sizes[0];
+  const advice = task.aims?.advice;
+  if (advice && !state.fixed) {
+    const above = [['criteria', proposal.criteria, advice.criteria], ['checks', checks, advice.checks], ['plan steps', proposal.steps, advice.planSteps], ['characters', proposal.chars, advice.characters]]
+      .filter(([, n, max]) => max !== null && n > max).map(([name, n, max]) => `${n} ${name} (advice above ${max})`);
+    if (above.length) data.findings.push({ id: 'SPLIT', severity: 'nit', text: `proposal.md is more than a ${task.aims.taskSize} task advises: ${above.join(', ')}; consider splitting or shortening it` });
+  } else if (proposal.class === 'XL' && !state.fixed) {
     data.findings.push({ id: 'SPLIT', severity: 'nit', text: `proposal.md is XL: ${proposal.chars} characters, ${proposal.criteria} criteria, ${proposal.steps} plan steps, ${proposal.paths} paths; consider splitting` });
   }
   const drafts = draftNames(path.join(outDir, 'rounds', String(round.n), 'split'));
@@ -3339,6 +3491,8 @@ function integrateArgs(message) {
   return { task: m[1], target: m[2], reviewed: m[3], suffix };
 }
 const gitOut = (...a) => { const r = git(...a); return r.status === 0 ? r.stdout.trim() : null; };
+// Why a git call failed, in one short line: the error that ended it, then the end of its output, where its error output stands.
+const gitFailure = (r) => `${r.error ? `${r.error.message}: ` : ''}${`${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split('\n').slice(-3).join(' ').slice(-1000)}`;
 const IDENTITY = { GIT_AUTHOR_NAME: 'hb-integrate', GIT_AUTHOR_EMAIL: 'hb-integrate@localhost', GIT_COMMITTER_NAME: 'hb-integrate', GIT_COMMITTER_EMAIL: 'hb-integrate@localhost' };
 
 // A real two-parent merge of the reviewed head into the pinned target, in this worktree only. It never writes the
@@ -3354,8 +3508,7 @@ function integrateMerge(message) {
     { encoding: 'utf8', env: { ...process.env, ...IDENTITY }, windowsHide: true });
   if (res.status !== 0) {
     git('merge', '--abort');
-    const spawnError = res.error ? `${res.error.message}: ` : '';
-    die(`merging ${reviewed} into ${target} failed: ${spawnError}${`${res.stdout ?? ''}${res.stderr ?? ''}`.trim().split('\n').slice(-3).join(' ')}`);
+    die(`merging ${reviewed} into ${target} failed: ${gitFailure(res)}`);
   }
   console.log(`merged ${reviewed} into ${target}: ${gitOut('rev-parse', 'HEAD')}`);
 }
@@ -3385,7 +3538,7 @@ const CONFLICT_IDENTITY = { GIT_AUTHOR_NAME: 'hb-conflict', GIT_AUTHOR_EMAIL: 'h
 // The prepare gate: fetches the integration branch, starts a merge of it with --no-commit and lists the files git left
 // conflicted in conflict.json, with the files the integration side renamed or copied a conflicted file's lines into as
 // `carried` (DH-1494) and the files the task branch changed since the merge base as `taskChanged` (DH-1508). Conflicted
-// Markdown and YAML files it merged word by word, as the lane does, are staged and listed as `wordMerged` (DH-1785).
+// files it merged word by word, as the lane does, are staged and listed as `wordMerged` (DH-1785, DH-2839).
 // stdout is exactly `clean` (no conflicted file is left) or `conflict`, which the resolve step's `when:` compares.
 async function conflictPrepare(outDir, message) {
   if (!outDir) die('usage: conflict-prepare <run artifacts folder> <message>');
@@ -3410,11 +3563,11 @@ async function conflictPrepare(outDir, message) {
   const conflicted = (gitOut('-c', 'core.quotePath=false', 'diff', '--name-only', '--diff-filter=U') ?? '').split('\n').filter(Boolean).sort();
   if (res.status !== 0 && !conflicted.length) {
     git('merge', '--abort');
-    die(`merging ${ref} failed with no conflicted file: ${(res.stdout + res.stderr).trim().split('\n').slice(-3).join(' ')}`);
+    die(`merging ${ref} failed with no conflicted file: ${gitFailure(res)}`);
   }
-  // DH-1785: the documentation files the lane would word-merge are merged word by word first, as the lane does; a file
+  // DH-1785: the files the lane would word-merge are merged word by word first, by the same rule (DH-2839); a file
   // with no block left is staged, and the agent runs only when a conflicted file is left.
-  const wordMerged = conflicted.filter((f) => PROSE.test(f) && wordMergeFile(process.cwd(), f).left === 0 && git('add', '--', f).status === 0);
+  const wordMerged = conflicted.filter((f) => wordMergeFile(process.cwd(), f).left === 0 && git('add', '--', f).status === 0);
   const state = conflicted.length > wordMerged.length ? 'conflict' : 'clean';
   const base = conflicted.length ? gitOut('merge-base', head, theirs) : null;
   const carried = base ? carriedFiles(base, theirs, conflicted) : [];
@@ -3554,7 +3707,7 @@ async function conflictFinish(outDir, flag) {
   const subject = `Merge ${c.ref} into hb/task/${c.task} (hornbook-conflict)`;
   const commit = spawnSync('git', ['-c', 'commit.gpgsign=false', 'commit', '-q', '--no-verify', '-m', subject],
     { encoding: 'utf8', env: { ...process.env, ...CONFLICT_IDENTITY }, windowsHide: true });
-  if (commit.status !== 0) refuse(`cannot commit the merge: ${(commit.stdout + commit.stderr).trim().split('\n').slice(-3).join(' ')}`);
+  if (commit.status !== 0) refuse(`cannot commit the merge: ${gitFailure(commit)}`);
   const parents = (gitOut('rev-list', '--parents', '-n', '1', 'HEAD') ?? '').split(' ').slice(1);
   if (parents.join(' ') !== `${c.head} ${c.theirs}`) refuse(`the merge commit has parents ${parents.join(' ')}, not ${c.head} ${c.theirs}`);
   // DH-1364: the merged tree must hold the release the integration branch holds, which may be newer than the run's own.
@@ -3620,6 +3773,7 @@ async function conflictChecks(outDir, c) {
   const env = { ...process.env, HB_CHANGED_BASE: c.theirs };
   delete env.HB_FULL_PASS_HEAD;
   delete env.HB_QUICK_PASS_TREE;
+  delete env.HB_NO_FAILED_CHECK;
   const stopHandlers = stoppable();
   try {
     const checkSetup = fs.existsSync(`${SHARED}/check-setup.json`) ? readJson(`${SHARED}/check-setup.json`) : null;
@@ -3633,20 +3787,21 @@ async function conflictChecks(outDir, c) {
     for (const [name, command] of list) {
       // Each check of a tiered contract names its failing test files in its own results file, as the stop check's do.
       const testFile = tiers ? path.resolve(outDir, `conflict-test-results-${sha256(name).slice(0, 16)}.json`) : null;
-      if (testFile) { fs.rmSync(testFile, { force: true }); fs.rmSync(durationsOf(testFile), { force: true }); }
+      if (testFile) clearResults(testFile);
       const slot = await admitHeavyCheck(outDir, false, 'conflict');
-      const recorded = await runRecorded(name, command, { ...env, ...(testFile && { HB_TEST_RESULTS: testFile }) }, seconds, path.join(outDir, `conflict-check-${name}.log`), { slot, exclusive: true, stopAware: true });
+      const recorded = await runRecorded(name, command, { ...env, ...(testFile && { HB_TEST_RESULTS: testFile }) }, seconds, path.join(outDir, `conflict-check-${name}.log`), { slot, quiet: quietLimit(name), exclusive: true, stopAware: true });
       if (!recorded) return { reason: `check ${name} was stopped` };
       const { res, durationMs, log, text } = recorded;
-      const r = { name, command, exitCode: res.status, timedOut: !!res.timedOut, durationMs, log, head: gitOut('rev-parse', 'HEAD'), ...(testFile && { testResults: testFile }) };
+      const r = { name, command, exitCode: res.status, timedOut: !!res.timedOut, ...(res.quiet && { quiet: res.quiet }), durationMs, log, head: gitOut('rev-parse', 'HEAD'), ...(testFile && { testResults: testFile }) };
       results.push(r);
       console.log(`${res.status === 0 ? 'pass' : 'FAIL'} ${name} (${command})`);
       if (res.status !== 0) {
         console.log(text.slice(-2000));
         // DH-1510: 1 to 20 failing files inside the checkout each run once alone; when every one passes alone the check
-        // counts as passed and names them under loadSensitive. Weaker than the stop check: no claim-baseline run here.
-        const ids = testFile && res.status !== null && !res.timedOut ? testResults(testFile)?.filter((x) => x.status === 'failed').map((x) => x.id) : null;
-        if (ids?.length && ids.length <= 20 && !ids.some(outsideCheckout)) {
+        // counts as passed and names them under loadSensitive. Unlike the stop check it never asks the claim baseline.
+        const tests = testFile && res.status !== null && !res.timedOut ? testResults(testFile) : null, ids = tests?.filter((x) => x.status === 'failed').map((x) => x.id);
+        const partial = testFile ? partialFailure(res.status, testFile, tests) : null;
+        if (!partial && ids?.length && ids.length <= 20 && !ids.some(outsideCheckout)) {
           const passedAlone = [];
           for (const id of ids) {
             const n = alone++, file = path.resolve(outDir, `conflict-alone-${n}.json`);
@@ -3663,7 +3818,7 @@ async function conflictChecks(outDir, c) {
           }
         }
         failed = {
-          reason: `check ${name} failed${res.timedOut ? ` (timed out after ${seconds} s)` : ''} on the merged tree; see ${path.basename(log)}`,
+          reason: `check ${name} failed${res.quiet ? ` (${stoodStillSeen(res.quiet, res.quiet.picture && path.basename(res.quiet.picture))})` : res.timedOut ? ` (timed out after ${seconds} s)` : ''} on the merged tree; see ${path.basename(log)}${partial ? `; ${partial.reason}` : ''}`,
           check: { name, command, log: path.basename(log) }, output: text.trimEnd().split('\n').slice(-40).join('\n'),
           repairable: res.status !== null && !res.timedOut, ...(ids?.length && { tests: ids }),
         };
@@ -3695,10 +3850,8 @@ async function taskNotes(outDir) {
   try {
     const { lockRetry, netRetry } = await refLock();
     // On a private route the task script's own read below fetches the ledger through the verified destination.
-    const fetched = routeRefs() ? { ok: true } : netRetry(() => lockRetry(() => {
-      const r = spawnHidden('git', ['fetch', '-q', 'origin', '+refs/heads/hb/backlog:refs/remotes/origin/hb/backlog'], { encoding: 'utf8', timeout: 60000 });
-      return { ok: r.status === 0, err: (r.stderr ?? '').trim() || r.error?.message || 'git fetch failed' };
-    }));
+    const fetched = routeRefs() ? { ok: true } : netRetry(() => lockRetry(() => fetchResult(
+      spawnHidden('git', ['fetch', '-q', 'origin', '+refs/heads/hb/backlog:refs/remotes/origin/hb/backlog'], { encoding: 'utf8', timeout: 60000 }))));
     if (!fetched.ok) throw new Error(`cannot fetch the ledger: ${fetched.err}`);
     const res = spawnHidden(process.execPath, [statePath('.', 'bin/task.mjs'), 'show', pinned.id, ...(routeRefs() ? [] : ['--ref', 'origin/hb/backlog']), '--json'], { encoding: 'utf8', timeout: 60000, ...(routeRefs() && { env: { ...process.env, HB_FETCH_WINDOW: '0' } }) });
     if (res.status !== 0) throw new Error(`cannot load ${pinned.id}: ${(res.stderr ?? '').trim() || res.error?.message}`);
@@ -3719,7 +3872,7 @@ async function taskNotes(outDir) {
 // Resume after a coordinator stop. `hb run --resume` runs the failed implement-result node again, not the implement
 // step, so the saved verdict it would read belongs to the stopped attempt. The stop is judged again from the state now,
 // from implement-stop.json (the pending stop, kept apart from the verdict, which an evaluation overwrites while it runs).
-// A resume never runs the implement step, so it takes no new report: a coordinator item is answered only by the PO's
+// It judges a stop from before this resume, whose implement step does not run again, so it takes no new report: a coordinator item is answered only by the PO's
 // recorded answer to that exact item of this run (hb task interpret), and a line in the task's notes or a status file
 // never answers it. When the answers cannot be read the run stops again and names why. An unanswered item keeps the run
 // stopped, no check runs, and the message names it. With every item answered, the rest of the stopped attempt's report
@@ -3750,7 +3903,7 @@ async function resumedStop(outDir, file, stop) {
   if (open.length) return stopped(open, `no answer to ${open.length === 1 ? 'this item' : 'these items'} of run ${run} is recorded, so the resumed run stops again: the PO answers each item with hb task interpret <id> --run ${run} --question '<item>' (a line in the task's notes does not answer it), then resume again`);
   const rest = stop.remaining.filter((x) => !/^coordinator:/i.test(x));
   writeJson(file, { complete: rest.every((x) => /^verify:/i.test(x)), remaining: rest });
-  const again = spawnHidden(process.execPath, [process.argv[1], 'implement-complete', outDir], { encoding: 'utf8' });
+  const again = spawnHidden(process.execPath, [process.argv[1], 'implement-complete', outDir, 'judge'], { encoding: 'utf8' });
   console.log(`resumed after a coordinator stop: the stop was judged again from the current state\n${`${again.stdout ?? ''}${again.stderr ?? ''}`.trim()}`);
   const result = diagnostic(outDir);
   if (result.ok || result.blocked) return result;
@@ -3767,6 +3920,28 @@ async function resumedStop(outDir, file, stop) {
   return still;
 }
 
+// Resume after a failed check, or one that could not start, ended the build (DH-2739). The cause may lie outside the
+// change and be gone, so the last try's report is judged again as it was, and the checks run on the unchanged commit.
+// Only 'repeat' marks this evaluation: a resume whose implement step had failed runs the loop again, and its tries go on.
+function repeatedChecks(outDir, file, previous) {
+  fs.copyFileSync(previous, file);
+  const again = spawnHidden(process.execPath, [process.argv[1], 'implement-complete', outDir, 'repeat'], { encoding: 'utf8' });
+  console.log(`resumed after a check ended the build: the checks ran again\n${`${again.stdout ?? ''}${again.stderr ?? ''}`.trim()}`);
+  return diagnostic(outDir);
+}
+
+// Resume of the check after an answered question (DH-2801). When a restart cut that check off, or it failed inside a
+// resume, the next resume runs the check alone, without the builder, whose report an earlier evaluation has consumed.
+// That report is judged again, not the stop's own, whose open items the builder may have done since. Only a pending stop
+// allows it, and only for a report of an earlier attempt: every other try still needs a fresh one.
+function lastReport(outDir, file, previous) {
+  const stop = pendingStop(outDir);
+  if (!stop || fs.existsSync(file) || diagnostic(outDir).attempt === process.env.HB_RESUME_ATTEMPT) return;
+  let last;
+  try { last = readJson(previous); } catch { return; }
+  if (JSON.stringify(last?.remaining) !== JSON.stringify(stop.remaining)) fs.copyFileSync(previous, file);
+}
+
 const readText = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
 
 // true when the verify run wrote a fresh classification in which at least one failure is a `regression` and every other is
@@ -3779,23 +3954,32 @@ function ownRegressions(file, earlier) {
   return labels.includes('regression') && labels.every((x) => ['regression', 'suite-only', 'known'].includes(x));
 }
 
-async function implementComplete(outDir, final = false, maxTries = '5') {
+// The fault of the build's reproduction.json (DH-2694), or null. Only the implement loop of hornbook-task can send a builder
+// back: the try after a coordinator's answer, which still has its stop pending, runs once, and a resumed run may have no builder,
+// so there the reviewer judges the record. The commits gate has already read the provenance and the integration branch.
+function unprovenBuild(outDir, resumed) {
+  if (resumed || pendingStop(outDir)) return null;
+  const { workflow, claimBaseline } = readJson(path.join(outDir, 'provenance.json'));
+  return currentWorkflow(workflow) === 'hornbook-task' ? reproductionFault(outDir, claimBaseline, routeRef(process.env.HB_INTEGRATION_BRANCH.trim())) : null;
+}
+
+async function implementComplete(outDir, mode = '', maxTries = '5') {
   checkTaskContext(outDir);
   const file = path.join(outDir, 'implement-status.json');
   const previous = path.join(outDir, 'implement-status.previous.json');
   const saved = path.join(outDir, 'implement-diagnostic.json');
   // A coordinator stop still waiting for its answer. It is kept apart from the verdict, which an evaluation overwrites
   // while it runs, so an evaluation cut short (cancel, reboot, node timeout) never loses it. Only a resumed judgement that
-  // found every item answered and passed removes it, or the next implement try, which only a new run starts.
+  // found every item answered and passed removes it, or the next implement try, which inside a resume has to pass.
   const stopFile = path.join(outDir, STOP_FILE);
   const resumed = /^[1-9][0-9]*$/.test(process.env.HB_RESUME_ATTEMPT ?? '');
-  if (final) {
+  const judged = path.join(outDir, 'implement-resume-judged.json');
+  if (mode === 'final') {
     let result = diagnostic(outDir);
     let stop = pendingStop(outDir);
     // A resume is known only from hb run --resume, which hands the run its attempt number (src/detach.mjs). The stop is
     // judged again once per attempt: a node that Archon retries, or a later node of the same attempt, reads that verdict.
     const attempt = process.env.HB_RESUME_ATTEMPT;
-    const judged = path.join(outDir, 'implement-resume-judged.json');
     if (stop && resumed) {
       let last = null;
       try { last = readJson(judged).attempt; } catch { /* no resumed attempt has judged this stop yet */ }
@@ -3804,9 +3988,14 @@ async function implementComplete(outDir, final = false, maxTries = '5') {
         writeJson(judged, { attempt });
         if (result.ok) fs.rmSync(stopFile, { force: true });
       }
+    } else if (resumed && !result.ok && result.attempt !== attempt && (result.cannotStart || (result.blocked && result.fullRoute) || result.repeated) && fs.existsSync(previous)) {
+      // The verdict names the attempt that ran its checks. The full route has no lane to stop, so a repeat that fails
+      // another way is known only by its `repeated` mark.
+      result = repeatedChecks(outDir, file, previous);
     }
-    // An evaluation cut short leaves an interim verdict; the pending stop is what the run waits on.
-    if (stop && !result.ok && !result.blocked && fs.existsSync(stopFile)) result = { ...result, blocked: true, message: stop.message };
+    // An evaluation cut short leaves an interim verdict; the pending stop is what the run waits on. A verdict of this
+    // attempt names its own cause.
+    if (stop && !result.ok && !result.blocked && !(resumed && result.attempt === attempt) && fs.existsSync(stopFile)) result = { ...result, blocked: true, message: stop.message };
     // A blocked result, a resume judgement or a pending stop wins. Otherwise a failed implement node's own error names
     // the cause in place of the missing-status or unfinished verdict, when the run's states can be read.
     if (!result.ok && (result.blocked || result.cannotStart)) die(result.message);
@@ -3814,12 +4003,15 @@ async function implementComplete(outDir, final = false, maxTries = '5') {
     // out: Archon names no failed implement node or reports its iteration limit. Any other node failure is named alone.
     if (!result.ok) {
       const node = failedNode(runNodes(), ['implement']);
-      const incomplete = `implement incomplete after ${maxTries} tries: ${result.message ?? 'status was not evaluated'}`;
+      const message = result.message ?? 'status was not evaluated';
+      const incomplete = result.repeated ? `the checks this resume ran again did not pass: ${message}; fix a cause outside the change and resume again, or start a new run`
+        : `implement incomplete after ${maxTries} tries: ${message}`;
       if (result.fullRoute && (!node || /exceeded max iterations/i.test(node))) die([result.fullRoute, incomplete, node].filter(Boolean).join('; '));
       die(node ?? incomplete);
     }
     return;
   }
+  if (!mode && resumed) lastReport(outDir, file, previous);
   writeJson(saved, { ok: false, message: 'implement report is being evaluated', checks: 'not-run' });
   let status, error;
   try { status = readJson(file); } catch { error = 'missing or invalid implement-status.json'; }
@@ -3842,17 +4034,21 @@ async function implementComplete(outDir, final = false, maxTries = '5') {
   // Checks that could not start end the tries (DH-689): at once when the project's own check says so, and otherwise
   // when the same cause comes back, because the first time the implementer's own change may have caused it.
   let cannot = null;
+  // A resume that repeats the checks has no next try, so whatever fails there ends the build (DH-2739).
+  const repeating = mode === 'repeat';
   // A failed check that goes to the next try on the fast lane too: the quick check (DH-1984), or a verify check that only
   // this change's own regressions explain (DH-1805).
   let ownFailure = false;
   if (!decisions.length && !error && status.complete) {
     writeJson(saved, { ok: false, completeReport: true, message: 'completion gates are still running', checks: 'not-run' });
     const result = spawnHidden(process.execPath, [process.argv[1], 'commits', outDir], { encoding: 'utf8' });
+    let unproven = null;
     if (result.status !== 0) items.push(`run: commits gate: ${`${result.stdout ?? ''}${result.stderr ?? ''}`.trim() || 'process failed'}`);
     else if (notClean()) items.push('run: the worktree is not clean: commit the remaining changes, then report complete again');
     // A declared `checks: none` release has no check to run: the stop check records the gate not applicable and runs no
     // suite, setup or heavy-check slot.
     else if (notApplicable(outDir, 'implement')) checksState = 'not-applicable';
+    else if ((unproven = unprovenBuild(outDir, resumed))) items.push(`run: ${unproven}`);
     else {
       fs.rmSync(path.join(outDir, 'checks.json'), { force: true });
       const before = blockedChecks(outDir);
@@ -3878,20 +4074,23 @@ async function implementComplete(outDir, final = false, maxTries = '5') {
         } else checksState = 'passed';
       } else checksState = 'passed';
       const now = blockedChecks(outDir);
-      if (now && (now.declared || before?.cause === now.cause)) cannot = now;
+      if (now && (now.declared || repeating || before?.cause === now.cause)) cannot = now;
       else if (now) items.push(`run: ${blockedText(now)}. If your change caused this, for example by renaming or removing a script the check calls, repair it. Then report complete again: the same result a second time stops the run and names this cause, which is the right end when your change did not cause it`);
     }
   }
   const ordered = [...reported.filter((x) => /^coordinator:/i.test(x)), ...items.filter((x) => !/^coordinator:/i.test(x)), ...reported.filter((x) => /^verify:/i.test(x))];
   const lane = checksState === 'failed' ? fastLaneContext(outDir) : null;
+  let build = process.env.WORKFLOW_ID;
+  if (!build) try { build = readJson(path.join(outDir, 'provenance.json')).run; } catch { /* the placeholder names it */ }
+  const resume = `run hb run --resume ${build || '<run-id>'} --as <claimant>, which runs the checks again and does not build again`;
   // A fast-lane check failure stops at once unless the next try may repair it; the last try's failure still names this route.
   const fullRoute = lane ? `fast lane check failed; use hb task fast-lane ${lane.id} --full --as <coordinator-or-po>, then hb deliver ${lane.id} for full route repair, independent review and fresh checks` : '';
-  const rule = decisions.length ? 'coordinator-owned work stops retries; answer questions with --criterion and --answer or mark actions with --done after doing them at the named place (main checkout means the main checkout, not the run worktree)'  : ownFailure ? '' : fullRoute;
+  const rule = decisions.length ? 'coordinator-owned work stops retries; answer questions with --criterion and --answer or mark actions with --done after doing them at the named place (main checkout means the main checkout, not the run worktree)'  : fullRoute && (!ownFailure || repeating) ? `${fullRoute}, or, when the change did not cause it, for a fault of this computer, fix it and ${resume}; for a fault the project had before, repair it on the integration branch, then run hb task refresh ${lane.id} --drift --as <claimant> and hb run hornbook-task --task ${lane.id} --as <claimant>, which builds anew from the repaired branch` : '';
   // Not a coordinator stop: nothing in the task has to change before the next run, so `blocked` stays false.
-  const stop = cannot && !rule ? `${blockedText(cannot)}; this is not a result about the change, so no further try, review or check is spent on it. Fix the cause, then start the run again` : '';
+  const stop = cannot && !rule ? `${blockedText(cannot)}; this is not a result about the change, so no further try, review or check is spent on it. Fix the cause, then ${resume}, or start a new run` : '';
   const message = [rule || stop, ...ordered].filter(Boolean).join('; ') || 'complete';
   const ok = !error && status.complete && !items.length && !rule;
-  const result = { ok, blocked: !!rule, ...(decisions.length && { pendingDecision: true }), ...(stop && { cannotStart: cannot.cause }), message, count: items.length, checks: checksState, ...(fullRoute && { fullRoute }), ...(decisions.length ? { coordinatorItems: decisions } : {}) };
+  const result = { ok, blocked: !!rule, ...(decisions.length && { pendingDecision: true }), ...(stop && { cannotStart: cannot.cause }), message, count: items.length, checks: checksState, ...(fullRoute && { fullRoute: rule || fullRoute }), ...(resumed && { attempt: process.env.HB_RESUME_ATTEMPT }), ...(repeating && { repeated: true }), ...(decisions.length ? { coordinatorItems: decisions } : {}) };
   writeJson(saved, result);
   const run = process.env.WORKFLOW_ID;
   let evaluation;
@@ -3913,11 +4112,14 @@ async function implementComplete(outDir, final = false, maxTries = '5') {
     evaluation = randomUUID();
     fs.appendFileSync(sequence, `${JSON.stringify({ run, n, id: evaluation, valid: !error, status, result })}\n`);
   }
-  // An implement try (only a new run starts one) replaces any earlier stop with its own. Inside a resume the only
-  // evaluation is of the stopped report's rest, which the resumed judgement wrote; it never changes the stop.
-  if (!resumed) {
+  // An implement try replaces any earlier stop with its own, in a new run and in a resume whose build step was cut off or
+  // had failed (DH-2801). A valid report's verdict is the attempt's own, so the final node reads it and does not judge the
+  // stop as an old one. A try that fails inside a resume leaves the stop: the next resume may run this check alone, and
+  // needs it to judge the last report or, without one, the stop. The judgement of a stop never changes it.
+  if (mode !== 'judge' && !repeating) {
     if (decisions.length) writeJson(stopFile, { coordinatorItems: decisions, remaining: reported, message });
-    else fs.rmSync(stopFile, { force: true });
+    else if (!resumed || ok || rule || stop) fs.rmSync(stopFile, { force: true });
+    if (resumed && !error) writeJson(judged, { attempt: process.env.HB_RESUME_ATTEMPT });
   }
   if (rule || stop) return console.log(message);
   if (!ok) {

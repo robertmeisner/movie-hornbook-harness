@@ -7,22 +7,31 @@
 //   'claimant' | 'implementer', lead: whether the actor is the task's own coordinator or PO field, which hb deliver,
 //   hb lane land and hornbook-integrate require (a delegation does not do), canResume: whether a resume by the actor
 //   counts, advice (the count of should task findings, which do not block), po, owner, coordinator, implementer, claimant, waits, openTask, openCode, onlyPo, goalFit, reviewNeed,
+//   batchBaseline and taskHead (the base and head a review has to name, or null),
 //   integration, version, verify, integrated, afterLanding (the after-landing wait still running at ACCEPTANCE,
 //   lib/after-landing-wait.mjs, or null), handoverOwner (the human owner an accepted handover names while agents hold po
 //   and owner, state.mjs handoverResumeOwner; on a paused task without one, the project's human owner, state.mjs
 //   projectOwner), peers: [id] (other VERIFY tasks the actor lands with this one),
 //   nextReady: the task a pool agent would claim next, once this one is DONE, pausedRuns: [run id] (the task's paused runs in
-//   hb's run journal, read at IDEA and REFINING), file: the task's path in the checkout }
-// Returns { mine, lines }: mine is true when the actor is the one who acts. A line is either a command to paste, alone,
+//   hb's run journal, read at IDEA and REFINING), groomHold, startHold (the task's hold in force, or undefined),
+//   historyFetch (the fetch a clone with cut-off history needs before a recorded landing can be confirmed, or undefined),
+//   form: how a person's decision is recorded here, 'words' (also when unset) or 'summary' (state.mjs quotesForm),
+//   checksNone: whether the active release runs no check, so a task at VERIFY cannot land,
+//   file: the task's path in the checkout }
+// Returns { mine, lines, held }: mine is true when the actor is the one who acts; held is true when the lines only name a
+// hold, which the start screen offers after every other task (DH-2740). A line is either a command to paste, alone,
 // or a sentence; a sentence that leads into commands ends with a colon.
 
+import { startHoldText } from './groom.mjs';
 import { workflowRef } from './remotes.mjs';
+import { historyFetchText } from './state.mjs';
 import { waitText } from './after-landing-wait.mjs';
+import { NO_CHECK_FINISHED } from './no-checks.mjs';
 
 export const ADMISSION = '--admission "<the instruction you follow and your capacity decision>"';
 
 // The roles and who records them: one text, printed by hb start and hb task new, and copied word for word into the
-// hb-delivery skill, docs/agent-guide.md and README (test/next-step.test.mjs keeps the copies equal).
+// hb-delivery skill, docs/agent-guide.md and README (test/scan/document-texts.test.mjs keeps the copies equal).
 export const ROLES = [
   ['product owner (po)', 'decides what is built: approves READY, declines a version, changes scope, closes what will not be done', 'by default the agent that set the harness up; a person can take it back'],
   ['owner', 'accepts or rejects the integrated result', 'a person, an agent a person names, or the owner\'s delegate'],
@@ -56,9 +65,45 @@ export const firstTask = (as) => ['no task yet; the first one:', '  write the pr
   `  hb task goal-fit <id> yes "<the goals it serves>" --as ${as}`, `  hb run hornbook-groom --task <id> --as ${as}`];
 export const roleTableMarkdown = () => ['| Role | Decides | Who may hold it |', '| --- | --- | --- |', ...ROLES.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 
-// A person's decision given in the chat, recorded under the agent's own name with their words (DH-1114, DH-1116).
-export const wordsForm = (person, as) => `--person ${person} --words "<their exact words>" --source "<where and when they said them>" --as ${as}`;
+// A person's decision given in the chat, recorded under the agent's own name with their words (DH-1114, DH-1116), or, in a
+// project that keeps no quotations (keepQuotes false), with the agent's summary (DH-2979).
+const FORMS = {
+  words: { text: '<their exact words>', source: '<where and when they said them>' },
+  summary: { text: '<your summary of what they decided>', source: '<who decided, when and where>' },
+};
+// What --channel holds where the project keeps no quotations.
+export const CHANNEL_SUMMARY = '<a summary of the decision, never a quotation: who decided, when and where>';
+const channel = (v, words) => `--channel "${v.form === 'summary' ? CHANNEL_SUMMARY : words}"`;
+export const wordsForm = (person, as, form = 'words') => `--person ${person} --${form} "${FORMS[form].text}" --source "${FORMS[form].source}" --as ${as}`;
+
+// Taking a project over (DH-2565): the two commands an agent runs itself once a person says it takes over, in the order
+// that works, and who may land. t: { person: the human owner, form: 'words' | 'summary', tasks: whether any task exists,
+// landing: landingLists() of landing-gap.mjs }.
+export const takeoverLines = (as, t) => {
+  const roleDefault = (by) => `    hb task role-default coordinator=${as} po=${as} owner=${as} ${wordsForm(t.person, by, t.form)}`;
+  const file = JSON.stringify({ owner: t.person, delegate: as, roles: ['coordinator', 'po', 'owner'], tasks: ['*'], [t.form]: FORMS[t.form].text, source: FORMS[t.form].source });
+  const may = ({ branch, landers, manifest, remote }) => {
+    if (!landers) return `${branch}: who may is unknown, because this checkout has not fetched it from ${remote}`;
+    const others = landers.filter((id) => id !== as).join(', ');
+    const who = landers.includes(as) ? `you may, as coordinator or product owner${others && `, and so may ${others}`}`
+      : others ? `only ${others} may, so nobody of the new roles may` : 'nobody may, so nobody of the new roles may';
+    return `${branch}: ${who} (integration.allow in ${manifest}, as last fetched from ${remote})`;
+  };
+  return ['if the person says you take over as coordinator, product owner or owner (or all three): record it yourself, under your own name, never theirs',
+    `  keep only the roles they gave you, and give ${t.form === 'words' ? 'their exact words' : 'your own summary of their decision, not a quotation: this project keeps none'}`,
+    ...(t.tasks ? ['  1. the tasks that exist: save this in a file outside the project, filled in, then run the command:', `    ${file}`,
+      `    hb task handover '*' --authorization "<that file>" --as ${as}`,
+      "  2. the roles new tasks get: accepted only after 1 has made you the coordinator; without that role, today's coordinator runs it under its own name:", roleDefault(as)]
+      : ["  no task exists yet, so there is nothing to hand over; today's coordinator records the roles new tasks get, under its own name:", roleDefault(t.recorder ?? '<the coordinator>')]),
+    `  landing finished work: ${t.landing.map(may).join('; ') || 'who may is unknown'}`];
+};
 const human = (id) => /^human:/.test(id ?? '');
+// Everyone who may lift a pause: v: { po, owner, handoverOwner }.
+export const resumersText = (v) => {
+  const people = [human(v.po) && `its PO (${v.po})`, human(v.owner) && `its owner (${v.owner})`,
+    human(v.handoverOwner) && `the human owner (${v.handoverOwner})`, 'a human delegate of the PO'].filter(Boolean);
+  return `only a person resumes it: ${people.slice(0, -1).join(', ')}${people.length > 1 ? ' or ' : ''}${people.at(-1)}`;
+};
 // The person whose resume counts: the PO, else the owner, else the handover owner (DH-1021) or, without one, the
 // project's human owner (DH-1071), when that one is a person.
 export const resumePerson = (po, owner, handoverOwner) => [po, owner, handoverOwner].find(human) ?? null;
@@ -114,10 +159,16 @@ export const cancelLines = (id, runs, as) => (runs ?? []).flatMap((run) => [
   `run ${run} of ${id} is paused, and hb puts off every new start of ${id} while it stands; cancel it first (its commits stay on the task branch):`,
   `hb run --cancel ${run} --as ${as}`]);
 
+// What a held task says in place of the command it holds back (DH-2740); neither starts with a command, because hb brief
+// prints a step's first line that does.
+export const groomHoldLine = (id, h) => `${id} is held from grooming (${h.reason}); clear it with hb task groom-hold ${id} --clear --reason "<why>"`;
+export const startHoldLine = (id, h) => `${startHoldText(id, h)}; clear with hb task start-hold ${id} --clear --reason "<why>"`;
+
 export function nextStep(v) {
   const step = stepFor(v);
-  // A product owner at IDEA, REFINING or READY (no claim yet) may also close the task.
-  if (v.roles.has('po') && ['IDEA', 'REFINING', 'READY'].includes(v.stage) && !v.claimant && !v.paused && !v.children?.length && v.coordinator) {
+  // A product owner at IDEA, REFINING or READY (no claim yet) may also close the task; a held one waits, so closing it is
+  // not offered in the hold's place.
+  if (!step.held && v.roles.has('po') && ['IDEA', 'REFINING', 'READY'].includes(v.stage) && !v.claimant && !v.paused && !v.children?.length && v.coordinator) {
     step.lines.push(...closeLines(v.id, v.actor ?? '<host>:<name>'));
   }
   // Should findings of a task review are advice: shown, never a stop for READY (DH-726).
@@ -131,8 +182,10 @@ function stepFor(v) {
   const has = (...roles) => roles.some((r) => v.roles.has(r));
   const mine = (...lines) => ({ mine: true, lines });
   const wait = (...lines) => ({ mine: false, lines });
+  // A hold is cleared by the task's coordinator or PO.
+  const held = (line) => ({ mine: has('coordinator', 'po'), held: true, lines: [line] });
   if (v.children?.length) return wait(`${id} is a parent: its stage follows its children ${v.children.join(', ')}; work on them`);
-  if (v.stage === 'CLOSED') return wait(`${id} is closed; only its PO brings it back: hb task reopen ${id} --channel "<the PO's words and where>" --as ${v.po || '<po>'}`);
+  if (v.stage === 'CLOSED') return wait(`${id} is closed; only its PO brings it back: hb task reopen ${id} ${channel(v, "<the PO's words and where>")} --as ${v.po || '<po>'}`);
   if (v.stage === 'DONE') {
     return wait(v.nextReady ? `${id} is done; the next task to build is ${v.nextReady}: hb task claim ${v.nextReady} --as <an implementer>`
       : `${id} is done; no task is ready to build now (hb task next --parallel 1 says why)`);
@@ -140,13 +193,11 @@ function stepFor(v) {
   // Only a person lifts a pause: the PO, the owner, a human delegate of the PO, or the handover owner or the project's
   // human owner while agents hold po and owner (state.mjs ignores any other resume), so the line names only people (DH-1720).
   if (v.paused) {
-    if (v.canResume) return mine(`hb task resume ${id} --channel "<your words and where you said them>" --as ${as}`);
+    if (v.canResume) return mine(`hb task resume ${id} ${channel(v, '<your words and where you said them>')} --as ${as}`);
     // A pause stays a wait: the coordinator records the resume once the person decides, and does not ask again and again.
     const person = recorder(v) && resumePerson(v.po, v.owner, v.handoverOwner);
-    const people = [human(v.po) && `its PO (${v.po})`, human(v.owner) && `its owner (${v.owner})`,
-      human(v.handoverOwner) && `the human owner (${v.handoverOwner})`, 'a human delegate of the PO'].filter(Boolean);
-    return wait(`${id} is paused; only a person resumes it: ${people.slice(0, -1).join(', ')}${people.length > 1 ? ' or ' : ''}${people.at(-1)}${person
-      ? `; when ${person} says in the chat to resume it, record it under your own name: hb task resume ${id} ${wordsForm(person, as)}` : ''}`);
+    return wait(`${id} is paused; ${resumersText(v)}${person
+      ? `; when ${person} says in the chat to resume it, record it under your own name: hb task resume ${id} ${wordsForm(person, as, v.form)}` : ''}`);
   }
   if (['IMPLEMENTING', 'REVIEW'].includes(v.stage) && v.continuation && !v.openTask && !v.openCode) {
     const c = v.continuation;
@@ -162,6 +213,8 @@ function stepFor(v) {
       // No role holds the task yet: whoever created it names them; the start screen offers it to nobody.
       // The first setup only where nothing names a role yet; otherwise the task's empty fields take the project's roles.
       if (!v.coordinator) return wait(...(v.unroled && !v.po && !v.owner ? noRoles(v, as) : fillRoles(v)));
+      // The hold keeps back the refining alone: open findings are still weighed and a groomed text still approved.
+      if (v.groomHold && !v.openTask && !v.onlyPo) return held(groomHoldLine(id, v.groomHold));
       // Where only the PO's approval is missing the PO's own line stays; hb deliver stops there too.
       if (solo(v) && (v.openTask || !v.onlyPo)) return mine(...cancelLines(id, v.pausedRuns, as), deliver(v, as));
       if (v.openTask) {
@@ -169,9 +222,9 @@ function stepFor(v) {
           : wait(`${id} has open grill findings; its coordinator (${v.coordinator}) weighs them`);
       }
       if (v.onlyPo) {
-        if (has('po')) return mine(`hb task ready ${id} --channel "<your words and where you said them>" --as ${as}`);
-        return recorder(v) && human(v.po) ? mine(`ask ${v.po} in the chat whether ${id} is approved READY, and record their answer under your own name:`, `hb task ready ${id} ${wordsForm(v.po, as)}`)
-          : wait(`${id} waits for its PO (${v.po || 'none'}): hb task ready ${id} --channel "<the PO's words>" --as ${v.po || '<po>'}`);
+        if (has('po')) return mine(`hb task ready ${id} ${channel(v, '<your words and where you said them>')} --as ${as}`);
+        return recorder(v) && human(v.po) ? mine(`ask ${v.po} in the chat whether ${id} is approved READY, and record their answer under your own name:`, `hb task ready ${id} ${wordsForm(v.po, as, v.form)}`)
+          : wait(`${id} waits for its PO (${v.po || 'none'}): hb task ready ${id} ${channel(v, "<the PO's words>")} --as ${v.po || '<po>'}`);
       }
       // Grooming is the coordinator's: a PO who does not coordinate waits for the draft and approves it.
       if (has('coordinator')) {
@@ -180,6 +233,7 @@ function stepFor(v) {
       }
       return wait(`${id} is being refined by its coordinator (${v.coordinator}); hb task status ${id} names what READY lacks`);
     case 'READY':
+      if (v.startHold && !v.claimant) return held(startHoldLine(id, v.startHold));
       if (v.waits) return wait(`${id} waits: ${v.waits}`);
       // A claim kept across a new version (a claimed groom) is renewed with hb task claim first; hb deliver claims only an unclaimed task.
       if (solo(v) && !v.claimant) return mine(deliver(v, as));
@@ -205,9 +259,14 @@ function stepFor(v) {
       const compare = v.route?.key
         ? `compares the Git refs ${JSON.stringify(workflowRef(v, v.integration))} and ${JSON.stringify(workflowRef(v, taskBranch))}`
         : `reads git diff origin/${v.integration}...origin/${taskBranch}`;
-      return wait(`${id} needs an independent review (${v.reviewNeed ?? 'no review yet'}); a reviewer who did not build it ${compare} and records: hb task record ${id} review --file <review.json> --as <reviewer>`);
+      return wait(`${id} needs an independent review (${v.reviewNeed ?? 'no review yet'}); a reviewer who did not build it ${compare} and records: hb task record ${id} review --file <review.json> --as <reviewer>${v.batchBaseline && v.taskHead ? `; base ${v.batchBaseline}, head ${v.taskHead}` : ''}`);
     }
     case 'VERIFY':
+      // The work has landed as far as the ledger knows, so nobody lands it again (DH-2740). One sentence, not a command line:
+      // hb brief prints a step's first line that starts with one.
+      if (v.historyFetch) return { mine: has('coordinator', 'po', 'owner', 'claimant'), lines: [`${id} waits: ${historyFetchText(v.historyFetch)}`] };
+      // Every landing command would refuse; a sentence, since adding a check is work on the project (DH-2874).
+      if (v.checksNone) return has('coordinator', 'po') ? mine(`${id}: ${NO_CHECK_FINISHED}`) : wait(`${id} waits for its coordinator (${v.coordinator || 'none'}): ${NO_CHECK_FINISHED}`);
       if (!has('coordinator', 'po')) return wait(`${id} waits for its coordinator (${v.coordinator || 'none'}) to integrate it`);
       if (!v.lead) return wait(leadOnly(v, 'integrate it'));
       // hb deliver needs the claim; without it, the lane lands one task or several (hornbook-integrate is the other route).
@@ -218,10 +277,10 @@ function stepFor(v) {
       if (v.afterLanding) return wait(`${id} waits: ${waitText(v.afterLanding)}; acceptance follows that check (hb task show ${id})`);
       const bound = `hb task accept ${id} --expect-version ${v.version} --expect-verify ${v.verify ?? '<verify receipt>'}${v.integrated ? ` --expect-integrated ${v.integrated}` : ''}`;
       const accept = `${bound} --channel "<the decision and where it was said>" --as ${has('owner') ? as : v.owner || '<owner>'}`;
-      const check = `check the integrated result on ${v.integration} against the acceptance criteria (hb task show ${id}), then`;
-      if (has('owner')) return mine(`${check}:`, accept, 'or, to send it back instead:', `hb task reject ${id} --to <STAGE> --reason "<why>" --channel "<your words>" --as ${as}`);
-      return recorder(v) && human(v.owner) ? mine(`${check} ask ${v.owner} in the chat whether they accept it, and record their answer under your own name:`, `${bound} ${wordsForm(v.owner, as)}`,
-        'or, if they send it back:', `hb task reject ${id} --to <STAGE> --reason "<why>" ${wordsForm(v.owner, as)}`)
+      const check = `check the integrated result on ${v.integration} against the acceptance criteria (hb task show ${id}; hb acceptance ${id} prints their test commands and any answers of the build review), then`;
+      if (has('owner')) return mine(`${check}:`, accept, 'or, to send it back instead:', `hb task reject ${id} --to <STAGE> --reason "<why>" ${channel(v, '<your words>')} --as ${as}`);
+      return recorder(v) && human(v.owner) ? mine(`${check} ask ${v.owner} in the chat whether they accept it, and record their answer under your own name:`, `${bound} ${wordsForm(v.owner, as, v.form)}`,
+        'or, if they send it back:', `hb task reject ${id} --to <STAGE> --reason "<why>" ${wordsForm(v.owner, as, v.form)}`)
         : wait(`${id} waits for its owner (${v.owner || 'none'}): ${accept}`);
     }
     default:

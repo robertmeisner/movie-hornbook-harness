@@ -107,6 +107,16 @@ test('a creative handoff can reach the same goal, edit choice and first viewing 
     follow(route, guide + '#test-a-first-watch')
 })
 
+test('whoever writes the lines first decides what the viewer has to know and then tests the words', () => {
+  const guide = 'film-framework/procedures/viewer-attention.md'
+  for (const route of ['film-framework/SKILL.md', 'canon-and-script/SKILL.md', 'explainer-storytelling/SKILL.md',
+    'film-framework/roles/screenwriter.md', 'film-framework/templates/treatment.md'])
+    follow(route, guide + '#decide-what-the-viewer-has-to-know')
+  for (const route of ['canon-and-script/SKILL.md', 'coded-graphics/explainer.md', 'explainer-storytelling/SKILL.md',
+    'film-framework/roles/screenwriter.md'])
+    follow(route, guide + '#test-the-words-before-the-pictures')
+})
+
 test('a first rehearsal reaches the rule for how much its viewer has to see', () => {
   const rule = 'shot-previsualization/guidance.md#choose-detail-for-the-first-rehearsal'
   const storyboard = 'film-framework/templates/storyboard.md'

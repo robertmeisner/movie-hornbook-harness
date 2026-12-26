@@ -14,7 +14,7 @@ hb ui's Light and Dark themes have the Chromatic Motion look: soft drifting colo
 
 | Views | Scene |
 | --- | --- |
-| Overview | a figure in motion |
+| Overview, Live | a figure in motion |
 | Tasks and task pages, Decisions | light trails |
 | Workflows and run pages | a tunnel of light |
 | Documents, the Manual, Help | a dancer |
@@ -30,20 +30,21 @@ hb ui's Light and Dark themes have the Chromatic Motion look: soft drifting colo
 - **Disk** shows the share of time the disks were busy.
 - **Free** shows available space on the first project’s drive in every view. In WSL the Linux disk grows inside the Windows system drive, so the smaller of the two free-space readings applies.
 
-The explanation shows the sample time and age and stays open across updates. The age keeps ticking even on a static page. After three minutes the line says **Old**. Missing values are named in the explanation and omitted from the line. Without any readings the line stays hidden.
+The explanation shows the sample time and age and stays open across updates. The age keeps ticking even on a static page. After three minutes the line says **Old**. Missing values are named in the explanation and omitted from the line. Without any readings the line stays hidden. When only the free space can be read, the line says **load unavailable** beside it, and the explanation names the cause (under WSL, usually Windows not answering) and the remedy: close the terminal, run `wsl --shutdown` in Windows PowerShell, open WSL again and restart `hb ui`.
 
-In WSL, `hb ui` reads these numbers from Windows through the connection to Windows it inherited from the terminal that started it. When that connection stops answering, for example after that terminal closes, `hb ui` falls back to WSL's own connection to Windows and keeps using it.
+In WSL, `hb ui` reads these numbers from Windows through the connection to Windows it inherited from the terminal that started it. When that connection stops answering, for example after that terminal closes, `hb ui` falls back to WSL's own connection to Windows and keeps using it. If Windows still gives no processor, graphics or disk number, the line shows Linux's own readings of the WSL machine instead, and the explanation says they were **read inside WSL**.
 
 `hb ui` samples about once a minute while a page is open. Pages show the last reading without waiting for a new one. Overview and Tasks pick up new readings as they refresh. Documents, Decisions and Help keep the reading from when the page opened.
 
 ## How it moves
 
-- The colour fields drift by the clock, so a reload keeps their place unless the page rested.
+- The colour fields drift by the clock, so a reload keeps their place unless the page rested. On Live they and the streaks stand still and answer only your scrolling, so that what moves there is work.
+- A figure in the top bar that changes, such as the seconds since the last update, moves no word beside it: its digits are equally wide and it has room for its usual longest value. Only a window narrower than 360 px has no such room for the counters.
 - While you work in the page, the colour fields and the streaks move in small steps once a second, too small to notice, instead of every frame, so the graphics card is not kept busy redrawing the backdrop under the glass.
 - The pulsing dots, the loading and waiting bars and the light that runs along a running step move in small steps four to eight times a second, not every frame. Each change redraws the frosted panels under them, and drawn 60 times a second these small signs kept the graphics card busy for as long as the window was in front.
 - The page rests after a minute without use, or at once when its window is not in front: the drift, the streaks, the pulses, the waiting bars and the scroll motion stand still where they are, so the graphics card goes quiet. The next mouse move, key, touch or wheel turn, or the window coming back in front, wakes the page and everything goes on from where it stopped. The counting clocks and the live updates keep going while it rests.
 - Links to sections leave room for the top bar so the heading stays visible as the section comes into focus, including on phones.
-- In a browser with scroll timelines, scrolling moves the page. A chroma line under the top bar fills, and the title photo sinks and blurs away. The title splits into colour fringes as it leaves, the colours travel the spectrum, and cards, every view's panels and the sections of a task's detail pane come into focus as they enter, finished 200 px in or once fully in.
+- In a browser with scroll timelines, scrolling moves the page. A chroma line under the top bar fills, and the title photo sinks and blurs away. The title splits into colour fringes as it leaves, the colours travel the spectrum, and cards, every view's panels and the sections of a task's detail pane rise into place as they enter, finished 200 px in or once fully in. They are sharp and in full colour from their first line, so you can read them while they move.
 - A browser without scroll timelines shows the same look without the scroll motion.
 - A system set to reduced motion (`prefers-reduced-motion: reduce`) stops every animation: the drift, the streaks and the scroll motion stand still, as the [signs of work happening now](ui-signs.md) do.
 

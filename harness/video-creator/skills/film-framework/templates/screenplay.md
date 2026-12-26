@@ -4,6 +4,8 @@ Status: proposed | reviewed | accepted
 Parent/source script: <path/version/hash>
 Treatment and visual bible: <accepted revisions>
 Canon citations: <paths/locators>
+What the viewer has to know: <path of the table in the treatment and any new rows, or the table itself>
+Words tested without pictures: <who read them, gaps repaired and gaps kept on purpose, or not done>
 Narrator: <decision from the film's accepted brief; each film's choice requires its own brief>
 Planned edit duration: <seconds; no performance implied>
 

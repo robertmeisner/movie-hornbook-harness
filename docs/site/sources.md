@@ -1,6 +1,6 @@
 # Where each statement of the website comes from
 
-A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.687 (commit `976b44b7`). The other files are in this repository, and `npm test` looks for the quoted words in them.
+A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.818 (commit `bceef898`). The other files are in this repository, and `npm test` looks for the quoted words in them.
 
 ## Opening
 
@@ -18,7 +18,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 |  | LICENSE | MIT License |
 | Hornbook lets a team hand work to AI coding agents | hornbook:README.md | Hornbook lets a team hand work to AI coding agents |
 | Review by somebody else and the project’s checks before a change goes in | hornbook:README.md | A reviewer that did not build the change checks it, and your project's own checks decide whether it lands |
-| Acceptance comes after that, by you or somebody you name | hornbook:README.md | You accept each result unless you name someone else to do so |
+| Acceptance comes after that, by you or somebody you name | hornbook:README.md | A human owner accepts or rejects the integrated result. Either decision can be delegated |
 |  | hornbook:docs/guide/tasks.md | and the owner’s acceptance follows it |
 | No video service was used for the pictures | made here | pictures/make.py draws and measures them on this computer |
 
@@ -44,7 +44,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 
 | On the page | Proof | Words there |
 |---|---|---|
-| You say what the film is about and who will watch; the agents turn it into a goal | harness/video-creator/skills/film-framework/SKILL.md | Say who watches, what they gain and why they stay |
+| You say what the film is about and who will watch; the agents turn it into a goal | harness/video-creator/skills/film-framework/SKILL.md | Say who watches, what they know already, what they gain and why they stay |
 | You look at the rough version; only you can say whether it is the right story | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | only you can say whether it is the right story |
 | You choose the look, approve payments and publication; no code to read | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | You choose the story's look and feeling, approve spending or publication |
 |  | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | No step asks you to read or change code |
@@ -66,7 +66,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 
 | On the page | Proof | Words there |
 |---|---|---|
-| 1. Who watches, what they take away, why they stay | harness/video-creator/skills/film-framework/SKILL.md | Say who watches, what they gain and why they stay |
+| 1. Who watches, what they know already, what they take away, why they stay | harness/video-creator/skills/film-framework/SKILL.md | Say who watches, what they know already, what they gain and why they stay |
 |  | harness/video-creator/skills/film-framework/first-session.md | propose what a particular viewer will care about |
 | 2. Length, caption, picture or a line of text; one command makes a silent film | harness/video-creator/skills/shot-previsualization/SKILL.md | one picture or line of text per shot with its length in seconds |
 |  | harness/video-creator/skills/shot-previsualization/SKILL.md | It makes one silent film |
@@ -119,10 +119,10 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | On the page | Proof | Words there |
 |---|---|---|
 | Computers | hornbook:README.md | Supported platforms: `win32-x64` |
-| A Mac with Apple silicon; GitHub tests the installation on all three after each release and shows the result | README.md | After each release GitHub [tests this installation on all three] |
+| A Mac with Apple silicon; GitHub tests the installation on all three before each release and shows the result | README.md | Before each release GitHub [tests this installation on all three] |
 |  | .github/workflows/compatibility.yml | os: [ubuntu-24.04, windows-2025, macos-15] |
-| On a Mac the work of the agents has not been tested yet | README.md | On a Mac no Hornbook workflow has been tested yet |
-|  | hornbook:README.md | and `darwin-arm64` (macOS), unverified |
+| On a Mac the work of the agents has not been tested yet | README.md | On a Mac no workflow with AI has been tested yet |
+|  | hornbook:README.md | macOS (`darwin-arm64`) is supported but unverified |
 | 20 GB of free disk space; a small film can set a lower number | README.md | 20 GB of free space on the disk with your home folder. With less, Hornbook starts no run, because every run works in a copy of the project |
 | Git, Node.js, Git Bash; the README names the version | README.md | Git, Node 22 or later and, on Windows, Git Bash |
 | Movie Harness and Hornbook are free | README.md | Movie Harness and Hornbook are free |

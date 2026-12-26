@@ -6,14 +6,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fetchFailure, git, isLockRace, lockRetry, refs, staleRefs } from '../lib/ledger.mjs';
 import { claimChecks, parallelSettings, outsideRepository, passedOver, pathHolders, proposalOrder, proposeSet, refuse, runningTasks, taskRuns, withId } from '../lib/groom.mjs';
-import { CLOSED, STAGE, activeClaim, approves, countedReceipts, effectiveRoles, deriveTask, directGaps, ended, liveBranch, makeActor, validateReceipt, withOwner } from '../lib/state.mjs';
+import { CLOSED, STAGE, activeClaim, approves, countedReceipts, effectiveRoles, deriveTask, directGaps, ended, landed, liveBranch, makeActor, validateReceipt, withOwner } from '../lib/state.mjs';
 import { scrub } from '../lib/jev.mjs';
 import { decisionOf } from '../lib/acceptance.mjs';
 import { blobPath, readEvidence, sha256 as bytesDigest } from '../lib/evidence.mjs';
 import { showState, statePath, stateRel } from '../lib/names.mjs';
 import { readRunJournal } from '../lib/run-journal.mjs';
 import { forgetRemoteMemo, guardWorkflowWrite, originRoute, pushWorkflowRefs, quietHostedTrace, workflowRef } from '../lib/remotes.mjs';
-import { activeRelease, assertTaskTarget, branchMismatches, call, chatLimits, chatWords, checksNoneDeclaration, checksNoneRefusal, control, coordinatorFor, decides, defaultBranch, guardReadOnly, guardWrite, load, mainCheckout, mismatchText, newReceipt, out, ownerHolder, ownerInForce, print, printNext, remoteGit, resumeOwners, roleFor, routeName, routeRef, sharedNotes, shareLine, TARGET_FIELDS, task, write } from '../task.mjs';
+import { activeRelease, assertTaskTarget, branchMismatches, call, chatLimits, chatWords, checksNoneDeclaration, checksNoneRefusal, control, coordinatorFor, decides, defaultBranch, guardReadOnly, guardWrite, holderOf, load, mainCheckout, mismatchText, newReceipt, out, ownerHolder, ownerInForce, print, printNext, remoteGit, resumeOwners, roleFor, routeName, routeRef, sharedNotes, shareLine, TARGET_FIELDS, task, write } from '../task.mjs';
 
 const retiredNote = (model, t) => {
   const fields = TARGET_FIELDS.filter((field) => liveBranch(model.hb, t.meta[field]) !== t.meta[field]);
@@ -87,13 +87,22 @@ function openRuns(id) {
 function proposeParallel(opts) {
   if (!/^[1-9]\d*$/.test(opts.parallel)) throw new Error(`--parallel needs a positive whole number, not "${opts.parallel}"`);
   const n = Number(opts.parallel);
+  let places;
+  if (opts.economyPlaces !== undefined) {
+    places = JSON.parse(opts.economyPlaces);
+    const roles = ['build', 'small-fix'];
+    if (!roles.every(role => Number.isSafeInteger(places?.[role]) && places[role] >= 0)
+      || !Array.isArray(places.uncapped) || !places.uncapped.every(role => roles.includes(role))) {
+      throw new Error('--economy-places needs nonnegative build and small-fix counts and the uncapped roles');
+    }
+  }
   const model = load(opts);
   const settings = parallelSettings(model.hb);
   const actor = opts.as || call.env.HB_ACTOR ? makeActor(opts, call.env) : null;
   // The runs in progress are read here from hb's own run records, kept in the main checkout's state folder (a linked
   // worktree has none); never from the environment, which can be stale or forged.
   const running = runningTasks(mainCheckout());
-  const { max, inFlight, noRun, free, reason, tasks, skipped, heldBack } = proposeSet(model, actor, n, { ...settings, running });
+  const { max, inFlight, noRun, free, reason, tasks, skipped, heldBack } = proposeSet(model, actor, n, { ...settings, running, places });
   for (const c of noRun ?? []) out('stderr', `note: ${c.id} claimed by ${c.actor}, no run, quiet for ${c.quietMinutes} min${c.holds ? '' : ' (over 6 hours, so it holds no build place; its claim and paths stay)'}: heartbeat, resume or release it\n`);
   if (n > free) out('stderr', `note: --parallel ${n} exceeds the ${free} free slots (parallel.max ${max}; in flight: ${inFlight.join(', ') || 'none'})\n`);
   // The line says why the task is proposed: what it unblocks, its written priority and the size of its run text.
@@ -107,23 +116,90 @@ function proposeParallel(opts) {
   print(opts, { ledger: model.commit, max, inFlight, ...(noRun && { noRun }), free, reason, tasks, skipped, ...(mismatches.length && { mismatches }), ...(heldBack && { heldBack }) }, text);
 }
 
-function claimPlan(model, id, actor, settings) {
+// Why `id` may not start on the reviewed branch of `on` (hb task claim --on, DH-2850), or null.
+function earlyStartFault(model, id, on) {
+  const t = task(model, id), first = model.tasks.get(on);
+  if (!(t.meta.dependencies ?? []).includes(on) || !first) return `${on} is no dependency of ${id}, and a task starts only on one of its dependencies`;
+  if (model.children.has(on)) return `${on} is a parent task and has no branch of its own`;
+  const d = model.derived(on);
+  if (landed(d.stage)) return `${on} is at ${d.stage} and has landed: claim ${id} without --on`;
+  if (d.stage !== 'VERIFY') return `${on} is at ${d.stage}, and a task starts only on a reviewed one, at VERIFY`;
+  if (d.condition === 'PAUSED') return `${on} is paused`;
+  const target = (x) => liveBranch(model.hb, x.meta.integration) || 'main';
+  if (target(first) !== target(t)) return `${on} lands on ${target(first)} and ${id} on ${target(t)}`;
+  if (d.startedOn && !landed(model.derived(d.startedOn.task).stage)) return `${on} was itself started on ${d.startedOn.task}, which has not landed`;
+  const waits = (model.derived(id).gates.find((g) => g.into === 'IMPLEMENTING')?.reasons ?? []).filter((x) => x.startsWith('dependency') && !x.startsWith(`dependency ${on} `));
+  return waits.length ? `it also waits for another task: ${waits.join('; ')}` : null;
+}
+
+// Where a claim with --on starts: the commit, and the push that brings the task branch there. A branch that already
+// holds this start and later work keeps both. Reads the branches from the workflow remote.
+function earlyStart(model, id, on, base, prior) {
+  const refused = (why) => refuse(`${id} cannot start on ${on}: ${why}; nothing was claimed`);
+  const [branch, firstBranch] = [`hb/task/${id}`, `hb/task/${on}`];
+  const own = model.refs.get(workflowRef(model, branch)) ?? null;
+  const specs = [base, firstBranch, ...(own ? [branch] : [])].map((b) => `+refs/heads/${b}:${routeRef(b)}`);
+  const fetched = lockRetry(() => remoteGit(['fetch', '-q'], specs));
+  if (!fetched.ok) throw new Error(fetchFailure(`${firstBranch} and ${base}`, fetched.err, call.route));
+  staleRefs(call.project);
+  const at = (b) => git(call.project, ['rev-parse', routeRef(b)]).out;
+  const [baseSha, start, taskSha] = [at(base), at(firstBranch), own && at(branch)];
+  const holds = (a, b) => {
+    const res = git(call.project, ['merge-base', '--is-ancestor', a, b], { allowFail: true });
+    if (res.status !== 0 && res.status !== 1) throw new Error(`cannot compare ${a.slice(0, 12)} with ${b.slice(0, 12)}: ${res.err || `git exited ${res.status}`}`);
+    return res.status === 0;
+  };
+  const before = prior.findLast((c) => c.on === on)?.baseline;
+  // The start this branch already holds: the one of an earlier claim, or the first task's head.
+  const kept = taskSha && [before, start].find((c) => c && holds(c, taskSha));
+  const ownWork = taskSha && taskSha !== before && !holds(taskSha, start) && !holds(taskSha, baseSha);
+  if (kept && ownWork) return { baseline: kept };
+  if (ownWork) throw refused(`${branch} holds commits of its own that were not built on ${firstBranch} of ${on}`);
+  const reviewed = model.derived(on).inputs.taskBranch;
+  if (start !== reviewed) throw new Error(`${firstBranch} moved from ${reviewed.slice(0, 12)} to ${start.slice(0, 12)} while ${id} was claimed; nothing was claimed. Run the command again.`);
+  const [release, baseRelease] = [releaseAt(start), releaseAt(baseSha)];
+  if (release !== baseRelease) throw refused(`${firstBranch} holds harness release ${release ?? 'none'} and ${base} holds ${baseRelease ?? 'none'}; land ${on} first`);
+  if (!taskSha) return { baseline: start, extraRefs: [`${start}:refs/heads/${branch}`], leases: [`refs/heads/${branch}:`] };
+  if (taskSha === start) return { baseline: start };
+  // A paused or live build started from the branch's head, so that head stays (DH-2327).
+  const open = openRuns(id);
+  if (open === null || open.length) {
+    if (kept) return { baseline: kept, restart: { from: taskSha, held: open ?? [] } };
+    throw refused(`${branch} stays at ${taskSha.slice(0, 12)}, because a build of ${id} has not ended`);
+  }
+  return { baseline: start, extraRefs: [`${start}:refs/heads/${branch}`], leases: [`refs/heads/${branch}:${taskSha}`] };
+}
+
+// `on` is the first task of hb task claim --on; `hint` names that command where it would help, for the claim command
+// alone: hb task next and the pump keep their lines.
+function claimPlan(model, id, actor, settings, { on, hint } = {}) {
   const t = task(model, id);
   const d = model.derived(id);
+  if (on !== undefined) {
+    const fault = earlyStartFault(model, id, on);
+    if (fault) throw refuse(`${id} cannot start on ${on}: ${fault}; nothing was claimed`);
+  }
   let shared;
-  try { shared = claimChecks(model, t, actor, pathHolders(model), settings.exclusive); } catch (e) { if (e.refusal) throw refuse(withId(id, e.message)); throw e; }
+  try { shared = claimChecks(model, t, actor, pathHolders(model), settings.exclusive, on); } catch (e) {
+    if (!e.refusal) throw e;
+    const first = hint && /: dependency (\S+) is VERIFY$/.exec(e.message)?.[1];
+    throw refuse(withId(id, first ? `${e.message}; to start on its reviewed branch before it lands: hb task claim ${id} --on ${first} --as ${actor.id}` : e.message));
+  }
   const current = d.claim;
   const paths = t.meta.paths ?? [];
   const branch = `hb/task/${id}`;
   const remoteBranch = model.refs.get(workflowRef(model, branch)) ?? null;
   const list = model.receipts.get(id) ?? [];
   const priorClaims = list.filter((r) => r.type === 'claim');
-  let baseline, extraRefs = [], leases = [], restart;
+  let baseline, extraRefs = [], leases = [], restart, startedOn = on;
   // A task naming the retired branch is claimed on the project's integration branch (DH-1301).
   const base = liveBranch(model.hb, t.meta.integration) || 'main';
   if (!current) assertTaskTarget(id, 'integration', base,
     `Have the PO or recorded delegate run hb task scope-change ${id} --reason "<reason>" --regrill --as <po-or-delegate>, then edit integration and any malformed baseline and run hb task save ${id} --as <po-or-delegate>. Re-groom the task and obtain READY approval again before claiming.`);
-  if (current) baseline = current.baseline;
+  if (current) {
+    if (on !== undefined && current.on !== on) throw refuse(`${id} cannot start on ${on}: ${current.actor.id} already holds it from ${current.baseline.slice(0, 12)}; nothing was claimed`);
+    ({ baseline, on: startedOn } = current);
+  } else if (on !== undefined) ({ baseline, extraRefs = [], leases = [], restart } = earlyStart(model, id, on, base, priorClaims));
   else if (remoteBranch) {
     // A released claim can leave the task branch on an older integration head. Read both heads, then move the
     // branch only when it has no commit of its own. A missing origin/<base> fails here, as it does on a first
@@ -152,7 +228,11 @@ function claimPlan(model, id, actor, settings) {
       }
     } else {
       if (!priorClaims.length) throw refuse(`${branch} exists on ${routeName()} but ${id} has no claim history; the coordinator resolves it`);
-      baseline = priorClaims[0].baseline;
+      // The last start on another task's branch stays while this branch holds it; a branch made again since then began
+      // with the claim after it (DH-2850).
+      const early = priorClaims.findLastIndex((r) => r.on);
+      if (early >= 0 && git(call.project, ['merge-base', '--is-ancestor', priorClaims[early].baseline, taskSha], { allowFail: true }).ok) ({ baseline, on: startedOn } = priorClaims[early]);
+      else baseline = (priorClaims[early + 1] ?? priorClaims[0]).baseline;
     }
   } else {
     const specs = [`+refs/heads/${base}:${routeRef(base)}`];
@@ -163,7 +243,7 @@ function claimPlan(model, id, actor, settings) {
     extraRefs = [`${baseline}:refs/heads/${branch}`];
     leases = [`refs/heads/${branch}:`];
   }
-  return { message: `${actor.id} claims ${id}`, changes: [newReceipt('claim', id, { taskVersion: t.version, branch, baseline, paths }, actor, 'implementer')], extraRefs, leases, shared, restart, note: retiredNote(model, t) };
+  return { message: `${actor.id} claims ${id}`, changes: [newReceipt('claim', id, { taskVersion: t.version, branch, baseline, paths, ...(startedOn && { on: startedOn }) }, actor, 'implementer')], extraRefs, leases, shared, restart, note: retiredNote(model, t) };
 }
 
 const plain = (message) => Object.assign(new Error(message), { plain: true });
@@ -173,11 +253,12 @@ export default {
   claim(opts) {
     const id = opts._[0];
     const actor = makeActor(opts, call.env);
-    let shared = [], restart, mismatches = [], note;
+    let shared = [], restart, mismatches = [], note, receipt;
     const res = write(opts, actor, (model) => {
       // Read first, so an invalid setting fails on any ledger.
-      const plan = claimPlan(model, id, actor, parallelSettings(model.hb));
+      const plan = claimPlan(model, id, actor, parallelSettings(model.hb), { on: opts.on, hint: true });
       ({ shared, restart, note } = plan);
+      [[receipt]] = plan.changes;
       mismatches = branchMismatches(model, task(model, id));
       return plan;
     });
@@ -185,7 +266,7 @@ export default {
     for (const m of mismatches) out('stderr', `warning: ${mismatchText(m)}\n`);
     restartNote(`hb/task/${id}`, restart);
     sharedNotes(id, shared);
-    print(opts, { id, ledger: res.commit, branch: `hb/task/${id}`, ...(mismatches.length && { mismatches }) }, `${actor.id} claimed ${id} on hb/task/${id}`);
+    print(opts, { id, ledger: res.commit, branch: `hb/task/${id}`, receipt, ...(mismatches.length && { mismatches }) }, `${actor.id} claimed ${id} on hb/task/${id}${receipt.on ? `, started on the reviewed branch of ${receipt.on} at ${receipt.baseline.slice(0, 12)}; it lands after ${receipt.on}` : ''}`);
     printNext(opts, [id], actor, res.after);
   },
 
@@ -288,6 +369,11 @@ export default {
     const drift = branchRelease === active;
     if (drift && !opts.drift) return reply('no-op', { release: active, head }, `${id} needs no refresh: ${branch} already names the active harness ${active}; nothing was merged or pushed. To merge newer ${integration} commits on the same release, run hb task refresh ${id} --drift.`);
 
+    // A merge would bring the integration branch in beside the first task's commits, and the review range would then
+    // cover both tasks (DH-2850).
+    const first = d.startedOn && model.derived(d.startedOn.task);
+    if (first && !landed(first.stage) && !ended(first.stage)) throw refuse(`${id} was started on ${first.id}, which is at ${first.stage} and has not landed; nothing was merged. Land ${first.id} first, then run this command again.`);
+
     // Who may push this branch: its claimant, its coordinator or its PO, and no one else.
     const allowed = [d.claim?.actor.id, ...effectiveRoles(model, t).po.actors, ...effectiveRoles(model, t).coordinator.actors].filter(Boolean);
     const mayPush = allowed.includes(actor.id) || coordinatorFor(model, t, actor.id);
@@ -321,7 +407,8 @@ export default {
       const files = git(dir, ['-c', 'core.quotePath=false', 'diff', '--name-only', '--diff-filter=U'], { allowFail: true }).out.split('\n').filter(Boolean);
       drop();
       // hb pump matches the words "conflicts in" to skip this one task: keep them.
-      if (files.length) throw new Error(`merging ${routeName()}/${integration} into ${branch} conflicts in ${files.join(', ')}; nothing was pushed and ${branch} is unchanged. Resolve it by hand:\n${refreshRoute(id, integration, dir)}`);
+      const repair = mayPush ? `Let the conflict workflow resolve it on the task branch:\nhb run hornbook-conflict --task ${id} --as ${actor.id}\nOr resolve it by hand:` : 'Resolve it by hand:';
+      if (files.length) throw new Error(`merging ${routeName()}/${integration} into ${branch} conflicts in ${files.join(', ')}; nothing was pushed and ${branch} is unchanged. ${repair}\n${refreshRoute(id, integration, dir)}`);
       throw new Error(`merging ${routeName()}/${integration} into ${branch} failed: ${merged.err || `git exited ${merged.status}`}; nothing was pushed and ${branch} is unchanged.`);
     }
     const to = git(dir, ['rev-parse', 'HEAD']).out;
@@ -422,7 +509,7 @@ export default {
         const all = [...(model.receipts.get('*') ?? []), ...valid];
         const owned = withOwner(model, t);
         const role = roleFor(model, t, 'po', actor.id) ? 'po' : roleFor(model, owned, 'owner', actor.id) ? 'owner' : null;
-        if (!role) no(`${actor.id} may not record it; only its PO (${t.meta.po || 'none'}), its owner (${owned.meta.owner || 'none'}) or a delegate either recorded may`);
+        if (!role) no(`${actor.id} may not record it; only its PO (${holderOf(model, t, 'po') || 'none'}), its owner (${ownerHolder(model, t) || 'none'}) or a delegate either recorded may`);
         const d = model.derived(id);
         if (d.stage === CLOSED) no('it is CLOSED');
         else if (STAGE[d.stage] >= STAGE.ACCEPTANCE) no(`it is already ${d.stage}`);
@@ -522,7 +609,7 @@ export default {
         const t = model.tasks.get(id);
         if (!t) { no('there is no such task'); continue; }
         const role = coordinatorFor(model, t, actor.id) ? 'coordinator' : roleFor(model, t, 'po', actor.id) ? 'po' : null;
-        if (!role) no(`${actor.id} may not record it; only its coordinator (${t.meta.coordinator || 'none'}), its PO (${t.meta.po || 'none'}) or a delegate of either may`);
+        if (!role) no(`${actor.id} may not record it; only its coordinator (${holderOf(model, t, 'coordinator') || 'none'}), its PO (${holderOf(model, t, 'po') || 'none'}) or a delegate of either may`);
         const d = model.derived(id);
         if (d.stage !== 'DONE') { no(`it is ${d.stage}, not DONE; a landing is recorded after the owner's acceptance`); continue; }
         if (d.condition === 'PAUSED') { no('it is paused; its PO resumes it first'); continue; }
@@ -586,6 +673,34 @@ export default {
       if (id !== '*' && after.derived(id).condition === 'PAUSED') throw new Error(`${actor.id} may not resume ${id}: a paused task is resumed by its PO, its owner, a person the PO delegated, or, while the task's po and owner are both agents, the human owner its latest accepted handover names or, without one, the project's human owner; nothing recorded and ${id} stays paused`);
     });
   },
+  // The coordinator's yes to landing (DH-2970): with pump.landAfterYes the pump lands a task only after it. It names the
+  // reviewed commit, so work reviewed later needs one of its own; it is no acceptance and no gate reads it.
+  'land-yes'(opts) {
+    const named = opts._.map((w) => { const [, id, commit] = /^([^@]+)@([0-9a-f]{7,40})$/i.exec(w) ?? []; return { id, commit: commit?.toLowerCase() }; });
+    if (!named.length || named.some((n) => !n.id)) throw new Error('usage: land-yes <id>@<reviewed commit>... --as <coordinator>');
+    const actor = makeActor(opts, call.env);
+    let fresh;
+    const res = write(opts, actor, (model) => {
+      const problems = [];
+      fresh = new Map();
+      for (const { id, commit } of named) {
+        const no = (why) => problems.push(`${id}: ${why}`);
+        const t = model.tasks.get(id);
+        if (!t) { no('there is no such task'); continue; }
+        if (!coordinatorFor(model, t, actor.id)) { no(`${actor.id} may not say it; only its coordinator (${holderOf(model, t, 'coordinator') || 'none'}) or a delegate of theirs may`); continue; }
+        const d = model.derived(id);
+        if (d.stage !== 'VERIFY') no(`it is ${d.stage}, not VERIFY; a yes is given to a reviewed change`);
+        else if (d.condition === 'PAUSED') no('it is paused; its PO resumes it first');
+        else if (!d.reviewedHead?.startsWith(commit)) no(`${commit} is not its reviewed commit, which is ${d.reviewedHead ?? 'not known here'}`);
+        else if (!d.landYes) fresh.set(id, newReceipt('land-yes', id, { head: d.reviewedHead }, actor, 'coordinator'));
+      }
+      if (problems.length) throw refuse(`nothing recorded:\n  ${problems.join('\n  ')}`);
+      return fresh.size ? { message: `${actor.id} says yes to landing ${[...fresh.keys()].join(', ')}`, changes: [...fresh.values()] } : null;
+    });
+    const ids = [...new Set(named.map((n) => n.id))], written = [...fresh.keys()];
+    print(opts, { ids, written, ledger: res.commit ?? null },
+      written.length ? `${written.join(', ')} may land at the commit named; work reviewed later needs a yes of its own` : `nothing written: ${ids.join(', ')} already has this yes`);
+  },
   // A start hold (DH-2146): the pump's READY approval and the automatic choice of the next task to claim (hb task next, the
   // brief's claim plan) leave a held REFINING or READY task alone until --clear, or until the --until task is DONE or CLOSED.
   'start-hold'(opts) {
@@ -610,6 +725,22 @@ export default {
       : `${id} is held from the pump's READY approval and the automatic claim (${reason})${until ? ` until ${until} is DONE` : ''}; clear it with hb task start-hold ${id} --clear --reason "<why>"`);
   },
 
+  // Somebody checked why a paused or held task waits and the reason still holds (DH-2978), so hb brief leaves the task out
+  // of its long waits for a week. It moves nothing: the pause or hold, its reason and its start stay as they are.
+  'still-waits'(opts) {
+    const id = opts._[0];
+    const reason = typeof opts.reason === 'string' ? scrub(opts.reason).replace(/\s+/g, ' ').trim() : '';
+    if (!id || !reason) throw new Error('usage: still-waits <id> --reason "<one sentence>" --as <coordinator or PO>');
+    const actor = makeActor(opts, call.env);
+    write(opts, actor, (model) => {
+      const d = model.derived(task(model, id).id);
+      decides(model, id, actor, ['coordinator', 'po'], 'record a check of why it waits for');
+      if (ended(d.stage) || !(d.condition === 'PAUSED' || d.groomHold || d.startHold)) throw refuse(`${id} is neither paused nor held, so it has no reason to check; nothing recorded`);
+      return { message: `Check why ${id} waits`, changes: [newReceipt('still-waits', id, { reason }, actor, coordinatorFor(model, task(model, id), actor.id) ? 'coordinator' : 'po')] };
+    });
+    print(opts, { id, type: 'still-waits', reason }, `recorded that ${id} still waits (${reason}); hb brief names it again after a week`);
+  },
+
   // Prepare an object only; the host pushes it together with the integration ref under leases.
   'integration-fence'(opts) {
     guardWrite();
@@ -622,12 +753,28 @@ export default {
 
   // Read only: would a verify receipt for base..head pass the ACCEPTANCE range conditions? Exit 0 either way.
   'integration-check'(opts) {
+    const check = (model, { id, base, head }) => {
+      task(model, id);
+      const d = deriveTask(model, id, { repo: call.project, probe: { base, head } });
+      return { ledger: model.commit, id, stage: d.stage, ...d.probe, reviewedHead: d.reviewedHead, batchBaseline: d.batchBaseline };
+    };
+    const commit = value => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
+    if (opts.batch !== undefined) {
+      if (!opts.json || opts._.length || opts.base !== undefined || opts.head !== undefined || opts.ref !== undefined || opts.noFetch)
+        throw new Error('usage: integration-check --batch JSON --json');
+      if (Buffer.byteLength(opts.batch) > 20 * 1024) throw new Error('integration-check batch exceeds 20 KiB');
+      let ranges;
+      try { ranges = JSON.parse(opts.batch); } catch { throw new Error('invalid integration-check batch JSON'); }
+      if (!Array.isArray(ranges) || !ranges.length || ranges.length > 128 ||
+          ranges.some(r => typeof r?.id !== 'string' || !r.id.trim() || !commit(r.base) || !commit(r.head) || Object.keys(r).length !== 3))
+        throw new Error('integration-check batch needs 1 to 128 ranges with id, base and head (full commits)');
+      const model = load(opts);
+      const results = ranges.map(r => ({ base: r.base, head: r.head, ...check(model, r) }));
+      return print(opts, { ledger: model.commit, results });
+    }
     const [id] = opts._;
-    for (const k of ['base', 'head']) if (!/^[0-9a-f]{40}$/.test(opts[k] ?? '')) throw new Error(`--${k} must be a full commit id`);
-    const model = load(opts);
-    task(model, id);
-    const d = deriveTask(model, id, { repo: call.project, probe: { base: opts.base, head: opts.head } });
-    const data = { ledger: model.commit, id, stage: d.stage, ...d.probe, reviewedHead: d.reviewedHead, batchBaseline: d.batchBaseline };
+    for (const k of ['base', 'head']) if (!commit(opts[k])) throw new Error(`--${k} must be a full commit id`);
+    const data = check(load(opts), { id, base: opts.base, head: opts.head });
     print(opts, data, (x) => (x.ok ? `${id}: ${opts.base.slice(0, 12)}..${opts.head.slice(0, 12)} may be integrated` : [`${id}: not ready to integrate:`, ...x.problems.map((p) => `  ${p}`)].join('\n')));
   },
 
@@ -657,7 +804,7 @@ export default {
     const res = write(opts, actor, (model) => {
       const t = task(model, id);
       const role = coordinatorFor(model, t, actor.id) ? 'coordinator' : roleFor(model, t, 'po', actor.id) ? 'po' : roleFor(model, t, 'owner', actor.id) ? 'owner' : null;
-      if (!role) throw refuse(`${actor.id} may not add evidence to ${id}; only the coordinator (${t.meta.coordinator || 'unset'}), the PO (${t.meta.po || 'unset'}), the owner (${ownerHolder(model, t) || 'unset'}) or a delegate they recorded may`);
+      if (!role) throw refuse(`${actor.id} may not add evidence to ${id}; only the coordinator (${holderOf(model, t, 'coordinator') || 'unset'}), the PO (${holderOf(model, t, 'po') || 'unset'}), the owner (${ownerHolder(model, t) || 'unset'}) or a delegate they recorded may`);
       const listed = kept.map(({ name, bytes, sha256 }) => ({ name, bytes, sha256 }));
       return {
         message: `Keep evidence for ${id}`,

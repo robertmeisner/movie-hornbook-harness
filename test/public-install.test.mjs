@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
+import { beforeTag, readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
 
 test('the public film check follows a stable 0.12 release and verifies its commit', () => {
   const sha = 'a'.repeat(40)
@@ -32,6 +32,9 @@ test('the film check refuses the wrong release or builder before running the sam
   assert.throws(() => verifyBuild(dir, film, hb), /Unexpected commit for movie/)
   save({ movie: film, base: { ...hb, commit: 'd'.repeat(40) } })
   assert.throws(() => verifyBuild(dir, film, hb), /Unexpected commit for base/)
+  // The version passes under its other tag name, so only the missing files of this empty build stop the check.
+  save({ movie: film, base: { ...hb, tag: 'v0.12.1' } })
+  assert.throws(() => verifyBuild(dir, film, hb), /ENOENT/)
   save({ movie: film })
   assert.throws(() => verifyBuild(dir, film, hb), /Unexpected tag for base/)
 })
@@ -40,8 +43,17 @@ test('the check of a published version takes its steps from README.md', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
   const steps = Object.values(readmeSteps(readme)).flat()
   for (const command of ['git -C hornbook-for-film rev-parse HEAD', 'node ../hornbook-for-film/bin/hb.mjs',
-    'git config --global user.email "<your noreply address>"', 'drift none']) assert.ok(steps.includes(command), command)
+    'git config --global user.email "<your noreply address>"', 'hb:default', '"disk": { "runGB": 5 }', 'Setup files to save', 'drift none']) assert.ok(steps.includes(command), command)
   for (const step of steps) {
     assert.throws(() => readmeSteps(readme.replaceAll(step, 'something else')), /README\.md no longer holds/, step)
   }
+})
+
+test('a version without a public tag is tested from a local copy, but never after its release', () => {
+  const found = () => 'a'.repeat(40) + '\trefs/tags/v0.3.1', missing = () => ''
+  assert.equal(beforeTag('push', 'v0.3.1', missing), true)
+  assert.equal(beforeTag('push', 'v0.3.1', found), false)
+  assert.equal(beforeTag('release', 'v0.3.1', found), false)
+  assert.throws(() => beforeTag('release', 'v0.3.1', missing), /v0\.3\.1 is released, but its tag is missing/)
+  assert.throws(() => beforeTag('push', 'v0.3.1', () => { throw Error('no answer') }), /no answer/)
 })

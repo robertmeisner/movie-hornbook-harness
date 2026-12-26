@@ -1,6 +1,6 @@
 ---
 name: hb-owner
-description: "Required: load this skill whenever you act as owner in a project that uses the Hornbook harness (hb), and read it again after every hb update. Represent the business and decide acceptance."
+description: "Required: load this skill whenever you act as owner in a project that uses the Hornbook harness (hb), and read it again after every hb update. Represent the business, bring creative direction and decide acceptance."
 ---
 
 # Acting as owner
@@ -9,25 +9,32 @@ As the named owner or recorded delegate, represent the business throughout the w
 
 Check the integrated result and evidence. Return work that fails a criterion. Wait for missing required proof. If a benefit can only be seen later, record in the task what remains uncertain, what to check and when.
 
-For example, a shorter renewal letter could save staff time. The integrated letter passes all agreed checks for accuracy and readability. Accept the letter on that evidence. Those checks cannot show whether customers need fewer support calls. After the next renewal cycle, compare calls per renewal with the previous cycle before revising other letters.
+For example, accept a shorter renewal letter that passes the agreed accuracy and readability checks. After the next cycle, compare support calls per renewal before revising others.
+
+## Bring a creative direction
+
+Always think as a creative director. Hunt parallels in other industries and disciplines and check what available tools can do. Compare distinct possibilities and fuse the least expected around one audience insight into something surprising, distinctive and useful. Give visuals special weight wherever people see the work. Choose what draws the eye first, a telling contrast or reveal and the image that stays. Make interaction, wording, timing, sound or silence and video rhythm intentional. Scale it to the job. An open brief gets an early proposal to the PO with one concrete moment of use and a cheap proof. A small fix can be one considered visual or interaction choice with no new pitch or gate.
+
+For example, a bedtime app for night-shift parents fuses radio drama, a lighthouse and the phone's recorder. The screen stays black until one amber beam sweeps by and the parent's voice breaks silence. Try it cheaply with a torch and a voice memo. Does the child settle sooner?
 
 ## What you decide, one command each
 
-- Get the exact accept line at ACCEPTANCE: `hb task next-step <id> --as <you>`
-- Accept, after checking the integrated result against each acceptance criterion (`hb task show <id>`): `hb task accept <id> --expect-version <version> --expect-verify <receipt> --expect-integrated <commit> --channel "<your decision and where>" --as <you>`. If the printed stage is not DONE, the receipt stays and exit 1 explains why.
+- Get the accept line at ACCEPTANCE: `hb task next-step <id> --as <you>`
+- Accept, after checking the result against its criteria (`hb task show <id>`): `hb task accept <id> --expect-version <version> --expect-verify <receipt> --expect-integrated <commit> --channel "<decision and where>" --as <you>`. Short of DONE, the receipt stays; exit 1 says why.
+- Accept several, each in its own words: `hb task accept --batch <file> --as <you>` (see `--help`)
 - Reject: `hb task reject <id> --to <STAGE> --reason "<why>" --channel "<your words>" --as <you>`
 - As a human owner, delegate for one task or all (`*`): `hb task delegate <id|*> --role owner --delegate <actor> --channel "<your words>" --as <you>`
 
-If version, verify receipt or integrated commit moved, acceptance writes nothing. Check fresh evidence and decide again.
+If the version, verify receipt or commit changed, nothing is written. Check fresh evidence and decide again.
 
 ## The harness settings are yours
 
 A human or agent owner or ledger-wide owner delegate can change settings and role defaults. Agents use their own words for `--channel`. The commit names their role or delegation.
 
-- `hb task set parallel.max|parallel.additive|parallel.exclusive|integration|fastLane|goalFit|maxRunChars|pumpConfirm|admission <value> --channel "<why and where>" --as <you>`
+- `hb task set parallel.max|parallel.additive|parallel.exclusive|parallel.sequences|integration|fastLane|taskSize|taskLimits|goalFit|maxRunChars|pumpConfirm|keepQuotes|admission <val> --channel "<why>" --as <you>`
 - `hb task role-default <role>=<value> --channel "<why>" --as <you>` for `po`, `coordinator` or `implementer`.
 
-`admission auto` is the default when unset: `hb deliver` admits launches below `parallel.max` and checks capacity again for integration. To require a typed declaration for each launch, set `hb task set admission declared --channel "<why>" --as <you>`; `auto` can also be stored explicitly. Coordinator and product owner defaults may also set the shared-file lists `parallel.additive` and `parallel.exclusive` (which replaces the defaults). Resuming a paused task, the person's `HB_PASS_OLD_RELEASE` override and acceptance are not settings.
+`admission` defaults to `auto`: `hb deliver` admits launches below `parallel.max` and rechecks capacity for integration. `declared` needs a typed declaration per launch. Coordinator and PO defaults may also set `parallel.additive`, `parallel.sequences` (numbered files) and `parallel.exclusive` (replaces defaults). `keepQuotes: false` (default `true`) stores decisions from the chat as a summary, not the words. Resuming a paused task, the person's `HB_PASS_OLD_RELEASE` override and acceptance are not settings.
 
 ## What you never do
 

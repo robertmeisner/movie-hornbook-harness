@@ -1,15 +1,16 @@
 // hb task commands for grooming and READY: record, findings, adjudicate, the fast lane, rechecks, ready, holds, override, scope-change and groom (DH-2298).
 // Shared state and helpers come from task.mjs, which imports this module: read them only inside functions, never at load.
-import { fastLaneSettings, fastLaneDiff, fastLaneCriteriaProblem, fastLaneEmptyFields, fastLaneHarnessProblem } from '../lib/fast-lane.mjs';
+import { fastLaneSettings, selectedLane, fastLaneDiff, fastLaneCriteriaProblem, fastLaneEmptyFields, fastLaneHarnessProblem } from '../lib/fast-lane.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { maskValue } from '../lib/private-email.mjs';
-import { CHECKLIST, appendNote, NORMATIVE_FIELDS, NORMATIVE_SECTIONS, SECTIONS, canonical, openQuestions, parseTask, runBudget, taskCheckFinding, taskVersion } from '../lib/format.mjs';
+import { appendNote, NORMATIVE_FIELDS, NORMATIVE_SECTIONS, SECTIONS, canonical, normativeValues, openQuestions, parseTask, runBudget, sizeWord, taskCheckFinding, taskVersion, withExactWords } from '../lib/format.mjs';
 import { dirtyFiles, git } from '../lib/ledger.mjs';
 import { expectedChildren, loadRules, parallelSettings, pausedRuns, refuse, startHoldText } from '../lib/groom.mjs';
+import { addSection, isAsked, mergeCard, sectionInner, setSection } from '../lib/merge-card.mjs';
 import { lastGroomSplit } from '../lib/split.mjs';
-import { CLOSED, STAGE, countedReceipts, decider, liveBranch, makeActor, pumpConfirmSetting, rejectsAll, recordEvidenceProblem, snapshotFile, taskObservations, continuingVersions, versionContinues } from '../lib/state.mjs';
+import { CLOSED, SEVERITIES, STAGE, SUMMARY_TYPES, adviceText, approvingVerdict, countedReceipts, decider, liveBranch, makeActor, pumpConfirmSetting, rejectsAll, recordEvidenceProblem, snapshotFile, taskObservations, unknownSeverity, continuingVersions, versionContinues, versionValues } from '../lib/state.mjs';
 import { DIGEST, checkProposal, evidenceProblems, selectSubject, selectionOf } from '../lib/adjudicate.mjs';
 import { checkProposal as checkRecheckProposal, freshnessProblems, receiptFindings, resolveCommit, sources as recheckSources, target as recheckTarget } from '../lib/recheck.mjs';
 import { MAX_REQUEST_CHARS, acceptanceAnswers, acceptanceRequest, adjudicationAnswers, askAdjudication, acceptanceSources, callJev, codePassages, receiptCite, requestSize, scrub } from '../lib/jev.mjs';
@@ -17,7 +18,7 @@ import { manifestName, statePath, currentWorkflow, sharedWorkflowFile } from '..
 import { readRunJournal } from '../lib/run-journal.mjs';
 import { pumpLanding } from '../lib/pump-landing.mjs';
 import { workflowRef } from '../lib/remotes.mjs';
-import { assertTaskTarget, call, chatLimits, chatWords, checksNoneDeclaration, checksNoneRefusal, commands, control, coordinatorFor, decides, EMPTY_PO, fastLaneProposalOf, goalFitHow, hasGoalFit, load, MASKED_TYPES, newReceipt, out, mainCheckout, print, printNext, roleFor, setMetaField, sizeOf, TARGET_FIELDS, task, write } from '../task.mjs';
+import { assertTaskTarget, call, chatLimits, chatWords, checksNoneDeclaration, checksNoneRefusal, commands, control, coordinatorFor, decides, EMPTY_PO, fastLaneProposalOf, goalFitHow, hasGoalFit, holderOf, load, MASKED_TYPES, newReceipt, out, mainCheckout, print, printNext, readJson, roleFor, setMetaField, sizeOf, TARGET_FIELDS, task, write } from '../task.mjs';
 
 // Receipt types a workflow run produces; decisions, claims and releases have their own commands.
 const BATCH_TYPES = new Set(['draft', 'grill', 'recheck', 'review', 'run', 'verify']);
@@ -138,37 +139,6 @@ function recheckCoverage(model, id, findings, selected, head) {
 
 // --- applying a groomed proposal ---
 
-// The text between one section's marker lines, exactly as the file holds it; null when the file has no such section.
-function sectionInner(text, key) {
-  const s = SECTIONS[key];
-  const begin = `<!-- ${s.marker}:BEGIN -->`;
-  const end = `<!-- ${s.marker}:END -->`;
-  const a = text.indexOf(begin);
-  const b = a < 0 ? -1 : text.indexOf(end, a);
-  return a >= 0 && b > a ? text.slice(a + begin.length, b) : null;
-}
-
-const sectionBlock = (key, inner) => {
-  const s = SECTIONS[key];
-  return `## ${s.title}\n\n<!-- ${s.marker}:BEGIN -->${inner ?? '\n'}<!-- ${s.marker}:END -->`;
-};
-
-// A section the task file lacks is appended; its markers are what the parser reads, so its place does not matter.
-function addSection(raw, key, inner) {
-  return `${raw.replace(/\s*$/, '')}\n\n${sectionBlock(key, inner)}\n`;
-}
-
-// Replaces one section's content, or adds the section when the file has no complete markers for it.
-function setSection(raw, key, inner) {
-  const s = SECTIONS[key];
-  const begin = `<!-- ${s.marker}:BEGIN -->`;
-  const end = `<!-- ${s.marker}:END -->`;
-  const a = raw.indexOf(begin);
-  const b = a < 0 ? -1 : raw.indexOf(end, a);
-  if (a < 0 || b <= a) return addSection(raw, key, inner);
-  return raw.slice(0, a + begin.length) + inner + raw.slice(b);
-}
-
 // Appends checklist lines to a section, keeping the lines already there.
 function appendSection(raw, key, content) {
   const inner = sectionInner(raw, key);
@@ -186,14 +156,11 @@ function applyProposal(raw, proposalText) {
   return text;
 }
 
-// The proposal's open questions the task does not have yet.
-function applyQuestions(raw, proposalText) {
-  const have = new Set();
-  for (const line of parseTask(raw).sections.questions.split('\n')) {
-    const m = line.match(CHECKLIST);
-    if (m) have.add(m[2].trim());
-  }
-  const add = openQuestions(parseTask(proposalText)).map((q) => q.text.trim()).filter((text) => !have.has(text));
+// The proposal's open questions the task does not have yet, answered ones included. A question the run loaded is not the
+// drafter's: when its line reads differently now, a person wrote on it or took it off.
+function applyQuestions(raw, proposalText, loaded) {
+  const have = [raw, loaded].filter(Boolean).flatMap((text) => parseTask(text).sections.questions.split('\n'));
+  const add = openQuestions(parseTask(proposalText)).map((q) => q.text.trim()).filter((text) => !isAsked(have, text));
   return add.length ? appendSection(raw, 'questions', add.map((text) => `- [ ] ${text}`).join('\n')) : raw;
 }
 
@@ -265,7 +232,7 @@ const RECORD_EXAMPLES = {
   draft: { taskVersion: '0'.repeat(64) },
   grill: { taskVersion: '0'.repeat(64), findings: [] },
   run: { run: '<run-id>', head: '<run-head>', verdict: 'passed' },
-  review: { base: '<batch-baseline>', head: '<reviewed-head>', findings: [] },
+  review: { base: '<the batch baseline hb task status prints; leave base out only if you read the whole change of a claimed task>', head: '<reviewed-head>', findings: [] },
   verify: { integrated: '<integrated-commit>', integration: '<target-branch>', range: { base: '<base>', head: '<integrated-commit>' }, reviewedHead: '<reviewed-head>', checks: [] },
   adjudication: { subject: 'task', dispositions: [] },
   recheck: { subject: 'task', taskVersion: '0'.repeat(64), findings: [] },
@@ -277,8 +244,40 @@ const RECORD_EXAMPLES = {
 
 const RECORD_EXAMPLE_TYPES = Object.keys(RECORD_EXAMPLES).join(', ');
 
+// Why a hand-recorded grill, recheck or review would be lost on every gate, or null (DH-2701). It is checked here and not in
+// validateReceipt, which also decides whether an old receipt counts. A missing or malformed field is left to that check.
+function lostReview({ findings, verdict, coverage }) {
+  const list = Array.isArray(findings) ? findings.filter(Boolean) : [];
+  const unknown = list.filter((f) => f.severity && unknownSeverity(f));
+  const words = `${SEVERITIES.slice(0, -1).join(', ')} or ${SEVERITIES.at(-1)}`;
+  if (unknown.length) return `${unknown.map((f) => `finding ${f.id} has severity ${JSON.stringify(f.severity)}`).join('; ')}; no gate counts any word but ${words}: write one of these`;
+  if (approvingVerdict(verdict) || list.some((f) => f.severity === 'blocker') || (Array.isArray(coverage) && coverage.some((c) => c?.result === 'unresolved'))) return null;
+  return `the verdict ${JSON.stringify(verdict)} would hold nothing back, because no finding is a blocker; mark what must change as a blocker, or write the verdict approve`;
+}
+
+// Why the exact words of a hand-recorded check of a task's text could never go in, or null (DH-2868). They are read as the
+// receipt will hold them, with e-mail addresses masked, against the text the check names.
+function lostWords(model, t, data) {
+  const worded = (Array.isArray(data.findings) ? data.findings : []).filter((f) => f?.replace !== undefined);
+  if (!worded.length) return null;
+  const values = data.taskVersion === t.version ? normativeValues(t) : versionValues(model, data.taskVersion);
+  if (!values) return `the backlog holds no text of version ${data.taskVersion}, so the exact words of finding ${worded[0].id} cannot be checked`;
+  const problems = maskValue(worded).map((f) => [f.id, withExactWords(values, f).problem]).filter(([, problem]) => problem);
+  return problems.length ? problems.map(([id, problem]) => `finding ${id}: ${problem}`).join('; ') : null;
+}
+
+// The findings whose exact words can go into the current text together, in the order they were recorded.
+function wordsToPutIn(t, derived) {
+  let values = normativeValues(t);
+  return (derived.exactWords?.findings ?? []).filter((w) => {
+    const put = w.why ? {} : withExactWords(values, w.finding);
+    if (put.values) values = put.values;
+    return !!put.values;
+  }).map(({ receipt, finding: f }) => ({ receipt, finding: f.id, section: f.section ?? null, replace: f.replace }));
+}
+
 // A resume carries the owner in force (ownerInForce), which only hb task resume may write.
-const OWN_COMMANDS = ['claim', 'heartbeat', 'release', 'po-decision', 'owner-decision', 'migrated', 'fast-lane', 'fast-lane-diff', 'path-change', 'role-change', 'interpretation', 'close', 'reopen', 'direct', 'goal-fit', 'fixes', 'resume', 'answer', 'handover', 'landing', 'groom-hold', 'start-hold', 'evidence'];
+const OWN_COMMANDS = ['claim', 'heartbeat', 'release', 'po-decision', 'owner-decision', 'migrated', 'fast-lane', 'fast-lane-diff', 'path-change', 'role-change', 'interpretation', 'close', 'reopen', 'direct', 'goal-fit', 'fixes', 'resume', 'answer', 'handover', 'handover-summary', 'landing', 'groom-hold', 'start-hold', 'still-waits', 'land-yes', 'evidence', ...SUMMARY_TYPES.keys()];
 
 export default {
 
@@ -292,14 +291,25 @@ export default {
     }
     if (OWN_COMMANDS.includes(type)) throw new Error(`${type} has its own command${{ resume: `: hb task resume ${id} --channel "<your words>" --as <you>`, landing: ': hb task landed <id>... --on <branch> --commit <sha> --channel "<your words>" --as <coordinator>', evidence: `: hb task evidence ${id} --file <path> --as <the coordinator, PO, owner or a delegate they recorded>`, 'role-change': `: edit the role fields in the task file and run hb task save ${id} --as <the coordinator, PO, owner or a delegate they recorded>` }[type] ?? ''}`);
     const actor = makeActor(opts, call.env);
-    const fields = JSON.parse(fs.readFileSync(opts.file, 'utf8'));
+    const fields = readJson(opts.file, 'file');
+    const lost = ['grill', 'recheck', 'review'].includes(type) ? lostReview(fields) : null;
+    if (lost) throw refuse(`${id} ${type}: ${lost}; nothing recorded`);
+    let note = '';
+    let filled = false;
     const res = write(opts, actor, (model) => {
       const t = task(model, id);
       // The two types that are another role's decision take the same check as their own command, so record is no way round it.
       if (type === 'scope-change') decides(model, id, actor, ['po'], 'change the scope of');
       if (type === 'dependency-override') decides(model, id, actor, ['coordinator', 'po'], 'override');
       const extra = type === 'draft' || (type === 'grill' && !fields.taskVersion) || (type === 'recheck' && fields.subject === 'task' && !fields.taskVersion) ? { taskVersion: t.version } : {};
-      const data = { ...extra, ...fields };
+      // The VERIFY gate counts a review only from the batch baseline (state.mjs); a review of another range is kept for hb task direct.
+      const batch = type === 'review' ? model.derived(id).batchBaseline : null;
+      filled = Boolean(batch) && !fields.base;
+      const data = { ...extra, ...fields, ...(filled && { base: batch }) };
+      if (filled) note = `the file names no base, so it is recorded as a review of the whole change since ${batch}, the commit ${id} was claimed on`;
+      else note = batch && data.base !== batch ? `it does not count for this batch: its base is ${data.base}, and ${id} was claimed on ${batch}. If you read the whole change, record it again without a base; only hb task direct takes a review of another range` : '';
+      const wordless = type === 'grill' || (type === 'recheck' && data.subject === 'task') ? lostWords(model, t, data) : null;
+      if (wordless) throw refuse(`${id} ${type}: ${wordless}; nothing recorded`);
       if (type === 'verify') {
         const none = checksNoneDeclaration();
         if (none) throw refuse(`${id}: ${checksNoneRefusal(none)}`);
@@ -310,13 +320,13 @@ export default {
       if (data.coverage !== undefined && !(type === 'review' || (type === 'recheck' && data.subject === 'code'))) throw new Error('coverage requires a code review or recheck');
       return { message: `${type} ${id}`, changes: [newReceipt(type, id, attestCoverage(model, id, data, actor, [], type), actor, opts.role ?? fields.role ?? 'reviewer')] };
     });
-    print(opts, { id, type, ledger: res.commit }, `recorded ${type} for ${id}`);
+    print(opts, { id, type, ledger: res.commit, ...(note && { note }) }, `recorded ${type} for ${id}${note && `${filled ? ':' : ', but'} ${note}`}`);
     printNext(opts, [id], actor, res.after);
   },
 
   // Writes several receipts in one commit, skipping receipts that already exist for the same run and node.
   'record-batch'(opts) {
-    const batch = JSON.parse(fs.readFileSync(opts.file, 'utf8'));
+    const batch = readJson(opts.file, 'file');
     // Masked as newReceipt masks them, so a run recorded again compares equal to its receipts already written.
     if (Array.isArray(batch.receipts)) batch.receipts = batch.receipts.map((r) => (MASKED_TYPES.has(r?.type) ? maskValue(r) : r));
     const actor = makeActor(opts, call.env);
@@ -395,11 +405,15 @@ export default {
         const t = task(model, batch.proposal.task);
         const content = batch.proposal.content.replace(/\r\n/g, '\n');
         const final = taskVersion(parseTask(content));
+        // The card as the run loaded it; a proposal of an older hb has none and is recorded without the join.
+        const { loaded } = batch.proposal;
         if (t.version === final) {
-          if (batch.note) {
-            const text = applyNote(applyQuestions(t.raw, content), batch.note);
-            if (text !== t.raw) changes.push([t.file, text]);
-          }
+          // A first recording can find the final version when the refinement changed only questions, notes or other fields.
+          const first = loaded && !(batch.receipts ?? []).some(exists);
+          let text = t.raw;
+          if (batch.note) text = applyNote(applyQuestions(t.raw, content, loaded), batch.note);
+          else if (first) text = mergeCard(loaded, t.raw, content);
+          if (text !== t.raw) changes.push([t.file, text]);
         } else if (t.version === batch.proposal.expectVersion) {
           // A groomed proposal changes the version of a task someone holds a claim on only when hb admitted the run with
           // --claimed from the task's coordinator or PO (the run message names who); otherwise the whole batch is refused.
@@ -408,17 +422,17 @@ export default {
           const claimant = model.derived(t.id).claim?.actor.id;
           const by = batch.proposal.claimedBy;
           if (claimant && !(by && (coordinatorFor(model, t, by) || roleFor(model, t, 'po', by)))) {
-            throw new Error(`${t.id} is claimed by ${claimant}, and run ${batch.proposal.run ?? 'unknown'} was not started with --claimed by its coordinator (${t.meta.coordinator || 'none'}) or PO (${t.meta.po || 'none'})${by ? `; ${by} passed it` : ''}; proposal refused, nothing recorded. Release the claim and record the run again, or groom the task again with --claimed`);
+            throw new Error(`${t.id} is claimed by ${claimant}, and run ${batch.proposal.run ?? 'unknown'} was not started with --claimed by its coordinator (${holderOf(model, t, 'coordinator') || 'none'}) or PO (${holderOf(model, t, 'po') || 'none'})${by ? `; ${by} passed it` : ''}; proposal refused, nothing recorded. Release the claim and record the run again, or groom the task again with --claimed`);
           }
           if (claimant) groomedWhileClaimed = `${t.id} was groomed while claimed by ${claimant}, on --claimed from ${by}: task version ${t.version.slice(0, 12)} to ${final.slice(0, 12)}, run ${batch.proposal.run ?? 'unknown'}`;
           const noted = (text) => (claimant ? appendNote(text, `- ${new Date(batchTime).toISOString().slice(0, 10)}: ${groomedWhileClaimed}`) : text);
           if (batch.note) {
             const applied = applyProposal(t.raw, content);
             if (taskVersion(parseTask(applied)) !== final) throw new Error(`${t.id}: applying the proposal would not reproduce version ${final}; proposal refused`);
-            const text = noted(applyNote(applyQuestions(applied, content), batch.note));
+            const text = noted(applyNote(applyQuestions(applied, content, loaded), batch.note));
             if (text !== t.raw) changes.push([t.file, text]);
           } else {
-            changes.push([t.file, noted(content)]);
+            changes.push([t.file, noted(loaded ? mergeCard(loaded, t.raw, content) : content)]);
           }
         } else {
           throw new Error(`${t.id} changed since the run loaded it; proposal refused`);
@@ -457,18 +471,21 @@ export default {
     const d = model.derived(t.id);
     const subject = selectSubject(d.stage, opts.subject);
     const findings = selectionOf(d, subject).map(({ deferred, ...f }) => f);
-    // Code advice: a counted code receipt's advice and its should and nit findings, which never block (DH-1282); a
+    // Code advice: a counted code receipt's advice and every finding but its blockers, which never block (DH-1282); a
     // finding already listed (an accepted one owed repair) is not repeated.
     const listed = new Set(findings.map((f) => `${f.receipt}#${f.finding}`));
     const advice = subject === 'code'
       ? countedReceipts(model, t.id).valid.filter((r) => r.type === 'review' || (r.type === 'recheck' && r.subject === 'code'))
-        .flatMap((r) => [...(r.advice ?? []), ...(r.findings ?? []).filter((f) => f.severity === 'should' || f.severity === 'nit')].map((f) => ({ receipt: r.file, id: f.id, text: f.text })))
+        .flatMap((r) => [...(r.advice ?? []), ...(r.findings ?? []).filter((f) => f.severity !== 'blocker').map((f) => ({ ...f, text: adviceText(f) }))].map((f) => ({ receipt: r.file, id: f.id, text: f.text })))
         .filter((f) => !listed.has(`${f.receipt}#${f.id}`))
       : (d.advice ?? []).map(({ severity, ...f }) => f);
     // Observations are listed with the task findings as information: they are not findings and need no disposition.
     const observations = subject === 'task' ? taskObservations(model, t.id) : [];
-    print(opts, { id: t.id, stage: d.stage, condition: d.condition, subject, taskVersion: t.version, ledger: model.commit, findings, advice, observations },
-      (x) => [[...x.findings.map((e) => e.severity.padEnd(8) + ' ' + e.receipt + '#' + e.finding + ' ' + e.text), ...x.advice.map((e) => 'advice   ' + e.receipt + '#' + e.id + ' ' + e.text)].join('\n') || 'no open material ' + subject + ' findings', ...observationLines(x.observations)].join('\n'));
+    const words = subject === 'task' ? wordsToPutIn(t, d) : [];
+    // The list stands in double quotes, because PowerShell splits a bare a,b into two arguments.
+    const exactWords = words.length ? { findings: words, command: `hb task edit ${t.id} --apply "${words.map((w) => `${w.receipt}#${w.finding}`).join(',')}" --as <actor>` } : null;
+    print(opts, { id: t.id, stage: d.stage, condition: d.condition, subject, taskVersion: t.version, ledger: model.commit, findings, advice, observations, ...(subject === 'task' && { exactWords }) },
+      (x) => [[...x.findings.map((e) => e.severity.padEnd(8) + ' ' + e.receipt + '#' + e.finding + ' ' + e.text), ...x.advice.map((e) => 'advice   ' + e.receipt + '#' + e.id + ' ' + e.text)].join('\n') || 'no open material ' + subject + ' findings', ...(exactWords ? [`exact words ready to go in (${words.map((w) => w.finding).join(", ")}): ${exactWords.command}`] : []), ...observationLines(x.observations)].join('\n'));
   },
 
   // Asks Jev for a second opinion on the open findings or on acceptance. It advises and writes nothing.
@@ -595,7 +612,7 @@ export default {
       // Under pumpConfirm alone, the PO or a PO delegate the PO recorded may confirm a task proposal that rejects every finding (hb pump).
       const coordinator = coordinatorFor(model, t, actor.id);
       const po = !coordinator && pumpConfirmSetting(model).value && subject === 'task' && rejectsAll({ dispositions }) && (roleFor(model, t, 'po', actor.id));
-      if (!coordinator && !po) throw new Error(`${actor.id} is not the coordinator (${t.meta.coordinator}) or a delegate; the PO may confirm only a task proposal that rejects every finding, under the setting pumpConfirm`);
+      if (!coordinator && !po) throw new Error(`${actor.id} is not the coordinator (${holderOf(model, t, 'coordinator')}) or a delegate; the PO may confirm only a task proposal that rejects every finding, under the setting pumpConfirm`);
       const { problems } = checkProposal(bytes, { run, task: id, subject, taskVersion: t.version, selection: selectionOf(d, subject) });
       if (problems.length) throw new Error(`stale or invalid proposal, nothing recorded: ${problems.join('; ')}`);
       const receipt = newReceipt('adjudication', id, { ...bound, run, dispositions }, actor, po ? 'po' : 'coordinator');
@@ -611,8 +628,13 @@ export default {
     let selectedStage;
     const res = write(opts, actor, (model) => {
       const t = task(model, id);
-      const settings = fastLaneSettings(model.hb);
-      if (!settings.enabled && !opts.full) throw refuse(settings.reason);
+      const size = sizeWord(model.hb, t.meta);
+      const settings = fastLaneSettings(model.hb, size);
+      if (!settings.enabled && !opts.full) {
+        // A lane that is only switched off keeps the limits its project chose.
+        const value = { ...(settings.reason === 'fast lane is disabled' && model.hb.fastLane), enabled: true };
+        throw refuse(`${settings.reason}; to turn it on: hb task set fastLane '${JSON.stringify(value)}' --as human:<name>, run by a person as themselves, the owner, or an agent to whom a person delegated a role for the whole ledger (an agent adds --channel "<why>")`);
+      }
       if (!coordinatorFor(model, t, actor.id) && !roleFor(model, t, 'po', actor.id)) throw refuse('only the coordinator or PO may select the fast lane');
       const status = model.derived(id);
       selectedStage = status.stage;
@@ -634,12 +656,14 @@ export default {
         // Every problem in one line, so one pass fixes the card: a choice made before the fields are filled is dropped
         // when they are, since filling them makes a new task version (DH-2149).
         const empty = fastLaneEmptyFields(t);
-        const problems = [fastLaneCriteriaProblem(t), empty.length && `required fields are empty: ${empty.join(', ')}`, fastLaneHarnessProblem(t, call.project)].filter(Boolean);
+        const problems = [fastLaneCriteriaProblem(t, settings.maxCriteria), empty.length && `required fields are empty: ${empty.join(', ')}`, fastLaneHarnessProblem(t, call.project)].filter(Boolean);
         if (problems.length) throw refuse(problems.join('; ') + (empty.length ? `; fill them, save the task with hb task save ${id}, then run this command again` : ''));
       }
-      // Older task scripts recognize observable selections and tolerate an extra basis field.
+      // The lane's numbers of the task's size stay with the task; the project's fastLane setting still lowers them when they are
+      // read. Older task scripts recognize observable selections and tolerate an extra field.
+      const { maxCriteria, maxFiles, maxLines, maxSupportFiles, maxSupportLines } = fastLaneSettings({ ...model.hb, fastLane: { enabled: true } }, size);
       return { message: `Select fast lane for ${id}`, changes: [newReceipt('fast-lane', id, {
-        taskVersion: t.version, attestation: 'observable', ...(signs && { basis: 'signs' }),
+        taskVersion: t.version, attestation: 'observable', taskSize: size, limits: { maxCriteria, maxFiles, maxLines, maxSupportFiles, maxSupportLines }, ...(signs && { basis: 'signs' }),
       }, actor, 'coordinator')] };
     });
     // A paused run of the task puts off the groom this route needs, so its cancel comes first (DH-2382).
@@ -661,7 +685,7 @@ export default {
       if (d.stage !== 'VERIFY' || !d.reviewedHead || (d.reviewedHead !== d.inputs.taskBranch && d.inputs.refreshMerges?.[0] !== d.inputs.taskBranch)) throw refuse('the current task head needs independent review before diff attestation');
       // The derivation's base, the task's own patch (DH-1106); without a derived lane the settings give today's refusal.
       const base = d.fastLane?.base ?? d.batchBaseline;
-      const result = fastLaneDiff(call.project, base, d.reviewedHead, fastLaneSettings(model.hb));
+      const result = fastLaneDiff(call.project, base, d.reviewedHead, selectedLane(model.hb, selection));
       if (result.reason) throw refuse(`${result.reason}; use hb task fast-lane ${id} --full --as <coordinator-or-po>, then hb deliver ${id} for the full route`);
       return { t, valid, selection, d, base, result };
     };
@@ -815,13 +839,17 @@ export default {
       }
       const d = model.derived(id);
       if (d.condition === 'PAUSED') throw new Error(`${id} is paused; nothing recorded`);
-      if (!coordinatorFor(model, t, actor.id)) throw new Error(`${actor.id} is not the coordinator (${t.meta.coordinator}) or a delegate`);
+      if (!coordinatorFor(model, t, actor.id)) throw new Error(`${actor.id} is not the coordinator (${holderOf(model, t, 'coordinator')}) or a delegate`);
       // A code commit does not change; resolving it again refuses only a commit that is gone.
       if (subject === 'code') resolveCommit(call.project, target);
       const current = recheckTarget(model, t, subject, { head: subject === 'code' ? target : undefined, expectVersion: subject === 'task' ? target : undefined, repo: call.project, covered: subject === 'code' ? loaded.covered?.receipt : undefined });
       const stale = freshnessProblems(loaded, current);
       if (stale.length) throw new Error(`stale recheck, nothing recorded: ${stale.join('; ')}; run hornbook-recheck again and confirm the new proposal`);
-      const { problems } = checkRecheckProposal(bytes, { ...boundTo, selection: current });
+      // A full read asked for at capture still counts when only the merges are asked for now (DH-2933); the captured
+      // selection's own problems refuse too, so a run asked for the merges cannot claim one.
+      const wide = !loaded.mergeScope && first.proposal.wholeChangeRead === true;
+      const again = checkRecheckProposal(bytes, { ...boundTo, selection: wide ? { ...current, mergeScope: null } : current });
+      const problems = [...new Set([...first.problems, ...again.problems])];
       if (problems.length) throw new Error(`stale or invalid proposal, nothing recorded: ${problems.join('; ')}`);
       const receipt = newReceipt('recheck', id, attestCoverage(model, id, fields, reviewer, [], 'recheck'), reviewer, 'reviewer');
       return { message: `Recheck ${id} (${subject}) from run ${run.slice(0, 8)}`, changes: [receipt], result: receipt[0] };
@@ -835,7 +863,7 @@ export default {
     const actor = makeActor(opts, call.env);
     const said = chatWords(opts);
     const channel = opts.channel ?? said?.source;
-    if (!channel) throw new Error('ready needs --channel with the PO\'s words and where they were said');
+    if (!channel) throw new Error('ready needs --channel with the PO\'s decision and where it was given');
     let sizeWarning, goalFitMissing, approved;
     let observations = [];
     const res = write(opts, actor, (model) => {
@@ -854,8 +882,9 @@ export default {
       const globals = model.receipts.get('*') ?? [];
       chatLimits(model, id, actor, said, 'po', 'decide');
       if (!roleFor(model, t, 'po', decider({ actor, said }).id)) {
-        throw refuse(t.meta.po
-          ? `${actor.id} may not decide ${id}; only the PO (${t.meta.po}) or a delegate it recorded may`
+        const holder = holderOf(model, t, 'po');
+        throw refuse(holder
+          ? `${actor.id} may not decide ${id}; only the PO (${holder}) or a delegate it recorded may`
           : `${actor.id} may not decide ${id}; the PO field is empty: ${EMPTY_PO(id)}; the task also still needs:${emptyLines(model, id)}`);
       }
       if (model.derived(id).stage === CLOSED) throw refuse(`${id} is closed; a PO decision counts only after hb task reopen ${id} --channel "<words>" --as <po>`);
@@ -897,6 +926,8 @@ export default {
     if (sizeWarning) out('stderr', `warning: ${id} ${sizeWarning}\n`);
     if (goalFitMissing) out('stderr', `warning: ${goalFitMissingText(id)}\n`);
     if (observations.length) out('stderr', `note: ${id}: ${observationLines(observations).join('\n')}\n`);
+    const unread = opts.decline ? [] : res.after.derived(id).unread;
+    if (unread.length) out('stderr', `note: ${id}: no independent reviewer has read these parts as approved: ${unread.join(', ')}; the approval stands; for a second reading, an independent reviewer records it with hb task record ${id} recheck --file <recheck.json> --as <reviewer>\n`);
     commands.status({ ...opts, _: [id], noFetch: true, ledgerCommit: res.commit });
     printNext(opts, [id], actor, res.after);
   },

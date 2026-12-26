@@ -2,11 +2,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { NORMATIVE_SECTIONS, RUN_TEXT_WARN, SECTIONS, openQuestions, taskSize, taskCheckFinding } from './format.mjs';
+import { NORMATIVE_SECTIONS, SECTIONS, openQuestions, taskAims, taskSize, taskCheckFinding } from './format.mjs';
 import { CLOSED, STAGE, activeClaim, countedReceipts, effectiveRoles, holdsRole, withOwner, ended, lastActivity, liveBranch, versionContinues } from './state.mjs';
 import { git } from './ledger.mjs';
 import { workflowRef } from './remotes.mjs';
 import { SETTINGS_FILES, prospectiveRealpath, statePath, within } from './names.mjs';
+import { sequencesOf } from './sequences.mjs';
 
 const ACTIVE = new Set(['REFINING', 'READY', 'IMPLEMENTING', 'REVIEW', 'VERIFY', 'ACCEPTANCE']);
 const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
@@ -52,9 +53,12 @@ export const BUILTIN = [
     const same = [...b.tasks.values()].filter((x) => x.id !== t.id && x.meta.ordinal === t.meta.ordinal).map((x) => x.id);
     return same.length ? [`ordinal ${t.meta.ordinal} also used by ${same.join(', ')}`] : [];
   } },
-  // An unfinished task of class XL is too large to build as it stands; parents are checked too, as they are groomed.
+  // An unfinished task with more plan steps than its size advises, or of class XL where the size has no such advice, is
+  // too large to build as it stands; parents are checked too, as they are groomed. Its criteria are task-checks' part.
   { id: 'oversized', check: (t, b, hb) => {
     const s = taskSize({ ...t, title: t.meta.title }, hb);
+    const { taskSize: word, advice } = taskAims(hb, t.meta);
+    if (advice) return s.steps > advice.planSteps && b.derived(t.id).stage !== 'DONE' ? [`${s.steps} plan steps, above the ${advice.planSteps} of a ${word} task; consider splitting`] : [];
     return s.class === 'XL' && b.derived(t.id).stage !== 'DONE'
       ? [`size XL: ${s.chars} characters, ${s.criteria} criteria, ${s.steps} plan steps, ${s.paths} paths; consider splitting`] : [];
   } },
@@ -70,8 +74,9 @@ export const BUILTIN = [
   // never refuses; only the hard budget does that.
   { id: 'long-run-text', check: (t, b, hb) => {
     const { chars, budget, over } = taskSize({ ...t, title: t.meta.title }, hb);
-    return chars > RUN_TEXT_WARN && !over && b.derived(t.id).stage !== 'DONE'
-      ? [`run text is ${chars} characters, over the ${RUN_TEXT_WARN}-character tightening threshold; tighten it before it grows past the budget of ${budget}`] : [];
+    const { characters } = taskAims(hb, t.meta);
+    return chars > characters && !over && b.derived(t.id).stage !== 'DONE'
+      ? [`run text is ${chars} characters, over the ${characters}-character tightening threshold; tighten it before it grows past the budget of ${budget}`] : [];
   } },
   { id: 'overlap', leafOnly: true, check: (t, b, c) => {
     const mine = pathClaim(b, t.id);
@@ -83,11 +88,13 @@ export const BUILTIN = [
     });
   } },
   // Unclaimed tasks up to READY should name the files they change, not whole folders.
-  { id: 'coarse-paths', check: (t, b) => {
+  { id: 'coarse-paths', check: (t, b, c) => {
     const d = b.derived(t.id);
     if (d.claim || STAGE[d.stage] > STAGE.READY) return [];
+    const numbered = sequenceFolders(parallelSettings(c).exclusive);
     return (t.meta.paths ?? []).filter((raw) => {
       const { s, key, star } = entry(raw);
+      if (!star && numbered.has(key)) return false;
       return key === '' || star || /^[^/]+\/+$/.test(s) || /^[a-z][^/.]*$/.test(key);
     }).map((raw) => `${raw} covers a whole folder; list the files the task changes and adds`);
   } },
@@ -163,12 +170,14 @@ export function parallelSettings(hb = {}) {
   const bad = Array.isArray(additive) ? additive.find((x) => typeof x !== 'string' || /[?\[\]]/.test(x) || /^([\\/]|[A-Za-z]:)|(^|[\\/])\.\.([\\/]|$)/.test(x)
     || (x.includes('*') ? !NAME_PATTERN.test(entry(x).s) : !entry(x).key || !(x.endsWith('/') || entry(x).file))) : additive;
   if (bad !== undefined) throw new Error(`hb.json parallel.additive must be an array of exact file paths, or folder paths ending in /, below the repository root, or name patterns with * in the last segment and a literal extension (src/locales/*.json), with no ? [ or ]; not ${JSON.stringify(bad)}`);
-  return { max, exclusive: withAdditive([...exclusive], additive) };
+  return { max, exclusive: withAdditive([...exclusive], additive, sequencesOf(p.sequences).map((x) => x.folder)) };
 }
 
 // The additive shared files (DH-657) travel with the exclusive list as a property that is not listed among its items, so
-// every overlap check that is handed the exclusive list applies both lists and no caller passes a second one.
-export const withAdditive = (exclusive, additive) => Object.defineProperty(exclusive, 'additive', { value: additive });
+// every overlap check that is handed the exclusive list applies both lists and no caller passes a second one. The folders
+// of numbered files (parallel.sequences, DH-2869) travel the same way.
+export const withAdditive = (exclusive, additive, sequences = []) => Object.defineProperties(exclusive, { additive: { value: additive }, sequences: { value: sequences } });
+const sequenceFolders = (exclusive) => new Set((exclusive.sequences ?? []).map((x) => entry(x).key));
 
 // An additive name pattern: a folder part without `*`, then a last segment with `*` that ends in a literal extension.
 const NAME_PATTERN = /^[^*]*[^*/]\/[^/]*\*[^/]*\.[^./*]+$/;
@@ -197,12 +206,15 @@ const isDocumentation = (key) => /\.(md|mdx|txt)$/i.test(key);
 // An overlap that lies wholly inside an additive entry of hb.json parallel.additive (a file many tasks add lines to, or
 // a folder of such files) is shared too, whatever shape the two entries have; the exclusive list wins over it. A name
 // pattern entry (DH-1404) shares only an overlap whose narrower side is one concrete file that the pattern matches.
+// A task that names the folder of a numbered sequence adds the next file there, so that entry is shared (DH-2869); two
+// tasks that name one existing file in the folder still block.
 // Returns { blocking: [[x, y]...], shared: [x...] } with the entries as `a` writes them.
 export function pathOverlap(a = [], b = [], exclusive = PARALLEL_DEFAULTS.exclusive) {
   const only = new Set(exclusive.map((x) => entry(x).key));
   const listed = (exclusive.additive ?? []).map(entry);
   const additive = listed.filter((e) => !e.star).map((e) => e.key);
   const patterns = listed.filter((e) => e.star).map((e) => patternRegex(e.s));
+  const numbered = sequenceFolders(exclusive);
   const blocking = [], shared = [];
   for (const x of a) for (const y of b) {
     const [p, q] = [entry(x), entry(y)];
@@ -211,7 +223,8 @@ export function pathOverlap(a = [], b = [], exclusive = PARALLEL_DEFAULTS.exclus
     const common = p.key.length >= q.key.length ? p.key : q.key;
     const narrow = p.key.length > q.key.length ? p.file : q.key.length > p.key.length ? q.file : p.file && q.file;
     if (p.key && p.key === q.key && p.file && q.file && !only.has(p.key) && isDocumentation(p.key)) shared.push(x);
-    else if (!only.has(common) && (additive.some((k) => common === k || common.startsWith(`${k}/`)) || (narrow && patterns.some((r) => r.test(common))))) shared.push(x);
+    else if (!only.has(common) && (additive.some((k) => common === k || common.startsWith(`${k}/`)) || (narrow && patterns.some((r) => r.test(common)))
+      || [p, q].some((e) => !e.star && numbered.has(e.key)))) shared.push(x);
     else blocking.push([x, y]);
   }
   return { blocking, shared };
@@ -243,9 +256,9 @@ function mergedTaskRefs(model, target) {
 export function pathHolders(model) {
   const merged = new Map();
   return byOrdinal(model).flatMap((t) => {
-    if (t.meta.status === CLOSED || !mayHoldClaim(model, t.id)) return [];
+    if (t.meta.status === CLOSED) return [];
     if (t.meta.status === 'DONE') {
-      // A reopened dependency alone cannot reserve merged files. A new task tip can.
+      // A reopened dependency alone cannot reserve merged files. A new task tip can. Asked before the receipts are read (DH-2843).
       const ref = workflowRef(model, `hb/task/${t.id}`);
       const head = model.refs?.get(ref);
       if (!head) return [];
@@ -253,6 +266,7 @@ export function pathHolders(model) {
       if (!merged.has(target)) merged.set(target, mergedTaskRefs(model, target));
       if (merged.get(target).get(ref) === head) return [];
     }
+    if (!mayHoldClaim(model, t.id)) return [];
     const c = pathClaim(model, t.id);
     return c ? [{ id: t.id, paths: c.paths ?? [], by: `claimed by ${c.actor.id}` }] : [];
   });
@@ -282,8 +296,9 @@ export function outsideRepository(root, value) {
 }
 
 // The claim rules that need no git, shared by claim, next and next --parallel; the first that fails throws a refusal.
-// A null actor is an agent from the pool. Returns the files shared with holders: [{ path, with }].
-export function claimChecks(model, t, actor, holders, exclusive) {
+// A null actor is an agent from the pool. `on` names the dependency a claim starts on, which does not hold it (DH-2850).
+// Returns the files shared with holders: [{ path, with }].
+export function claimChecks(model, t, actor, holders, exclusive, on = null) {
   const id = t.id;
   const kids = model.children.get(id);
   if (kids) throw refuse(`${id} is a parent task; claim one of its children: ${kids.join(', ')}`);
@@ -298,7 +313,7 @@ export function claimChecks(model, t, actor, holders, exclusive) {
   if (d.stage === 'READY' && !t.sections.acceptance.length) throw refuse(`${id} is READY without acceptance criteria; send it back to grooming`);
   if (d.condition === 'PAUSED') throw refuse(`${id} is paused`);
   const implementing = d.gates.find((g) => g.into === 'IMPLEMENTING');
-  const depProblems = (implementing?.reasons ?? []).filter((r) => r.startsWith('dependency'));
+  const depProblems = (implementing?.reasons ?? []).filter((r) => r.startsWith('dependency') && !r.startsWith(`dependency ${on} `));
   if (depProblems.length) throw refuse(`${id}: ${depProblems.join('; ')}`);
   const current = d.claim;
   if (current && current.actor.id !== actor?.id) throw refuse(`${id} is claimed by ${current.actor.id} since ${current.at}`);
@@ -545,7 +560,8 @@ export function readyPathCounts(model) {
 // Why a READY task under a start hold (DH-2146) is not proposed; the pump reads this form back (proposalOf).
 export const startHoldText = (id, h) => `${id} is held: ${h.reason}${h.until ? ` (until ${h.until} is DONE)` : ''}`;
 
-export function proposeSet(model, actor, n, { max, exclusive, running }) {
+export function proposeSet(model, actor, n, { max, exclusive, running, places }) {
+  const selected = { build: 0, 'small-fix': 0 };
   const claims = pathHolders(model);
   const { inFlight, noRun } = buildPlaces(model, running);
   const free = Math.max(0, max - inFlight.length);
@@ -558,8 +574,16 @@ export function proposeSet(model, actor, n, { max, exclusive, running }) {
     try {
       const proposed = tasks.map((p) => ({ id: p.id, paths: p.paths, by: 'proposed in this set' }));
       const shared = claimChecks(model, t, actor, [...claims, ...proposed], exclusive);
-      if (tasks.length >= limit) skipped.push({ id: t.id, reason: 'no free slot' });
-      else tasks.push({ id: t.id, title: t.meta.title, paths: t.meta.paths ?? [], shared, unblocks, priority, chars });
+      const role = d.fastLane?.selected ? 'small-fix' : 'build';
+      // Every proposal uses a place against an uncapped role's pool-wide limit.
+      const used = places?.uncapped.includes(role) ? tasks.length : selected[role];
+      if (tasks.length >= limit || (places && used >= places[role])) skipped.push({ id: t.id, reason: 'no free slot' });
+      else if (places && !['coordinator', 'po'].some(key => d.roles[key].actors.includes(actor?.id))) {
+        skipped.push({ id: t.id, reason: 'outside pump authority', coordinator: d.roles.coordinator.holder, po: d.roles.po.holder });
+      } else {
+        tasks.push({ id: t.id, title: t.meta.title, paths: t.meta.paths ?? [], shared, unblocks, priority, chars });
+        selected[role]++;
+      }
     } catch (e) {
       if (!e.refusal) throw e;
       for (const p of e.held ?? []) held.add(p);
@@ -570,8 +594,8 @@ export function proposeSet(model, actor, n, { max, exclusive, running }) {
   const counts = tasks.length < n && held.size ? readyPathCounts(model) : new Map();
   const heldBack = [...held].map((p) => ({ path: p, tasks: counts.get(p) ?? 0 })).filter((h) => h.tasks >= 2);
   const reason = tasks.length ? null : free === 0 ? `parallel.max ${max} reached; in flight: ${inFlight.join(', ') || 'none'}` : 'no task qualifies';
-  // With nothing proposed, every unfinished task says why it was passed over; a proposal keeps its own skipped list.
-  return { max, inFlight, ...(noRun.length && { noRun }), free, reason, tasks, skipped: tasks.length ? skipped : passedOver(model, actor, exclusive, { capped: true }),
+  // Only ordinary empty proposals need a second pass explaining every unfinished task.
+  return { max, inFlight, ...(noRun.length && { noRun }), free, reason, tasks, skipped: tasks.length || places ? skipped : passedOver(model, actor, exclusive, { capped: true }),
     ...(heldBack.length && { heldBack }) };
 }
 

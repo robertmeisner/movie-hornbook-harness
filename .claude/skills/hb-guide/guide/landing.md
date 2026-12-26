@@ -1,12 +1,18 @@
 # Hornbook guide: landing
 
-This page covers the acceptance packet and its criterion command results, the integration target, work delivered outside the workflows, protected branches, `hb deliver --batch`, landing privacy and landing on a private workflow remote.
+This page covers the acceptance packet and its criterion command results, the integration target, work delivered outside the workflows, protected branches, `hb deliver --batch`, what a failed check says, landing privacy and landing on a private workflow remote.
+
+To leave landings to hb, run `hb pump --land`. [Landing tasks together](landing-together.md) says how the pump gathers tasks that finish close together, how a coordinator says yes to each change first (`hb task land-yes`), and how hb tells you that landing got dearer.
+
+hb keeps the state of a landing in small record files. When another program, such as a virus scanner on Windows, has one of them open, hb waits up to ten seconds for it; after that it names the file and asks you to close the program that has it open, then run the command again.
 
 ### Acceptance packet
 
 When `hb deliver` stops at `acceptance-required`, its packet's `acceptanceChecks` lists the test files the Acceptance Criteria name with one `singleTest` command each (`files`, `commands`); a file named without a folder (a bare name such as `daily-check-tools.test.ts`) is listed by the one path the verify receipt's integrated commit tracks with that exact name, and a bare name that no tracked file has, that several have, or that cannot be looked up because the integrated commit is not in the local repository is listed in `unresolved` with its reason (and, when several match, every matching path) and gets no command; a path with a folder that the integrated commit does not hold is listed in `unresolved` with the reason `no tracked file at this path` and gets no command either, while a path is listed as written when the integrated commit is not in the local repository; `unresolved` is empty when every name resolves. `results` holds one entry per criterion: its command (the first backticked text that is an allowed command, otherwise the first backticked text containing a space, or none), and its status `pass`, `fail` or `not run` with the reason, exit status, `timedOut` and the last 20 lines (at most 2000 bytes) of output. Only `node --test <one test/ file>` and the release's `singleTest` command for one relative `test/` file with no `..`, flag or shell character run, at most 5 per packet, one at a time, as argument lists in a throwaway detached worktree at the verify receipt's integrated commit, each limited to the smaller of the release's check limit and 600 s; the worktree is removed afterwards. They share one short heavy-check slot, taken before the first command and given back after the last, so they wait only for other short checks, never behind whole suites, and each receives `HB_HEAVY_ADMITTED=1` ([checks](checks.md)). They run without the coordinator's provider routing and keys (the Anthropic and Claude variables hb keeps from Claude runs, `DEEPSEEK_API_KEY`, `OPENAI_API_KEY` and `GEMINI_API_KEY`), as the test suite runs, so a test that reads a key behaves as it does in the suite and the integrated code never sees them. Every other command, the whole suite (the lane already ran it) and Definition of Done items are not run; so is everything when the integrated commit is not in the local repository, the worktree cannot be made or the release configures a check setup. Each `hb deliver` at acceptance runs them again. A result changes no stage: the owner still decides.
 
-`hb acceptance <id>` prints the same file commands for a delivered task without a delivery, taking no lock; see [acceptance checks](acceptance-checks.md).
+`reviewAnswers` lists what the build's reviewer answered for each criterion that names no test file, the open ones first; `null` means that the review was not asked. See [what the review answered](acceptance-checks.md#what-the-review-answered).
+
+`hb acceptance <id>` prints the same file commands and the same answers for a delivered task without a delivery, taking no lock; see [acceptance checks](acceptance-checks.md).
 
 ### Correcting a task's integration target
 
@@ -110,9 +116,19 @@ hb promote APP-3 APP-4 --to main
 
   The CLI exits 1 in each of these cases. No task reaching VERIFY also gives `blocked`, with no lane.
 
+### What a failed check says
+
+When the check of a landing fails, its page in `hb ui` and `hb lane status` say what failed and why, so you need not open a log first.
+
+- **The case and its message.** The page shows the failed case (`Failed case`) and what it said (`What it said`). hb reads them from the reports of `node --test` and from TAP. For any other output, and for a check that ran out of time, it shows the check's last lines (`Last output`). A long text shows its start, or the end of a last output, with the rest behind `Show all`; hb keeps at most 40 lines or 4,000 characters of it. `Full output` names the file with everything, relative to the project folder.
+- **The task it points to.** When the failed test file, run alone, first fails at the merge of one task and nothing speaks against that link, `What to do` and the `next:` line offer `hb lane split <task>`, and the task's row says that the failed test points to it. When the link is uncertain, the command names no task and the row stays as it was. Nothing is split by itself.
+- **In the terminal.** `hb lane status` prints the failed case, at most three lines of what it said and the file with the full output, just above `next:`. With no open lane it prints them for the last closed one.
+
+A landing checked by an older hb has no case and message on record; its page and status show what they showed before.
+
 ### Landing privacy
 
-A project that lists `integration.commitEmails` has each landing stop on a commit under an unlisted address or a line that adds a private address, home-folder path or host name; see [landing privacy](landing-privacy.md).
+A project that lists `integration.commitEmails` has each landing stop on a commit under an unlisted address, or on a commit message or an added line that holds a private address, home-folder path or host name; see [landing privacy](landing-privacy.md).
 
 ### Landing on a private workflow remote
 

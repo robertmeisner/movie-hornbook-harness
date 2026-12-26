@@ -6,7 +6,7 @@ This repository is a Hornbook (hb) project of its own. This page says which Horn
 
 | Item | Value |
 |---|---|
-| Hornbook | tag `0.12.687`, pinned in the root `hornbook.json`; commit `976b44b775183a17488c9287b51a8a45dab60438`, in `hornbook.lock.json`. It pins Archon `0.19.0` and RTK `1.4.0`. |
+| Hornbook | tag `0.12.818`, pinned in the root `hornbook.json`; commit `bceef89825e82231a22a7c5154bb85b370668ab2`, in `hornbook.lock.json`. It pins Archon `0.20.2` and RTK `1.4.0`. |
 | Active release | Read the release ID in `.hornbook/active.json` and confirm it with `hb doctor`. A film project that uses the movie profile can have another one. |
 | hb program | a clone of `robertmeisner/hornbook` at the pinned tag: the folder `movie-hornbook-harness-hb` beside the maintainers' primary checkout. Run it as `node <that folder>/bin/hb.mjs`. |
 | Private remote | a bare Git repository: the folder `movie-hornbook-harness-hb-private.git` beside the maintainers' primary checkout. It holds the only up-to-date copy of the backlog. |
@@ -15,9 +15,9 @@ This repository is a Hornbook (hb) project of its own. This page says which Horn
 
 ## How the private remote works
 
-Everyone can read what a public repository holds. So plans and unfinished work go to a second Git remote, `hb-private`: the backlog on the branch `hb/backlog`, the task branches `hb/task/*` and the integration branch `main`. The setting `"workflowRemote": "hb-private"` in the root `hornbook.json` tells hb to work there. hb reads `origin` (GitHub) and never writes to it. A finished version reaches GitHub as one commit that holds the files and none of the private history ([release steps](releasing.md)).
+Everyone can read what a public repository holds. So plans and unfinished work go to a second Git remote, `hb-private`: the backlog on the branch `hb/backlog`, the task branches `hb/task/*` and the integration branch `main`. The setting `"workflowRemote": "hb-private"` in the root `hornbook.json` tells hb to work there. hb reads `origin` (GitHub) and never writes to it. Since 0.12.773 `hb sync` and `hb apply` also give `origin` a push address that leads nowhere, so a push to it by name fails; [the release steps](releasing.md) name the address instead. A finished version reaches GitHub as one commit that holds the files and none of the private history ([release steps](releasing.md)).
 
-hb's guide describes [such a remote and its setup](https://github.com/robertmeisner/hornbook/blob/0.12.687/docs/guide/getting-started.md#a-private-workflow-remote). hb takes the setting from the primary checkout's `hornbook.json`, also when it runs in a linked worktree.
+hb's guide describes [such a remote and its setup](https://github.com/robertmeisner/hornbook/blob/0.12.818/docs/guide/getting-started.md#a-private-workflow-remote). hb takes the setting from the primary checkout's `hornbook.json`, also when it runs in a linked worktree.
 
 The project depends on its private history. Do not delete the private repository, disable the guard or reset a branch to undo this setup.
 
@@ -34,7 +34,7 @@ Then make four checks:
 3. **`MHH_PUBLISH_APPROVED` is not set** in the environment.
 4. **The route is private.** The primary checkout's `hornbook.json` contains `"workflowRemote": "hb-private"`, and the `remotes` line of `hb doctor` names `hb-private` as the private workflow route. If it reads `remotes unavailable: workflowRemote routing refused` or names only `origin`, bring the primary checkout onto the private `main` first.
 
-Until all four pass, run no hb command but `hb doctor`, whatever hb advises. `hb build`, `hb tools` and `hb validate` push nothing: the release checks ([release steps](releasing.md)) may run them after checks 1 to 3, or in a throwaway copy that has neither a remote to GitHub nor `hb-private`, with task-owned `HB_HOME` and `ARCHON_HOME` folders. On Linux hb 0.12.687 refuses `hb tools` to an agent until it has run `hb start --as <you>` with the same folders. In the release clone make check 4 too, and then run both. In a copy without remotes `hb start` cannot run: use `hb sync` there, which installs the same tools.
+Until all four pass, run no hb command but `hb doctor`, whatever hb advises. `hb build`, `hb tools` and `hb validate` push nothing: the release checks ([release steps](releasing.md)) may run them after checks 1 to 3, or in a throwaway copy that has neither a remote to GitHub nor `hb-private`, with task-owned `HB_HOME` and `ARCHON_HOME` folders. An agent runs `hb tools --validation-only`, which needs no `hb start` and installs the tools of the active release for a check.
 
 Then run `hb sync`; before the first one `hb doctor` also lists the pinned tools as not installed. The first sync downloads them (on Linux about 460 MB, and about 0.5 GB on disk) and sets up the Archon engine that other projects on the same computer use too, so do it only when no film run is in flight there. Do not run `hb init` or `hb apply` for setup again. A linked worktree needs nothing once the primary checkout is on `main` and synced. Cut worktrees for work on this repository from the local `main`, because the release commits on `origin/main` are not part of the private history.
 
@@ -42,7 +42,7 @@ Then run `hb sync`; before the first one `hb doctor` also lists the pinned tools
 
 `npm test` at the repository root runs every test. [Checks on Windows, Linux and macOS](../README.md#checks-on-windows-linux-and-macos) names the programs it needs and a second check, `node test/check-platform.mjs`.
 
-hb checks this repository and the movie profile with `hb validate --domain .` and `hb validate --domain profiles/movie`. Both build the harness in a scratch project and need Claude Code and the tools that `hb tools` installs. An agent on Linux whose clone has no `hb-private` runs `hb sync` instead, because hb refuses `hb tools` to it. Both checks report `"ok": true` on a published version. On a commit after it the step `version tag` fails until the version is raised. [The release steps](releasing.md) say how the maintainers run them.
+hb checks this repository and the movie profile with `hb validate --domain .` and `hb validate --domain profiles/movie`. Both build the harness in a scratch project and need Claude Code and the tools that `hb tools` installs. An agent runs `hb tools --validation-only`. Both checks report `"ok": true` on a published version. On a commit after it the step `version tag` fails until the version is raised. [The release steps](releasing.md) say how the maintainers run them.
 
 ## What to know about hb here
 

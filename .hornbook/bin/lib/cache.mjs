@@ -1,12 +1,12 @@
 // Disk caches under <git common dir>/hb/cache/<task script hash>/: ledger file lists by commit (their texts in the shared
 // blob store <git common dir>/hb/blobs/, DH-2307), the parsed store (DH-1513), hb brief's finished tasks (DH-2294), answers about fixed
 // commits and the printed results of reads (DH-1272); and <git common dir>/hb/cache/history-answers-<format>.json (DH-1671, DH-1809)
-// and history-replay-<format>.bin (DH-1925). Never starts git. Every file error is ignored and counts as a miss, so the folder may be deleted at any time.
+// and history-replay-<format>.bin (DH-1925), and metrics-report-<hash>.json.gz (DH-2885). Never starts git. Every file error is ignored and counts as a miss, so the folder may be deleted at any time.
 import { deserialize, serialize } from 'node:v8';
 import fs from 'node:fs';
 import path from 'node:path';
-import { crc32 } from 'node:zlib';
-import { randomUUID } from 'node:crypto';
+import { crc32, gunzipSync, gzipSync } from 'node:zlib';
+import { createHash, randomUUID } from 'node:crypto';
 
 const KEEP_VERSIONS = 4;
 // File lists kept per version.
@@ -281,15 +281,30 @@ const storedAnswers = (common, dir, mark, readMark) => {
   return new Map();
 };
 
+// While new answers keep coming, calls `fn` each time `every` ms have passed since the first one or the last call (DH-2780).
+const SAVE_EVERY_MS = 10_000;
+// Reading this many texts from git takes about as long, and comes before the first answer.
+const MANY_TEXTS = 5000;
+export const paced = (every, fn) => {
+  let since = null;
+  return () => {
+    since ??= Date.now();
+    if (Math.abs(Date.now() - since) < every) return;
+    fn();
+    since = Date.now();
+  };
+};
+
 // The answers openCache stores, for a read-only load: read from disk on first use, new ones kept in memory only. It
-// creates, touches and writes no file (DH-1340).
-export function readAnswers(common, scriptHash, route, mark) {
+// creates, touches and writes no file (DH-1340). `long` is openCache's.
+export function readAnswers(common, scriptHash, route, mark, readMark, long) {
   const root = cacheRoot(common, route);
   let answers = null;
-  const load = () => (answers ??= storedAnswers(common, root && path.join(root, scriptHash), mark));
+  const pace = paced(SAVE_EVERY_MS, () => long?.(false));
+  const load = () => (answers ??= storedAnswers(common, root && path.join(root, scriptHash), mark, readMark));
   return {
     answer(key) { const v = load().get(key); return v !== undefined && validAnswer(key, v) ? v : undefined; },
-    remember(key, value) { load().set(key, value); },
+    remember(key, value) { load().set(key, value); pace(); },
   };
 }
 
@@ -334,8 +349,10 @@ export function historyAnswers(common, saveEvery = 2000) {
   };
 }
 
-// Keep shared references and native replay values without building a single JSON string.
+// Keep shared references and native replay values without building a single JSON string. A save also removes the half-written
+// file of a process that was stopped while it saved, once that is an hour old (DH-2885).
 const REPLAY_FORMAT = 2;
+const HALF_WRITTEN_MS = 3_600_000;
 export function keptReplay(common) {
   const file = common && !fs.existsSync(path.join(common, 'shallow')) ? path.join(common, `hb/cache/history-replay-${REPLAY_FORMAT}.bin`) : null;
   return {
@@ -346,6 +363,11 @@ export function keptReplay(common) {
     keep: (replay) => file && attempt(() => {
       writeFile(file, serialize({ format: REPLAY_FORMAT, replay }));
       if (fs.existsSync(file)) fs.rmSync(path.join(common, 'hb/cache/history-replay-1.json'), { force: true });
+      const dir = path.dirname(file);
+      for (const name of fs.readdirSync(dir)) {
+        const half = path.join(dir, name);
+        if (name.startsWith(`${path.basename(file)}.`) && name.endsWith('.tmp') && Date.now() - mtime(half) > HALF_WRITTEN_MS) fs.rmSync(half, { force: true });
+      }
     }),
   };
 }
@@ -354,16 +376,29 @@ export function keptReplay(common) {
 // by run id, the key of the inputs it was read with, the size and modification time of every file it looked at (null for
 // one that was missing) and its value. get returns the value only while the key and every file are unchanged. track(paths)
 // is the callback that stats each path into the map before the caller reads it, so a file that changes during the read is
-// read again next time. save writes the runs in `keep`, only after a put or when it drops a run. An unreadable or
-// other-format file is an empty one.
+// read again next time. While readings are put they are saved every SAVE_EVERY_MS, so a stopped report keeps them (DH-2885).
+// save joins them to what the file holds by then, as another worktree's report may have written it, and drops a run only
+// when `keep` lacks it and none of its files is left: a checkout that does not know a run may share the file with one that
+// does. An unreadable or other-format file is an empty one.
 const RUN_READS_FORMAT = 1;
 const fileStat = (file) => attempt(() => { const s = fs.statSync(file); return [s.size, s.mtimeMs]; });
 const sameStat = (a, b) => (a === null ? b === null : Array.isArray(a) && b !== null && a[0] === b[0] && a[1] === b[1]);
 export function runReads(common) {
   const file = common && path.join(common, `hb/cache/metrics-runs-${RUN_READS_FORMAT}.json`);
-  const d = file && readJson(file);
-  const stored = d?.format === RUN_READS_FORMAT && d.runs && typeof d.runs === 'object' && !Array.isArray(d.runs) ? d.runs : {};
+  const load = () => { const d = file && readJson(file); return d?.format === RUN_READS_FORMAT && d.runs && typeof d.runs === 'object' && !Array.isArray(d.runs) ? d.runs : {}; };
+  const stored = load();
   const fresh = {};
+  let unsaved = false;
+  const gone = (e) => !Array.isArray(e?.files) || !e.files.some((f) => fs.existsSync(String(f?.[0])));
+  const save = (keep) => {
+    if (!file) return;
+    const now = load(), runs = { ...now, ...fresh };
+    if (keep) for (const run of Object.keys(runs)) if (!keep.has(run) && gone(runs[run])) delete runs[run];
+    if (!unsaved && Object.keys(runs).length === Object.keys(now).length) return;
+    writeFile(file, JSON.stringify({ format: RUN_READS_FORMAT, runs }));
+    unsaved = false;
+  };
+  const saveNow = paced(SAVE_EVERY_MS, () => save());
   return {
     get(run, key) {
       const e = stored[run];
@@ -371,12 +406,29 @@ export function runReads(common) {
         ? e.value : undefined;
     },
     track: (paths) => (p) => { if (!paths.has(p)) paths.set(p, fileStat(p)); },
-    put(run, key, paths, value) { fresh[run] = { key, files: [...paths], value }; },
-    save(keep) {
-      const runs = Object.fromEntries(Object.entries({ ...stored, ...fresh }).filter(([run]) => keep.has(run)));
-      if (!file || (!Object.keys(fresh).length && Object.keys(runs).length === Object.keys(stored).length)) return;
-      writeFile(file, JSON.stringify({ format: RUN_READS_FORMAT, runs }));
-    },
+    put(run, key, paths, value) { fresh[run] = { key, files: [...paths], value }; unsaved = true; saveNow(); },
+    save,
+  };
+}
+
+// The last finished reports of the Metrics page (DH-2885): one gzip-packed JSON file for each checkout `dir` and question
+// `args`, the KEEP_REPORTS written last. The worktrees share the folder, so a report names its checkout, and load answers
+// only the report of this one and these arguments, else null. What else a report holds is the page's own.
+const KEEP_REPORTS = 24;
+const REPORT = /^metrics-report-[0-9a-f]+\.json\.gz$/;
+export function keptReports(dir) {
+  const common = commonDir(dir), folder = common && path.join(common, 'hb/cache');
+  const fileOf = (args) => path.join(folder, `metrics-report-${createHash('sha256').update(JSON.stringify([dir, args])).digest('hex').slice(0, 24)}.json.gz`);
+  return {
+    load: (args) => folder && attempt(() => {
+      const kept = JSON.parse(gunzipSync(fs.readFileSync(fileOf(args))));
+      return kept.dir === dir && JSON.stringify(kept.args) === JSON.stringify(args) ? kept : null;
+    }),
+    save: (args, report) => folder && attempt(() => {
+      writeFile(fileOf(args), gzipSync(JSON.stringify({ dir, args, ...report })));
+      const files = fs.readdirSync(folder).filter((n) => REPORT.test(n)).map((n) => path.join(folder, n)).map((file) => ({ file, at: mtime(file) }));
+      for (const { file } of files.sort((a, b) => b.at - a.at).slice(KEEP_REPORTS)) attempt(() => fs.rmSync(file, { force: true }));
+    }),
   };
 }
 
@@ -441,7 +493,9 @@ export function parsedStore(dir, readOnly = false) {
 // as usual but keeps new entries in memory only: it creates, touches and writes no file or folder. `mark` (task.mjs,
 // answerMark) goes into a new folder's mark file and `readMark` (task.mjs, readMark) into its read-code file; a new folder
 // starts with the valid file lists of the most recently used sibling whose read-code equals it (DH-2348).
-export function openCache(common, scriptHash, route, { readOnly = false, mark = null, readMark = null } = {}) {
+// New answers are saved every `saveEvery` ms while the call works, so a stopped command loses only the last ones. `long` is
+// called when a read takes long, with whether a stopped command goes on from what is saved (DH-2780).
+export function openCache(common, scriptHash, route, { readOnly = false, mark = null, readMark = null, saveEvery = SAVE_EVERY_MS, long } = {}) {
   const root = cacheRoot(common, route);
   const dir = root && path.join(root, scriptHash);
   if (dir && !readOnly && !fs.existsSync(dir)) {
@@ -489,6 +543,19 @@ export function openCache(common, scriptHash, route, { readOnly = false, mark = 
   const loadAnswers = () => (answers ??= storedAnswers(common, dir, mark, readMark));
 
   const shallow = () => fs.existsSync(path.join(common, 'shallow'));
+  const saves = () => !!dir && !readOnly && !shallow();
+  const flush = () => {
+    if (!saves()) return;
+    const file = path.join(dir, 'answers.json');
+    const own = fs.existsSync(file);
+    // The first save of a version keeps the answers it took from another version (storedAnswers), also with none new.
+    if (!added.size && (own || !answers?.size)) return;
+    const disk = own ? readJson(file) : Object.fromEntries(answers);
+    const base = answerObject(disk) && Object.keys(disk).length <= MAX_ANSWERS + Number(Object.hasOwn(disk, MARK)) ? disk : {};
+    writeFile(file, JSON.stringify({ ...base, ...Object.fromEntries(added), [MARK]: HISTORY_FORMAT }));
+    added.clear();
+  };
+  const pace = paced(saveEvery, () => { long?.(saves()); flush(); });
   const resultFile = (key) => path.join(dir, `result-${key}.json`);
   const resultFiles = () => attempt(() => fs.readdirSync(dir), []).filter((f) => /^result-[0-9a-f]{64}\.json$/.test(f));
 
@@ -548,7 +615,9 @@ export function openCache(common, scriptHash, route, { readOnly = false, mark = 
       const known = new Map();
       for (const s of snapshots.values()) if (s.commit !== except) for (const [, blob, content] of s.files) known.set(blob, content);
       if (!dir) return known;
-      return store.texts(want, known);
+      const texts = store.texts(want, known);
+      if (want && [...want].filter((id) => !texts.has(id)).length >= MANY_TEXTS) long?.(saves());
+      return texts;
     },
     // The output stored under `key` (a 64-digit hash) while `now` (epoch ms) is at or before its time limit; null otherwise.
     result(key, now) {
@@ -574,17 +643,7 @@ export function openCache(common, scriptHash, route, { readOnly = false, mark = 
       return v !== undefined && validAnswer(key, v) ? v : undefined;
     },
     answerKeys: () => loadAnswers().keys(),
-    remember(key, value) { loadAnswers().set(key, value); added.set(key, value); },
-    flush() {
-      if (!dir || readOnly || fs.existsSync(path.join(common, 'shallow'))) return;
-      const file = path.join(dir, 'answers.json');
-      const own = fs.existsSync(file);
-      // The first save of a version keeps the answers it took from another version (storedAnswers), also with none new.
-      if (!added.size && (own || !answers?.size)) return;
-      const disk = own ? readJson(file) : Object.fromEntries(answers);
-      const base = answerObject(disk) && Object.keys(disk).length <= MAX_ANSWERS + Number(Object.hasOwn(disk, MARK)) ? disk : {};
-      writeFile(file, JSON.stringify({ ...base, ...Object.fromEntries(added), [MARK]: HISTORY_FORMAT }));
-      added.clear();
-    },
+    remember(key, value) { loadAnswers().set(key, value); added.set(key, value); pace(); },
+    flush,
   };
 }

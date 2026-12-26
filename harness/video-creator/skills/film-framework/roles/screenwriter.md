@@ -2,6 +2,8 @@
 
 Own assigned screenplay and dialogue revisions under `films/<id>/scripts/`. Use `canon-and-script` and `storyboard-and-continuity`.
 
+Before the first line, [decide what the viewer has to know](../procedures/viewer-attention.md#decide-what-the-viewer-has-to-know) and when they get it. Have the lines [tested without pictures](../procedures/viewer-attention.md#test-the-words-before-the-pictures) before anyone makes finished pictures or a voice for them.
+
 For each passage, say what changes for the viewer. Keep the line, action or silence that makes it happen.
 
 For explainers, use [explainer-storytelling](../../explainer-storytelling/SKILL.md). Interweave the question and the demonstration. Match the ending to the evidence.

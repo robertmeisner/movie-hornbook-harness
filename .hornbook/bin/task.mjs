@@ -8,17 +8,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { maskValue, privateEmails } from './lib/private-email.mjs';
-import { appendNote, SECTIONS, parseTask, renderTask, setField, sha256, stamp, stringifyYaml, taskFileName, taskSize } from './lib/format.mjs';
+import { appendNote, SECTIONS, parseTask, renderTask, setField, sha256, stamp, stringifyYaml, taskFileName, taskSize, BUILD_MODEL } from './lib/format.mjs';
 import { BRANCH, RECOVERY, assertCheckoutFree, assertCheckoutRoute, casWrite, checkoutHead, clearRefs, dirtyFiles, fetchFailure, fetchLedger, git, ledgerPath, pointReader, readLedger, redactionOf, refs, setGitEnv, setRefNotice, staleRefs, syncCheckout, tip } from './lib/ledger.mjs';
 import { commonDir, isId, lastFetch, openCache, readAnswers } from './lib/cache.mjs';
 import { byOrdinal, expectedChildren, leaseOf, parallelSettings, pausedRuns, proposeSet, refuse } from './lib/groom.mjs';
-import { NO_OWNER, admissionSetting, asker, buildModel, countedReceipts, delegated, effectiveRoles, handoverResumeOwner, holdsRole, projectOwner, roleHolder, deriveTask, ended, guardInput, liveBranch, makeActor, ownerOf, snapshotFile, stageGuard, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
-import { nextStep } from './lib/next-step.mjs';
+import { NO_OWNER, admissionSetting, asker, buildModel, countedReceipts, delegated, effectiveRoles, handoverResumeOwner, holdsRole, keepQuotesSetting, projectOwner, roleHolder, deriveTask, ended, guardInput, liveBranch, makeActor, ownerOf, quotesForm, quotesProblem, snapshotFile, stageGuard, storedType, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
+import { CHANNEL_SUMMARY, nextStep } from './lib/next-step.mjs';
 import { afterLandingWait } from './lib/after-landing-wait.mjs';
+import { NO_CHECK } from './lib/no-checks.mjs';
+import { noHarnessProject, NO_HARNESS_LINE } from './lib/no-harness.mjs';
 import { applyView, decisionOf, recordOf } from './lib/acceptance.mjs';
-import { assertStoreSeparate, lockName, manifestName, stateName, statePath, stateRel, sharedWorkflowFile } from './lib/names.mjs';
+import { assertStoreSeparate, lockName, manifestName, stateName, statePath, stateRel, sharedWorkflowFile, within } from './lib/names.mjs';
 import { stoppedContinuation } from './lib/continuation.mjs';
-import { parseTaskArgs } from './lib/task-args.mjs';
+import { checkTaskArgs, parseTaskArgs } from './lib/task-args.mjs';
 import { closeRemoteMemo, guardWorkflowGitContext, guardWorkflowRemote, guardWorkflowWrite, openRemoteMemo, quietRouteTrace, resolveWorkflowRoute, workflowConfig } from './lib/remotes.mjs';
 import setupCommands from './commands/setup.mjs';
 import editingCommands from './commands/editing.mjs';
@@ -26,6 +28,7 @@ import groomingCommands from './commands/grooming.mjs';
 import deliveryCommands from './commands/delivery.mjs';
 import closingCommands from './commands/closing.mjs';
 import readingCommands from './commands/reading.mjs';
+import rejoinCommands from './commands/rejoin.mjs';
 import logCommands from './commands/log.mjs';
 export { briefOf, delivered, numstatCounts } from './commands/reading.mjs';
 export { handedOverRoleValue, ownershipOverlap } from './commands/editing.mjs';
@@ -33,12 +36,23 @@ export { handedOverRoleValue, ownershipOverlap } from './commands/editing.mjs';
 // The review records workflow runs write: a private e-mail address in their text is masked, not refused (DH-2187).
 export const MASKED_TYPES = new Set(['draft', 'grill', 'review', 'recheck', 'adjudication', 'run', 'verify']);
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
+// Says that this script can be loaded at once and answers hb's reads in hb's own process (src/task-reads.mjs, DH-2829).
+export const IN_PROCESS_READS = 1;
 
 // The state of the call in progress, set by runSync() or run() and null between calls:
-// { project, env, cwd, stdout: [text], stderr: [text], writers: { stdout, stderr }, status, store, cmd }.
+// { project, env, cwd, stdout: [text], stderr: [text], writers: { stdout, stderr, notice }, status, store, cmd }.
 export let call = null;
-// All output goes through here, so the joined result and the writers see it in the order it was produced.
+// All output but the line of longRead goes through here, so the joined result and the writers see it in the order it was produced.
 export const out = (stream, text) => { call[stream].push(text); call.writers[stream]?.(text); };
+
+// Says once, while the call still works, that its first read of git can take long (DH-2780). The reads of a batch are
+// printed together at its end, too late for the line.
+function longRead(saved) {
+  if (call.long || call.batch) return;
+  call.long = `task: still reading the backlog from Git; the first time in a copy this can take minutes${saved ? ', and a stopped command goes on when you run it again' : ''}\n`;
+  call.stderr.push(call.long);
+  (call.writers.notice ?? call.writers.stderr)?.(call.long);
+}
 
 // The hash of the named files of the script folder `dir`, each by its path and its text with CRLF line ends as LF.
 const filesHash = (dir, files) => {
@@ -78,8 +92,9 @@ export function harness() {
 const ownHash = () => (call.scriptHash ??= scriptHash());
 const ownMark = () => (call.answerMark ??= answerMark());
 const ownReadMark = () => (call.readMark ??= readMark());
-// HB_TASK_CACHE=read (the hb clean listing, DH-1906) reads the stored disk cache and writes no cache file.
-export const cache = () => (call.store ??= openCache(commonDir(call.project), ownHash(), call.route.key, { readOnly: call.env.HB_TASK_CACHE === 'read', mark: ownMark(), readMark: ownReadMark() }));
+// HB_TASK_CACHE=read (the hb clean listing, DH-1906) reads the stored disk cache and writes no cache file. So does a command
+// that opens the call's cache with readOnly before anything else does (sizes without --counts, DH-2886).
+export const cache = ({ readOnly = false } = {}) => (call.store ??= openCache(commonDir(call.project), ownHash(), call.route.key, { readOnly: readOnly || call.env.HB_TASK_CACHE === 'read', mark: ownMark(), readMark: ownReadMark(), long: longRead }));
 export const routeRef = (branch) => call.route.ref(branch);
 export const routeName = () => call.route.alias;
 export const rawGit = (cwd, args, options) => git(cwd, args, { ...options, raw: true });
@@ -112,6 +127,7 @@ export const LEDGER_COMMIT = Symbol('ledger commit');
 
 // The ledger tip a read uses: the last fetch while it is recent or with --no-fetch, otherwise a new fetch.
 function ledgerCommit(opts) {
+  if (call.cmd === 'integration-check' && opts.batch !== undefined) return fetchLedger(call.project, call.route);
   // The wall clock, not --now; a time in the future (the clock moved back) does not count as recent.
   const recent = () => { const age = Date.now() - (lastFetch(commonDir(call.project), call.route.key) ?? -Infinity); return age >= 0 && age < fetchWindow(call.env) * 1000 && !!tip(call.project, call.route); };
   return opts.noFetch || recent() ? tip(call.project, call.route) : fetchLedger(call.project, call.route);
@@ -124,7 +140,7 @@ export const noLedger = () => new Error(`no ledger: ${BRANCH} does not exist on 
 // the middle of the batch neither rebuilds the kept model nor splits the batch's answers; reads() clears it with kept.
 let batchCommit = null;
 function readCommit(opts) {
-  if (call.keepModel !== 'reads') return ledgerCommit(opts);
+  if (!call.batch) return ledgerCommit(opts);
   const route = call.route.key ?? null;
   if (batchCommit?.project === call.project && batchCommit.route === route) return batchCommit.commit;
   const commit = ledgerCommit(opts);
@@ -141,44 +157,53 @@ export function load(opts) {
       throw new Error(`the requested ledger snapshot is outside the history of ${routeName()}/${BRANCH}`);
     }
   }
-  const { files, model, memo } = keptModel(commit) ?? built(commit);
+  const { files, model, shared } = keptModel(commit) ?? built(commit);
   if (['list', 'status', 'next', 'claim'].includes(call.cmd) && model.taskErrors.length) throw new Error(model.taskErrors.join('\n'));
-  return Object.assign(wrap(model, commit, opts, memo), { files });
+  return Object.assign(wrap(model, commit, opts, shared), { files });
 }
 
-function built(commit) {
+function built(commit, keep = keepsModel()) {
   const [files, order, blobs] = ledgerFiles(readLedger(call.project, commit, cache()));
   const base = { commit, project: call.project, route: call.route.key ?? null, files, model: cachedModel(files, order, blobs) };
-  if (!keepsModel()) return base;
-  kept = { ...base, memo: new Map() };
-  return { files, model: { ...base.model }, memo: batchMemo() };
+  if (!keep) return base;
+  kept = { ...base, memo: new Map(), refs: null };
+  return { files, model: { ...base.model }, shared: sharedReads() };
 }
 
 // DH-1324: the hb ui reader worker passes keepModel, so its reads of one ledger commit build the model once. A write, any
 // other command or another commit, project or route builds afresh; each read wraps its own copy of the kept model.
 // DH-1369: the reads of a batch (`reads`) keep it too, and share its derived tasks, which the ledger commit and the
-// repository decide (not the time): the batch is one moment of the repository, while the ui worker's kept model outlives it.
-const KEPT_READS = new Set(['list', 'show', 'status', 'findings', 'history', 'optimise list', 'decision list', 'decision show', 'who', 'verify', 'brief', 'start', 'goals show']);
+// repository decide (not the time): the batch is one moment of the repository.
+// DH-2799: the ui worker's report and lists ('reads') share the derived tasks too, and the ref listing they were derived
+// from, for as long as the worker keeps that commit's model: they show one moment even when a branch moves between them.
+// Its other reads (true) share the model alone, so a task's page is derived when it is asked for.
+const KEPT_READS = new Set(['list', 'report', 'show', 'status', 'findings', 'history', 'integration-check', 'optimise list', 'decision list', 'decision show', 'who', 'verify', 'brief', 'start', 'goals show']);
 let kept = null;
+// Lets the kept model go, for a process that lives on after its reads.
+export function dropModel() { kept = null; batchCommit = null; }
 const keepsModel = () => !!call.keepModel && (KEPT_READS.has(call.cmd) || KEPT_READS.has(`${call.cmd} ${call.sub}`));
 function keptModel(commit) {
   if (!keepsModel() || kept?.commit !== commit || kept.project !== call.project || kept.route !== (call.route.key ?? null)) return null;
-  return { files: kept.files, model: { ...kept.model }, memo: batchMemo() };
+  return { files: kept.files, model: { ...kept.model }, shared: sharedReads() };
 }
-const batchMemo = () => (call.keepModel === 'reads' ? kept.memo : undefined);
+function sharedReads() {
+  if (call.keepModel !== 'reads') return undefined;
+  return { memo: kept.memo, refs: call.batch ? undefined : (kept.refs ??= refs(call.project, call.route)) };
+}
 
-function wrap(model, commit, opts, memo = new Map()) {
+function wrap(model, commit, opts, { memo = new Map(), refs: listed = refs(call.project, call.route) } = {}) {
   const now = opts.now ?? new Date().toISOString();
   model.commit = commit;
   model.now = now;
   model.route = call.route;
+  if (model.hb) model.hb[BUILD_MODEL] = defaultBuilder();
   // The project's real root: the claim check classifies a task's paths as inside or outside it (DH-1723).
   model.root = fs.realpathSync(call.project);
-  model.refs = refs(call.project, call.route);
+  model.refs = listed;
   // A read-only load reads the stored answers but writes no cache file: its new answers live in memory for this call only.
-  model.ask = asker(call.project, opts.readOnly ? readAnswers(commonDir(call.project), ownHash(), call.route.key, ownMark()) : cache());
+  model.ask = asker(call.project, opts.readOnly ? readAnswers(commonDir(call.project), ownHash(), call.route.key, ownMark(), ownReadMark(), longRead) : cache());
   model.derived = (id) => deriveTask(model, id, { repo: call.project, memo });
-  // The memo derived() writes to, which hb brief's view of finished tasks layers its stored entries over (DH-2294).
+  // The memo derived() writes to, which the view of finished tasks (lib/brief-ended.mjs) layers its stored entries over (DH-2294).
   model.memo = memo;
   // A task's file and config.yml at a ledger commit, read from that commit alone: no snapshot of it is built (DH-811).
   model.point = pointReader(call.project);
@@ -189,17 +214,28 @@ function wrap(model, commit, opts, memo = new Map()) {
   return model;
 }
 
-function modelAt(files, order, opts) {
-  return wrap(buildModel(files, order), null, opts);
+// The model a write would leave (DH-2715): `blobs` names only the files the write leaves alone, so a changed one is worked
+// out afresh and enters no store.
+function modelAt(files, order, blobs, opts) {
+  return wrap(buildModel(files, order, cache().parsed(), blobs), null, opts);
 }
 
 // The size of a ledger task's run message against the ledger's budget.
 export const sizeOf = (t, hb) => taskSize({ ...t, title: t.meta.title }, hb);
 
-// The last fetched ledger, read without a fetch, a ref update or a cache write: the repository does not change.
+// The last fetched ledger, read without a fetch, a ref update or a cache write: the repository does not change. For
+// hb report and init; hb task sizes loads through the cache instead, read-only without --counts (DH-2886).
+// DH-2799: only the report of the hb ui reader worker takes the kept model, or builds it from the stored texts and keeps
+// it for the lists that follow, and stores its answers as they do: lists that share its derived tasks ask git nothing, so
+// answers left in memory would never be stored. A report that names another revision than the tip it reads keeps nothing,
+// so the kept model of the revision the page shows stays.
 export function loadLocal(opts) {
   const commit = tip(call.project, call.route);
   if (!commit) throw noLedger();
+  if (call.cmd === 'report' && call.keepModel === 'reads' && !call.batch) {
+    const { model, shared } = keptModel(commit) ?? built(commit, opts.ref === undefined || opts.ref === commit);
+    return wrap(model, commit, opts, shared);
+  }
   const [files, order] = ledgerFiles(readLedger(call.project, commit, null));
   return wrap(buildModel(files, order), commit, { ...opts, readOnly: true });
 }
@@ -222,8 +258,10 @@ export const roleReceipts = (model, t) => [...(model.receipts.get('*') ?? []), .
 const appointedFor = (model, t, id) => !!id && delegated(roleReceipts(model, t).filter((r) => r.type === 'handover' || r.type === 'appointment' || (r.type === 'delegation' && r.role === 'owner')), 'coordinator', { id }, withOwner(model, t));
 export const roleFor = (model, t, role, id) => !!id && holdsRole(roleReceipts(model, t), role, { id, kind: id.startsWith('human:') ? 'human' : 'agent' }, withOwner(model, t));
 export const coordinatorFor = (model, t, id) => roleFor(model, t, 'coordinator', id);
-// The owner in force: the owner field (or the project default), as an accepted handover since moved it (DH-1110).
-export const ownerHolder = (model, t) => roleHolder(roleReceipts(model, t), 'owner', withOwner(model, t));
+// Who holds a role now: the task's field (for the owner also the project default), as an accepted handover since moved it
+// (DH-1110, DH-2767). Every refusal that names a role holder reads it here; '' when nobody holds the role.
+export const holderOf = (model, t, role) => roleHolder(roleReceipts(model, t), role, withOwner(model, t));
+export const ownerHolder = (model, t) => holderOf(model, t, 'owner');
 
 // --- writing ---
 
@@ -241,6 +279,7 @@ function callerIdentity() {
 
 export function newReceipt(type, taskId, fields, actor, role, at = new Date().toISOString()) {
   if (MASKED_TYPES.has(type)) fields = maskValue(fields);
+  type = storedType(type, fields.said);
   // `caller` comes after the supplied fields, so a caller a payload names is replaced by the script's own.
   const data = { at, harness: harness(), ...fields, ...(type === 'adjudication' && fields.subject === 'code' ? { repairEvidenceRule: 1 } : {}), caller: callerIdentity(), task: taskId, type, actor, role };
   const problems = validateReceipt(data);
@@ -345,7 +384,7 @@ export function write(opts, actor, prepare, saved, fetched) {
     const changes = new Map(plan.changes);
     const next = new Map(files);
     for (const [f, c] of changes) if (c === null) next.delete(f); else next.set(f, c);
-    const after = modelAt(next, order, opts);
+    const after = modelAt(next, order, new Map([...blobs].filter(([f]) => !changes.has(f))), opts);
     // A command's own check of the model it would leave; a throw writes nothing, as a refusal does.
     plan.check?.(after);
     // Snapshot every version a new receipt names, and keep the status copy current.
@@ -364,7 +403,7 @@ export function write(opts, actor, prepare, saved, fetched) {
     }
     for (const [f, c] of changes) if (f.startsWith('tasks/') && c) touched.add(parseTask(c).meta.id);
     // A delegation under scope "*" can make an owner decision count for someone new, so every task holding one is viewed.
-    if ([...changes].some(([f, c]) => f.startsWith('receipts/_global/') && c && JSON.parse(c).type === 'delegation')) {
+    if ([...changes].some(([f, c]) => f.startsWith('receipts/_global/') && c && /^delegation(-summary)?$/.test(JSON.parse(c).type))) {
       for (const t of after.tasks.values()) if ((after.receipts.get(t.id) ?? []).some((r) => r.type === 'owner-decision')) touched.add(t.id);
     }
     // A parent's stage follows its children, so the ancestors' copies, before and after the write, are kept current too.
@@ -390,6 +429,7 @@ export function write(opts, actor, prepare, saved, fetched) {
       throw new Error(`refused: ${guard.refused.map((r) => `this write would move ${r.task} from ${r.from} to ${r.to}${r.types.length ? ` (${r.types.join(', ')})` : ''}`).join('; ')}; reopen it with reject or scope-change, or change the task`);
     }
     refusePrivateEmails(files, model, after, changes);
+    plan.finalize?.(changes);
     last = { files, changes, after, plan, stages: guard.changes, viewed };
     return { ...plan, changes };
   };
@@ -398,6 +438,7 @@ export function write(opts, actor, prepare, saved, fetched) {
     const base = opts.noFetch ? tip(call.project, call.route) : fetchLedger(call.project, call.route);
     attempt(base);
     notes();
+    if (last?.plan.preview) return last.plan.preview;
     print(opts, ...dryRunReport(base, last));
     throw Object.assign(new Error('dry run'), { dryRun: true });
   }
@@ -409,13 +450,20 @@ export function write(opts, actor, prepare, saved, fetched) {
   if (sync.state === 'behind') {
     const head = git(path.join(call.project, 'backlog'), ['rev-parse', 'HEAD']).out.slice(0, 12);
     out('stderr', `${sync.conflicts.length
-      ? `note: backlog/ stays at ${head} because unsaved edits also changed on the ledger: ${sync.conflicts.join(', ')}. To update: ${sync.conflicts.map((file) => RECOVERY(file, call.route)).join('; ')}`
+      ? `note: backlog/ stays at ${head} because unsaved edits also changed on the ledger: ${sync.conflicts.join(', ')}. To update: ${sync.conflicts.map(updateStep).join('; ')}`
       : `note: backlog/ stays at ${head} because it cannot fast-forward to the ledger tip`}\n`);
   }
   res.checkout = sync.state;
   res.after = last?.after ?? null;
   res.viewed = last?.viewed ?? new Set();
   return res;
+}
+
+// How an unsaved edit that also changed on the ledger is brought up to date: saving a task joins the two (DH-2679).
+function updateStep(file) {
+  let id;
+  try { if (file.startsWith('tasks/')) id = parseTask(fs.readFileSync(path.join(call.project, 'backlog', file), 'utf8')).meta.id; } catch { /* deleted or unreadable: the steps by hand */ }
+  return id ? `hb task save ${id} --as <who made the edit>, which joins the edit with the ledger` : RECOVERY(file, call.route);
 }
 
 // Refuses a write that adds a private e-mail address to the backlog (DH-2187), naming where it is but never the address.
@@ -573,14 +621,14 @@ export const mismatchText = (m) => `${m.task} ${m.field} is ${m.actual}; configu
 
 // A new IDEA task with the next id and ordinal: { id, change: [file, content] }. Its four roles are the project's role
 // defaults, as `new` gives them, because hb pump acts only on a task whose coordinator or PO is its actor.
-export function newIdea(model, { title, description = '', labels = [], ordinal, sourceTask }) {
+export function newIdea(model, { title, description = '', labels = [], ordinal, sourceTask, source }) {
   const prefix = model.config.task_prefix ?? 'TASK';
   const ids = [...model.tasks.keys()].map((id) => Number(id.split('-').pop())).filter(Number.isFinite);
   const id = `${prefix}-${Math.max(0, ...ids) + 1}`;
   const ordinals = [...model.tasks.values()].map((t) => t.meta.ordinal).filter(Number.isFinite);
   const { po = '', owner = '', coordinator = '', implementer = '' } = model.defaults;
   const meta = { id, title, status: 'IDEA', created_date: new Date().toISOString().slice(0, 16).replace('T', ' '), labels, dependencies: [],
-    ordinal: ordinal ? Number(ordinal) : Math.max(0, ...ordinals) + 1, po, owner, coordinator, implementer, ...creationBranches(model, sourceTask), environment: '', paths: [], permissions: '' };
+    ordinal: ordinal ? Number(ordinal) : Math.max(0, ...ordinals) + 1, po, owner, coordinator, implementer, ...creationBranches(model, sourceTask), environment: '', paths: [], permissions: '', source };
   return { id, change: [`tasks/${taskFileName(id, title)}`, renderTask(meta, { description, acceptance: [], dod: [] })] };
 }
 
@@ -606,11 +654,11 @@ export const lessonPlan = (t, date, text) => ({ message: `Lesson for ${t.id}`, r
 // A child with no record of its own counts its parent's while both name the same coordinator, so a split needs no new
 // record per child; a link to a task that does not exist counts as no record.
 const ownGoalFit = (model, id) => countedReceipts(model, id).valid.some((r) => r.type === 'goal-fit');
-export const hasGoalFit = (model, id) => {
-  if (ownGoalFit(model, id)) return true;
+export const hasGoalFit = (model, id, own = ownGoalFit) => {
+  if (own(model, id)) return true;
   const meta = model.tasks.get(id)?.meta ?? {};
   const parent = model.tasks.get(String(meta.parent_task_id ?? '').trim());
-  return Boolean(parent) && (parent.meta.coordinator ?? '') === (meta.coordinator ?? '') && ownGoalFit(model, parent.meta.id);
+  return Boolean(parent) && (parent.meta.coordinator ?? '') === (meta.coordinator ?? '') && own(model, parent.meta.id);
 };
 export const goalFitHow = (id) => `hb task goal-fit ${id} yes|partly|no "<reason>" --as <coordinator>`;
 
@@ -625,6 +673,12 @@ export const openTasks = (model) => byOrdinal(model).filter((t) => {
 export const readText = (file, what) => {
   if (typeof file !== 'string') throw new Error(`--${what} needs a file`);
   return fs.readFileSync(path.resolve(call.cwd, file), 'utf8');
+};
+
+// A JSON file an option names; the parser's own words alone do not say which file is broken (DH-2848).
+export const readJson = (file, what) => {
+  const text = readText(file, what);
+  try { return JSON.parse(text); } catch (e) { throw new Error(`--${what} ${file} is not valid JSON: ${e.message}`); }
 };
 
 // The person whose resume of a paused task counts beyond its po, owner and PO delegates: the human owner its own accepted
@@ -703,24 +757,27 @@ export function stepView(model, id, actor) {
   const gate = (into) => d.gates.find((g) => g.into === into);
   const verify = verifyOf(valid);
   const integration = liveBranch(model.hb, t.meta.integration) || 'main';
-  // The other VERIFY tasks one lane can land with this one: same target, and the actor is coordinator or PO of each, as hb lane land requires.
-  const peers = d.stage === 'VERIFY' && lead
+  // The other VERIFY tasks one lane can land with this one: same target, and the actor is coordinator or PO of each, as hb
+  // lane land requires; none that waits for its clone's missing history, which has landed already (DH-2740).
+  const landable = (x) => x.stage === 'VERIFY' && !x.historyFetch;
+  const peers = landable(d) && lead
     ? openTasks(model).filter((o) => o.id !== id && !model.children.has(o.id) && (liveBranch(model.hb, o.meta.integration) || 'main') === integration
-      && (coordinatorFor(model, o, actor.id) || roleFor(model, o, 'po', actor.id)) && model.derived(o.id).stage === 'VERIFY').map((o) => o.id) : [];
+      && (coordinatorFor(model, o, actor.id) || roleFor(model, o, 'po', actor.id)) && landable(model.derived(o.id))).map((o) => o.id) : [];
   let nextReady = null;
   const pausedRunIds = ['IDEA', 'REFINING'].includes(d.stage) ? pausedRunsOf(model).get(id) ?? [] : [];
   if (d.stage === 'DONE') try { nextReady = proposeSet(model, null, 1, parallelSettings(model.hb)).tasks[0]?.id ?? null; } catch { /* the proposal is advice only */ }
   return {
     id, stage: d.stage, paused: d.condition === 'PAUSED', children: model.children.get(id) ?? [], actor: actor?.id ?? null, roles, via, lead, canResume, handoverOwner,
-    po: projection.po.holder, owner, coordinator: projection.coordinator.holder, appointmentOwner: actor && appointedFor(model, t, actor.id) ? owner : null, implementer: projection.implementer.holder, claimant: d.claim?.actor.id ?? null,
+    po: projection.po.holder, owner, coordinator: projection.coordinator.holder, appointmentOwner: actor && appointedFor(model, t, actor.id) ? owner : null, implementer: projection.implementer.holder, builderByHandover: !!projection.implementer.via[actor?.id], claimant: d.claim?.actor.id ?? null,
     // No role default and no task naming a po, owner or coordinator: the first setup has not happened (role-default's test).
     unroled: model.unroled ??= !Object.keys(model.defaults ?? {}).length && ![...model.tasks.values()].some((x) => x.meta.po || x.meta.owner || x.meta.coordinator),
     waits: gate('IMPLEMENTING')?.reasons.find((r) => r.startsWith('dependency')) ?? null, openTask: d.open.task.length > 0, advice: d.advice?.length ?? 0, openCode: d.open.code.length > 0,
     onlyPo: gate('READY')?.reasons.length === 1 && gate('READY').reasons[0] === 'no PO approval for the current version',
-    goalFit: hasGoalFit(model, id), reviewNeed: gate('VERIFY')?.reasons[0] ?? null, admission: admissionSetting(model).value, integration, route: model.route, version: d.version,
-    verify: verify?.file ?? null, integrated: verify?.integrated ?? null, afterLanding: acceptanceWait(model, id, valid), peers, nextReady, pausedRuns: pausedRunIds, file: t.file ? `backlog/${t.file}` : null,
+    goalFit: hasGoalFit(model, id), reviewNeed: gate('VERIFY')?.reasons[0] ?? null, batchBaseline: d.batchBaseline, taskHead: d.inputs.taskBranch ?? null, admission: admissionSetting(model).value, integration, route: model.route, version: d.version,
+    verify: verify?.file ?? null, integrated: verify?.integrated ?? null, afterLanding: acceptanceWait(model, id, valid), peers, checksNone: d.stage === 'VERIFY' && !!checksNoneDeclaration(), form: quotesForm(model), nextReady, pausedRuns: pausedRunIds, groomHold: d.groomHold, startHold: d.startHold, historyFetch: d.historyFetch, file: t.file ? `backlog/${t.file}` : null,
     continuation: ['IMPLEMENTING', 'REVIEW'].includes(d.stage) && d.claim
-      ? stoppedContinuation(call.project, { id, version: t.version, claim: d.claim, decisions: valid.filter((r) => r.type === 'interpretation') }) : null,
+      ? stoppedContinuation(call.project, { id, version: t.version, claim: d.claim, decisions: valid.filter((r) => r.type === 'interpretation'),
+        stage: d.stage, taskHead: d.inputs.taskBranch }) : null,
   };
 }
 
@@ -741,36 +798,57 @@ export function printNext(opts, ids, actor, model) {
 // that is set. Callers pass the owner in force (the field, else the default), so an agent neither clears it nor passes
 // over the default. An agent becomes the owner only on a person's words: the agent's command carries them in --channel
 // (new and save; split and migrate take none). Existing values stand; a person may write any owner. Returns the words
-// for the commit message, which keeps them.
-export function ownerWrite(actor, id, before, after, channel = '') {
+// for the commit message, which keeps them. In a project that keeps no quotations the refusals ask for a summary (DH-2632).
+export function ownerWrite(model, actor, id, before, after, channel = '') {
   before ??= ''; after ??= ''; channel = String(channel ?? '').trim();
   if (actor.kind === 'human' || before === after) return '';
   if (channel && agentOwner(after)) return ` (owner ${after}: ${channel})`;
-  if (before) throw refuse(`${actor.id} may not change the owner of ${id} (${before}): the owner or a person changes it, as themselves, by editing the owner field and saving the file: hb task save ${id} --as human:<name>; ${agentOwnerHow(before)}`);
-  if (!/^human:\S+$/.test(after)) throw refuse(`${actor.id} may not make ${after} the owner of ${id}: the owner is a person (human:<name>) by default; a person names it, or the coordinator records the one a person stated: hb task role-default owner=human:<name> --channel "<their words>" --as <the coordinator>; ${agentOwnerHow(before)}`);
+  const kept = quotesKept(model);
+  if (before) throw refuse(`${actor.id} may not change the owner of ${id} (${before}): the owner or a person changes it, as themselves, by editing the owner field and saving the file: hb task save ${id} --as human:<name>; ${agentOwnerHow(kept, before)}`);
+  if (!/^human:\S+$/.test(after)) throw refuse(`${actor.id} may not make ${after} the owner of ${id}: the owner is a person (human:<name>) by default; a person names it, or the coordinator records the one a person stated: hb task role-default owner=human:<name> --channel "${kept ? '<their words>' : CHANNEL_SUMMARY}" --as <the coordinator>; ${agentOwnerHow(kept, before)}`);
   return '';
 }
 // The owner in force, written into a decision, a direct record or a resume when the task's own field is empty
 // (state.mjs, ownerOf), so a later hand-over of the owner default leaves what was decided standing.
 export const ownerInForce = (model, t) => (!t || t.meta.owner || !ownerOf(model, t) ? {} : { owner: ownerOf(model, t) });
-// An agent (one actor, not a pool) as owner, and how it becomes one: a person's own command or a person's words.
+// Whether a refusal may ask for a person's words: only where the project is known to keep them (DH-2632).
+export const quotesKept = (model) => keepQuotesSetting(model).value === true;
+// The form that records a person's decision, where the project keeps no quotations.
+export const SUMMARY_FORM = '--person human:<name> --summary "<your account of the decision>" --source "<who decided, when and where>"';
+// An agent (one actor, not a pool) as owner, and how it becomes one: a person's own command, a person's words or, with
+// no quotations kept, the coordinator's summary.
 export const agentOwner = (value) => /^[a-z][a-z0-9-]*:\S+$/.test(value ?? '') && !/^(human|pool):/.test(value);
-export const agentOwnerHow = (owner) => `a person makes an agent the owner with their own command (--as human:<name>), or an agent's command carries the person's words: --channel "<the person's words and where they said them>"${/^human:/.test(owner ?? '') ? `; ${owner} is the owner, so the words must be ${owner}'s` : ''}`;
+export const agentOwnerHow = (kept, owner) => (kept ? `a person makes an agent the owner with their own command (--as human:<name>), or an agent's command carries the person's words: --channel "<the person's words and where they said them>"${/^human:/.test(owner ?? '') ? `; ${owner} is the owner, so the words must be ${owner}'s` : ''}`
+  : `a person makes an agent the owner with their own command (--as human:<name>), or the coordinator records the person's decision as a summary: hb task role-default owner=<agent> ${SUMMARY_FORM} --as <the coordinator> (for new tasks; hb task handover moves existing ones on a summary too)${/^human:/.test(owner ?? '') ? `; ${owner} is the owner, so the decision must be ${owner}'s` : ''}`);
 
 // A task with no PO: its product owner sets the field under their own name; an agent writes no person's name (RECORDING).
 export const EMPTY_PO = (id) => `its product owner (by default the agent that set the harness up) sets po in the task file and saves it under its own name: hb task save ${id} --as <the product owner>; an agent never writes a person's name into a role`;
 
 // The release this checkout activated; null when active.json is missing or says none.
-export function activeRelease() {
+export function activeRelease(root = call.project) {
   try {
-    const release = JSON.parse(fs.readFileSync(statePath(call.project, 'active.json'), 'utf8')).release;
+    const release = JSON.parse(fs.readFileSync(statePath(root, 'active.json'), 'utf8')).release;
     return typeof release === 'string' && release ? release : null;
   } catch { return null; }
+}
+
+// The model that builds by default and its class, { model, class }, as the active release records it (DH-2821); undefined
+// without the record. A linked worktree holds no release of its own and reads the main checkout's. Read once per command.
+function defaultBuilder() {
+  if (!('builder' in call)) call.builder = [call.project, mainCheckout()].map((root) => {
+    try {
+      const { release } = JSON.parse(fs.readFileSync(statePath(root, 'active.json'), 'utf8'));
+      const { model, class: cls } = JSON.parse(fs.readFileSync(statePath(root, 'releases', release, 'release.json'), 'utf8')).buildModels.default;
+      return typeof model === 'string' ? { model, class: cls } : undefined;
+    } catch { return undefined; }
+  }).find(Boolean);
+  return call.builder;
 }
 
 // The active release's declaration that no internal check runs, from the release copy in the state folder; null when it
 // has none. On such a release a receipt can neither record nor claim check evidence.
 export function checksNoneDeclaration() {
+  if (!call) return null; // briefOf called in-process has no project to read
   const { id, release, declaration } = checksNoneSources();
   if (!id) return null;
   try {
@@ -780,13 +858,20 @@ export function checksNoneDeclaration() {
   } catch { return null; }
 }
 // The release id and the text of the two files checksNoneDeclaration() reads, null when missing; part of a result key.
+// A linked worktree without a release of its own reads the main checkout's, as defaultBuilder() does.
 function checksNoneSources() {
-  const id = activeRelease();
-  const dir = id && statePath(call.project, 'releases', id);
   const read = (file) => { try { return fs.readFileSync(file(), 'utf8'); } catch { return null; } };
-  return { id, release: dir ? read(() => path.join(dir, 'release.json')) : null, declaration: dir ? read(() => sharedWorkflowFile(dir, 'checks-declaration.json')) : null };
+  const at = (root) => {
+    const id = activeRelease(root);
+    const dir = id && statePath(root, 'releases', id);
+    return { id, release: dir ? read(() => path.join(dir, 'release.json')) : null, declaration: dir ? read(() => sharedWorkflowFile(dir, 'checks-declaration.json')) : null };
+  };
+  const own = at(call.project);
+  if (own.release !== null) return own;
+  const main = at(mainCheckout());
+  return main.release !== null ? main : own;
 }
-export const checksNoneRefusal = (d) => `the active release declares checks: none in ${d.file} (${d.line}): the project's checks are judged outside the harness, so no check evidence can be recorded or claimed`;
+export const checksNoneRefusal = (d) => `the active release declares checks: none in ${d.file} (${d.line}): the project's checks are judged outside the harness, so no check evidence can be recorded or claimed; ${NO_CHECK}`;
 
 // In the default mode a confirmed missing branch stops creation, while an unreachable origin can still leave an idea.
 export function assertRemoteBranch(branch, source) {
@@ -800,12 +885,12 @@ export function assertRemoteBranch(branch, source) {
 
 // The commands live in commands/<group>.mjs by what they do (DH-2298). The table keeps the order they had when they
 // lived here; a command a group adds later goes after them.
-const COMMAND_GROUPS = [setupCommands, editingCommands, groomingCommands, deliveryCommands, closingCommands, readingCommands, logCommands];
-const ORDER = `docs init role-default new split improvement intake lesson answer goal-fit fixes save record
+const COMMAND_GROUPS = [setupCommands, editingCommands, groomingCommands, deliveryCommands, closingCommands, readingCommands, logCommands, rejoinCommands];
+const ORDER = `docs init role-default new split improvement intake lesson answer goal-fit fixes save edit record
 record-batch findings jev-check adjudicate fast-lane fast-lane-diff interpret recheck-target
 confirm-recheck ready claim next brief start next-step set goals optimise decision heartbeat release
 refresh close reopen direct landed pause resume accept backfill-acceptance reject scope-change
-handover appoint-coordinator delegate redact groom-hold start-hold override list sizes report show
+handover appoint-coordinator delegate redact groom-hold start-hold still-waits land-yes override list sizes report show
 integration-fence integration-check path-ownership evidence paths status who history groom verify
 migrate`.split(/\s+/);
 export const commands = Object.fromEntries([...ORDER, ...COMMAND_GROUPS.flatMap(Object.keys)]
@@ -814,7 +899,7 @@ export const commands = Object.fromEntries([...ORDER, ...COMMAND_GROUPS.flatMap(
 // --- result cache (DH-1272) ---
 
 // list, show and status, run as the command itself, print a stored result when nothing it depends on changed: the script,
-// the ledger commit, the project and route, the options, every listed ref and the release files the fast-lane proposal reads.
+// the ledger commit, the project and route, the options, every listed ref, the release files the fast-lane proposal reads and the model that builds by default.
 // An explicit --now, a --ref that is not a full commit id (DH-1578) or --out, and a status a write prints, are read afresh;
 // loadLocal readers are never cached. A --ref commit is its own ledger commit; the listed refs key its ancestry check.
 // shortcut: the git object store is not in the key, so an object fetched without any ref moving is seen only after a ref moves.
@@ -823,9 +908,10 @@ function cachedRead(name, read, opts) {
   if (call.cmd !== name || opts.now !== undefined || (opts.ref !== undefined && !pinned) || opts.out !== undefined) return read(opts);
   const ledger = pinned ? opts.ref : readCommit(opts);
   if (!ledger) return read(opts);
-  const listed = [...refs(call.project, call.route)].map(([ref, sha]) => `${sha} ${ref}`).sort().join('\n');
+  // Shared derived tasks are stored under the refs they were derived from, never under those of a branch that moved since.
+  const listed = [...(keptModel(ledger)?.shared?.refs ?? refs(call.project, call.route))].map(([ref, sha]) => `${sha} ${ref}`).sort().join('\n');
   const options = Object.entries(opts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const key = sha256(JSON.stringify([ownHash(), ledger, call.project, call.route.key ?? null, name, options, sha256(listed), checksNoneSources()]));
+  const key = sha256(JSON.stringify([ownHash(), ledger, call.project, call.route.key ?? null, name, options, sha256(listed), checksNoneSources(), defaultBuilder() ?? null]));
   const store = cache();
   let hit = store.result(key, Date.now());
   // A status --json from the store shows the time of this read; the lease limit keeps its expired flag true to it.
@@ -833,9 +919,10 @@ function cachedRead(name, read, opts) {
     try { hit = `${JSON.stringify({ ...JSON.parse(hit), now: new Date().toISOString() }, null, 2)}\n`; } catch { hit = null; }
   }
   if (hit !== null) { out('stdout', hit); return; }
-  const [from, errors] = [call.stdout.length, call.stderr.length];
+  const errors = () => call.stderr.filter((text) => text !== call.long).length;
+  const [from, before] = [call.stdout.length, errors()];
   const validUntil = read(pinned ? opts : { ...opts, [LEDGER_COMMIT]: ledger });
-  if (call.stderr.length === errors) store.putResult(key, call.stdout.slice(from).join(''), validUntil ?? null);
+  if (errors() === before) store.putResult(key, call.stdout.slice(from).join(''), validUntil ?? null);
 }
 for (const name of ['list', 'show', 'status']) commands[name] = cachedRead.bind(null, name, commands[name]);
 
@@ -855,28 +942,44 @@ export function decides(model, id, actor, roles, verb) {
   if (roles.includes('owner') && !named.meta.owner) throw new Error(`${id} has no owner yet: ${NO_OWNER}`);
   if (roles.some((role) => roleFor(model, t, role, actor.id))) return;
   if (roles.length === 1 && roles[0] === 'owner') throw refuse(`${actor.id} may not ${verb} ${id}; ${onlyOwner(model, named)}`);
-  if (roles.length === 1 && roles[0] === 'po' && !named.meta.po) throw refuse(`${actor.id} may not ${verb} ${id}; the PO field is empty: ${EMPTY_PO(id)}`);
-  const who = roles.map((role) => `${role === 'po' ? 'the PO' : `the ${role}`} (${named.meta[role] || 'unset'})`);
+  if (roles.length === 1 && roles[0] === 'po' && !holderOf(model, t, 'po')) throw refuse(`${actor.id} may not ${verb} ${id}; the PO field is empty: ${EMPTY_PO(id)}`);
+  const who = roles.map((role) => `${role === 'po' ? 'the PO' : `the ${role}`} (${holderOf(model, t, role) || 'unset'})`);
   throw refuse(`${actor.id} may not ${verb} ${id}; only ${who.join(' or ')} or a delegate ${who.length > 1 ? 'either' : 'it'} recorded may`);
 }
 
+// A person's decision from the chat, as the command line gives it: their words or the recorder's own account of the decision
+// (DH-2618, DH-2979), whichever was given; the command checks it against the project's keepQuotes (chatForm). Null when none is given.
 export function chatWords(opts) {
-  const given = ['person', 'words', 'source'].filter((k) => opts[k] !== undefined);
+  const form = opts.summary !== undefined ? 'summary' : 'words';
+  if (form === 'summary' && opts.words !== undefined) throw refuse('give --words or --summary, never both; nothing recorded');
+  const given = ['person', form, 'source'].filter((k) => opts[k] !== undefined);
   if (!given.length) return null;
-  if (given.length < 3 || given.some((k) => typeof opts[k] !== 'string' || !opts[k].trim())) throw refuse('a person\'s decision from the chat needs --person human:<name>, --words "<their exact words>" and --source "<where and when they said them>" together, none blank; nothing recorded');
+  const bad = given.length < 3 || given.some((k) => typeof opts[k] !== 'string' || !opts[k].trim());
+  // The refusal asks for the form the project takes; one with no ledger yet has the default.
+  const kept = () => { try { return quotesKept(load(opts)); } catch { return true; } };
+  if (bad && !kept()) throw refuse(`a person's decision from the chat needs ${SUMMARY_FORM} together, none blank; nothing recorded`);
+  if (bad) throw refuse('a person\'s decision from the chat needs --person human:<name>, --words "<their exact words>" and --source "<where and when they said them>" together, none blank'
+    + ' (with keepQuotes false, --summary "<your account of the decision>" in place of --words); nothing recorded');
   if (!/^human:\S+$/.test(opts.person)) throw refuse(`--person ${opts.person} is not a person: name them as human:<name>; nothing recorded`);
-  return { person: opts.person, words: opts.words, source: opts.source };
+  return { person: opts.person, [form]: opts[form], source: opts.source };
 }
 
-// The two limits on a recorded person's decision, checked before anything is written: (a) the recording agent holds the
+// Refuses a person's decision in the form this project does not record: their words or a summary (keepQuotes).
+export function chatForm(model, said) {
+  const problem = said && quotesProblem(model, said.summary === undefined ? 'words' : 'summary', (f) => `--${f}`);
+  if (problem) throw refuse(problem);
+}
+
+// The form and the two limits on a recorded person's decision, checked before anything is written: (a) the recording agent holds the
 // coordinator role on the task; (b) the person holds `role`, the one the decision needs (a resume checks (b) itself).
 export function chatLimits(model, id, actor, said, role, verb) {
   if (!said) return;
   if (id === '*') throw refuse('a person\'s decision from the chat is recorded for one task, never for the whole ledger (*); nothing recorded');
+  chatForm(model, said);
   const t = task(model, id);
-  if (actor.kind !== 'agent' || !coordinatorFor(model, t, actor.id)) throw refuse(`limit (a): ${actor.id} may not record ${said.person}'s words for ${id}; only an agent holding the coordinator role on ${id} (its coordinator field, a handover, a delegation or an appointment) may; nothing recorded`);
+  if (actor.kind !== 'agent' || !coordinatorFor(model, t, actor.id)) throw refuse(`limit (a): ${actor.id} may not record ${said.person}'s ${said.summary === undefined ? 'words' : 'decision'} for ${id}; only an agent holding the coordinator role on ${id} (its coordinator field, a handover, a delegation or an appointment) may; nothing recorded`);
   if (role && !roleFor(model, t, role, said.person)) {
-    const holder = role === 'owner' ? ownerHolder(model, t) : t.meta.po;
+    const holder = holderOf(model, t, role);
     throw refuse(`limit (b): ${said.person} may not ${verb} ${id}; the decision needs the ${role === 'po' ? 'PO' : role} (${holder || 'unset'}) or a delegate it recorded; nothing recorded`);
   }
 }
@@ -896,13 +999,23 @@ export function sharedNotes(id, shared) {
 }
 
 const HELP = `usage: task.mjs <command> [args]
+  rejoin --trusted-source REMOTE --trusted-destination REMOTE --integration BRANCH --as ACTOR [--confirm DIGEST]
   docs refresh [--commit ref]          refresh the browser documents
   init [--prefix DH] [--initial-prefix DH] [--adopt]
                                        create or adopt the ledger and the backlog/ checkout; --prefix sets it while the ledger holds no task, --initial-prefix only when creating
-  new --batch FILE --as ACTOR --json    create tasks in one ledger write from a JSON array of {title, description?, priority?, scope?, excluded?, plan?, acceptance?, dod?, environment?, permissions?, paths?} (priority: high, medium or low; acceptance, dod and paths: arrays of one-line strings)
+  new --batch FILE [--po A] [--owner A] [--coordinator A] [--implementer A] --as ACTOR --json    create tasks in one ledger write from a JSON array of {title, description?, priority?, scope?, excluded?, plan?, acceptance?, dod?, environment?, permissions?, paths?, dependencies?, alias?} (priority: high, medium or low; acceptance, dod, paths and dependencies: arrays of one-line strings; dependencies: ids of tasks the backlog has, or the alias of an entry before it; alias: a name used only in this file), its roles set for every card by flags or project defaults
   new <title> [--source-task ID] [--priority high|medium|low] [--po A] [--owner A] [--coordinator A] [--implementer A] | save <id>
                                        add a task, its roles set by flags or project defaults; commit your edit of backlog/tasks/<file>;
                                        Open Questions and Implementation Notes are edited and saved without a new task version
+  edit <id> --file changes.json [--expect-version <version>] --as <actor>
+                                       change the parts of one card that a JSON object names, with no backlog/ folder needed: the keys
+                                       of a new --batch entry but alias; a key left out leaves its part, a list replaces the whole list,
+                                       an empty text or list empties the part; it counts as a save of the same edit; --expect-version
+                                       (hb task show <id> --json prints it) refuses when somebody changed the card since you read it
+  edit <id> --apply "<receipt>#<finding>[,...]" [--expect-version <version>] --as <actor>
+                                       put in the exact words a reviewer gave with these findings (replace: [{"old", "new"}] on a finding
+                                       of a grill or a task recheck), all or none; when nothing else changed since that check, the new
+                                       version needs no second check; hb task findings <id> prints the command with what can go in now
   split <parent> --run RUN --as <po-or-coordinator>
                                        create the child tasks of a settled groom run's last-round split drafts in one write
   role-default <role> <value> | <role> --clear  set or clear a default as a human
@@ -912,7 +1025,7 @@ const HELP = `usage: task.mjs <command> [args]
                                        the PO's (or a delegate's) answer to an open task finding or a remark listed as advice:
                                        a "PO answer to <ref>:" line and an answer receipt that settles it (an advice remark then
                                        shows as answered); the builder reads it as binding guidance
-  answer <id> --question <n> --decision <text> [--person human:<name> --words W --source S] --as <po, owner or coordinator>
+  answer <id> --question <n> --decision <text> [--person human:<name> --words W|--summary S --source WHERE] --as <po, owner or coordinator>
                                        tick the n-th Open Questions line with its decision (version, grill and READY stay)
   goal-fit <id> yes|partly|no "<reason>"  the coordinator's dated goal-fit line in the task's Implementation Notes
                                        (version and stage stay); ready warns about a task without one
@@ -939,11 +1052,13 @@ const HELP = `usage: task.mjs <command> [args]
   evidence <id> --file <path> [--file <path>...] | evidence <id> [--json] | evidence <id> --show <sha256>
                                        keep UTF-8 text files with the task (coordinator, PO, owner or a delegate; 256 KiB a file,
                                        1 MiB a call; no credential, absolute path or e-mail address) and print each reference
-                                       evidence/<id>/<sha256> for a decision's --channel; list them, or print one file's bytes
+                                       evidence/<id>/<sha256> for a decision's --channel; list them, or print one file's bytes;
+                                       evidence is text only: hb deliverables protect keeps a picture
   groom [<id>] | who | history [--actor A] [--task T] | verify
   sizes [--json]                       read only: estimated and delivered size of each DONE task, from the last fetched ledger
                                        --counts <file> keeps the delivered counts of each verified range in <file> and diffs
-                                       only the ranges not kept there; it writes that file and nothing else
+                                       only the ranges not kept there; it writes that file and refreshes hb's cache folder,
+                                       so the next call works out only what changed; without --counts nothing is written
   report [--json] [--since <iso>] [--now <iso>]
                                        read only: what needs you, what finished, active claims and what is ready, for hb report
   reads [--json] [--no-fetch] -- <read> [-- <read>]...
@@ -956,9 +1071,12 @@ const HELP = `usage: task.mjs <command> [args]
   record --example <type>              print a --file payload for one of the eleven record types; no ledger or actor needed
                                        (--out <file> writes it; a type with its own command is refused)
   record-batch --file batch.json       several receipts in one commit, idempotent per run and node; expect: {task: {version, batchBaseline, reviewedHead}} refuses the batch if those moved
-  findings <id> [--subject task|code]  open material findings an adjudication weighs (read only)
+  findings <id> [--subject task|code]  open material findings an adjudication weighs, and the command that puts in the exact words
+                                       reviewers gave for the task text (read only)
   integration-check <id> --base SHA --head SHA [--json]
                                        would a verify of base..head pass the ACCEPTANCE range rules (read only)
+  integration-check --batch JSON --json
+                                       check 1 to 128 ordered {id,base,head} ranges on one fresh ledger (JSON array, at most 20 KiB)
   jev-check <id> --for adjudication|acceptance [--image FILE ...] [--json]
                                        ask Jev for a second opinion; writes nothing (read only)
   adjudicate <id> --run R --subject S --proposal F --digest D --artifacts DIR
@@ -972,12 +1090,14 @@ const HELP = `usage: task.mjs <command> [args]
   ready <id> ... --expect-version V    refuses, writing nothing, if the task is no longer at version V
   ready <id> ... --unless-held         refuses an approval, writing nothing, if the task is under a start hold
   ready|accept|reject|resume <id> ... --person human:<name> --words "<their words>" --source "<where and when>"
-                                       the task's coordinator records a person's decision from the chat; it counts as that
+                                       the task's coordinator records a person's decision from the chat (with keepQuotes false,
+                                       --summary "<your account of the decision>" replaces --words here, on answer and on
+                                       delegate, and is shown as a summary, never as their words); it counts as that
                                        person's when the recorder holds the coordinator role on the task (limit a) and the
                                        person holds the role the decision needs (limit b); --channel may then be omitted
   delegate <task|*> --role R --delegate <actor> --person human:<name> --words "<their words>" --source "<where and when>"
                                        the coordinator records a person's delegation from the chat: limits (a) and (b) as
-                                       above, the person holding the role; for * the words or source name the delegate
+                                       above, the person holding the role; for * the words, summary or source name the delegate
   close <id>... --kind declined|duplicate|obsolete|not-a-fit --reason "<one sentence>" [--of <id>]
                                        the PO closes tasks for good, in one write: stage CLOSED, out of list, next and
                                        the brief's open counts; --of names the task a duplicate repeats
@@ -994,7 +1114,7 @@ const HELP = `usage: task.mjs <command> [args]
                                        --same-tree have the tree of it or of a later private integration commit that contains it (a release
                                        commit); the receipt names its test and the private commit compared and goes to the private ledger
   list [--closed | --all]              closed tasks are left out; --closed lists only them, --all every task
-  claim <id> | next | heartbeat <id> | release <id> --reason R
+  claim <id> | claim <id> --on <first task, reviewed but not landed> | next | heartbeat <id> | release <id> --reason R
   refresh <id> [--drift] [--no-push]   merge the workflow remote's integration target into a stale task branch after a release;
                                        only the claimant, coordinator or PO pushes it, without force; --no-push keeps the merge;
                                        --drift also merges newer target commits into a branch already on the active release
@@ -1004,21 +1124,34 @@ const HELP = `usage: task.mjs <command> [args]
                                        the brief's refine plan) until --clear; it blocks no record written by hand
   redact --strings <file> [--yes]     the default coordinator or PO replaces line n of the file with <private-n> in every
                                        commit of the ledger; a preview by count without --yes, a forced push with a lease
-                                       with it; every other clone must then be cloned again (docs/guide/redact.md)
+                                       with it; every other clone must then be cloned again (hb guide redact)
   start-hold <id> --reason "<why>" [--until <task>] [--clear]
                                        the coordinator or PO holds a REFINING or READY task from the pump's READY approval
                                        and the automatic claim (hb pump, hb task next, the brief's claim plan) until
                                        --clear or until the --until task is DONE or CLOSED; it blocks no record written by hand
+  still-waits <id> --reason "<one sentence>"
+                                       the coordinator or PO records that they checked why a paused or held task waits and
+                                       that it still holds: hb brief names the task again after a week; nothing else changes
+  land-yes <id>@<commit>...            the coordinator says that they read the reviewed change of each named task, so that
+                                       hb pump --land may land it where pump.landAfterYes in hornbook.json is true; it counts
+                                       for that commit only, accepts nothing and changes no gate
   fast-lane <id> --attest observable | --attest signs | --full
                                        coordinator or PO selects after inspecting criteria (observable), selects an eligible
                                        proposal under auto (signs), or returns to the full route
   fast-lane-diff <id> [--attest eligible --digest SHA256 [--reason "<why>"]]
                                        inspect the reviewed diff, then attest its eligible contents and exact digest; a
                                        support-cap overage needs --reason, a source-cap overage cannot be attested
-  set parallel.max|integration|fastLane|maxRunChars <value> [--channel "<why>"]
+  set parallel.max|integration|fastLane|taskLimits|maxRunChars <value> [--channel "<why>"]
                                        backlog-wide settings in the ledger's hb.json; a person, the owner (an agent owner
                                        default) or a ledger-wide owner delegate changes every setting; an agent passes --channel
                                        and the commit names its role or delegation; any other agent is refused
+  set taskSize small|large             how large a task may be; unset, it follows the model that builds: large for a frontier
+                                       model, else small; a card's own taskSize wins (hb guide task-size); who may: a
+                                       person, the owner, or a holder of any ledger-wide delegation, as for fastLane
+  set taskLimits '{"large":{"supportFiles":60}}'
+                                       the project's own numbers for small, large or both, any of criteria, checks, planSteps,
+                                       sourceFiles, sourceLines, supportFiles, supportLines, characters; it replaces the whole
+                                       setting, a name left out has hb's number and {} removes all; who may: as for taskSize
   set legacyIntegration <branch>       fence the branch's own task from new claims (same authority as above)
   set legacyRetiredHead <head> --min-release <release>  record the drained legacy branch's full frozen head, once
   set goalFit warn|required            whether ready warns about or refuses a task without a goal-fit line (as above)
@@ -1029,27 +1162,41 @@ const HELP = `usage: task.mjs <command> [args]
                                        files that block any overlap; the list REPLACES the defaults (package.json,
                                        package-lock.json, and the settings and pin files under either name) and the command prints the list and the defaults it drops;
                                        who may: as parallel.additive
+  set parallel.sequences '["migrations/","db/migration/V"]'
+                                       folders of numbered files, each entry what stands before the number: tasks that name
+                                       such a folder never block each other there, and hb lane prep merges the lowest number
+                                       first and gives one that comes too late the next number (hb guide numbered-files);
+                                       who may: as parallel.additive
   set pumpConfirm true|false           on when unset: hb pump run by a task's PO or a PO delegate confirms an adjudication that
                                        rejects every finding and records READY; opt out with hb task set pumpConfirm false;
                                        who may: as the set line above, or a ledger-wide PO delegate; hb brief shows whether
                                        the value is defaulted or stored
-  set admission declared|auto          auto (the default when unset): hb deliver admits launches below parallel.max, checking again
-                                       for integration after VERIFY; declared: every new launch needs a typed --admission; opt out
+  set keepQuotes true|false            on when unset: handover and every command with --person record the person's exact words; false:
+                                       they record the recorder's summary of the decision instead; who may: as parallel.max
+  set admission declared|auto          auto (the default when unset): hb deliver admits launches below parallel.max, and a landing
+                                       at any number of builds; declared: every new launch needs a typed --admission; opt out
                                        with hb task set admission declared; who may: as parallel.max
   role-default <role>=<value> --channel  the owner agent (or a ledger-wide owner delegate) changes and clears po, coordinator and implementer
   role-default <role>=<host>:<name>... --person human:<name> --words "<their words>" --source "<where and when>"
                                        the coordinator default records the project's human owner's chat words to move po,
-                                       owner, coordinator and implementer to agents, in one call (limits a and b)
+                                       owner, coordinator and implementer to agents, in one call (limits a and b);
+                                       with keepQuotes false, --summary "<your account of the decision>" replaces --words, and
+                                       --channel holds a summary too, never a quotation
   accept <id> --channel C [--expect-version V --expect-verify FILE|SHA [--expect-integrated SHA]]
     --expect-verify takes the current receipt path or its full integrated commit; use the path if the commit is ambiguous.
                                        accept; the bound form refuses if the task, verify or integrated result moved
+  accept --batch FILE --as <actor>     accept several tasks in one write, all or none, from a JSON array of {task, version, verify,
+                                       integrated, channel | person, words (keepQuotes false: summary) and source, scope?, residuals?}: each entry holds the
+                                       values and the text of its own decision; the same file again adds only what is missing
   reject <id> --to STAGE --reason R --channel C
   backfill-acceptance --as <actor>     set every task's ticks and Final Summary record from its owner decision, in one commit
   interpret <id> --run R --question Q (--criterion N --answer A [--criterion M --answer B ...] --widen-scope no | --done D) --as <po>
   pause <id> --reason R
-    a pause is lifted only by a person; on a task whose po and owner are agents, its coordinator records the human owner's chat words with hb task resume <id> --person human:<name> --words "..." --source "..."
+    a pause is lifted only by a person; on a task whose po and owner are agents, its coordinator records the human owner's decision from the chat with hb task resume <id> --person human:<name> --words "..." (keepQuotes false: --summary "...") --source "..."
   resume <id> --channel C | scope-change <id> --reason R [--regrill]
   handover <task...|*> --authorization FILE --as <appointed-agent>  record explicit human words/source for existing tasks atomically
+                                       FILE is JSON: owner, delegate, roles, tasks, source and words (the owner's exact words) or,
+                                       with keepQuotes false, summary (your account of the decision) in place of words
   appoint-coordinator <task|*> --delegate <actor> --channel <appointment>  record a human owner's appointment
   delegate <task|*> --role po|owner|coordinator --delegate <actor> --channel C | override <id> --dependency D --reason R
   migrate <file.md> --stage ID=STATUS ... [--claim ID=actor,branch,baseline] --po A --coordinator A [--owner A] [--integration B]
@@ -1067,7 +1214,8 @@ Every write needs --as <host:name> (or HB_ACTOR); optional --session, --model.
   goals review --answer <id>=<yes|partly|no>:<evidence> ... [--add-to <id>=<task>] ... --as <actor>
                                        record one answer per question in goal-reviews.jsonl, then file each partly or no answer:
                                        a lesson on the --add-to task, else one improvement idea per question; exits 1 if one is not filed
-  --dry-run   on any write: print the files, receipts, refs and stage changes it would make; write nothing`;
+  --dry-run   on any write: print the files, receipts, refs and stage changes it would make; write nothing
+  An option or a word a command does not read is refused; --name=value works, and a text that begins with dashes goes after --`;
 
 // One example for each backlog command a session uses most; help <command> prints it under the command's lines.
 const EXAMPLES = {
@@ -1079,6 +1227,7 @@ const EXAMPLES = {
   set: 'hb task set admission auto --channel "chat 2026-11-17: one delivery call builds and integrates" --as human:pat',
   new: 'hb task new "Rate-limit the export endpoint" --as claude:coordinator',
   save: 'hb task save APP-3 --as claude:coordinator',
+  edit: 'hb task edit APP-3 --file changes.json --expect-version <version> --as claude:coordinator (changes.json: {"scope": "- The new scope.", "acceptance": ["The page opens"]})',
   'goal-fit': 'hb task goal-fit APP-3 yes "G1: it removes a wait every build has" --as claude:coordinator',
   fixes: 'hb task fixes APP-9 APP-3 "the export button overlaps the menu on a phone" --as claude:coordinator',
   list: 'hb task list --json',
@@ -1119,9 +1268,10 @@ function helpOf(sub) {
 // --- calls ---
 
 // Starts a call: options give the project, the environment, the working directory and optional writers.
+// outside: nothing names the project; it is only the folder the script was started in.
 // live: the tasks of the project's runs that have not ended, which hb passes in-process for direct; never read from the environment.
-function begin({ project, env = process.env, cwd = process.cwd(), stdout, stderr, live, keepModel } = {}) {
-  call = { project, env, cwd, stdout: [], stderr: [], writers: { stdout, stderr }, status: 0, store: null, cmd: null, live, keepModel };
+function begin({ project, env = process.env, cwd = process.cwd(), stdout, stderr, notice, live, keepModel, batch, outside } = {}) {
+  call = { project, env, cwd, stdout: [], stderr: [], writers: { stdout, stderr, notice }, status: 0, store: null, cmd: null, live, keepModel, batch, outside };
   setGitEnv(env);
   setRefNotice((line) => out('stderr', `${line}\n`));
   clearRefs();
@@ -1145,6 +1295,10 @@ function prepare(args, sync) {
     return null;
   }
   if (!cmd || !commands[cmd]) { out('stdout', `${HELP}\n`); call.status = cmd ? 1 : 0; return null; }
+  // Started directly in a folder that is no project, the script never works on the one it lies in (DH-2937).
+  if (call.outside && noHarnessProject(call.project)) throw Object.assign(new Error(NO_HARNESS_LINE), { plain: true });
+  // A word or an option the command does not read is refused before any path, remote or ledger is looked at (DH-2700).
+  checkTaskArgs({ ...opts, _: [cmd, ...opts._] });
   if (sync && cmd === 'groom') throw new Error('groom loads project rule modules, so it runs only through run(), not runSync()');
   // A project holding both names of its settings or pin file is refused before any command runs.
   assertStoreSeparate(call.project, call.env.HB_HOME ?? os.homedir());
@@ -1159,7 +1313,7 @@ function prepare(args, sync) {
     setGitEnv({ ...call.env, ...quietRouteTrace });
   }
   guardWorkflowRemote(config.alias, `task ${cmd}`, cmd !== 'direct');
-  call.route = resolveWorkflowRoute(call.project, config, git);
+  call.route = resolveWorkflowRoute(call.project, config, git, call.env);
   if (config.alias !== 'origin') call.project = config.checkout;
   manifestName(call.project); lockName(call.project); stateName(call.project);
   fetchWindow(call.env);
@@ -1202,15 +1356,16 @@ function reads(args, options = {}) {
     const opts = parseTaskArgs(own);
     if (opts.help) res = { stdout: `${helpOf('reads')}\n`, stderr: '', status: 0 };
     else {
+      checkTaskArgs({ ...opts, _: ['reads'] });
       if (opts._.length || !batch.length) throw new Error('usage: reads [--json] [--no-fetch] -- <read> [-- <read>]...');
       for (const r of batch) {
         const [cmd, sub] = parseTaskArgs(r)._;
         if (!BATCH_READS.has(cmd) && !BATCH_READS.has(`${cmd} ${sub}`)) throw new Error(`reads runs only ${[...BATCH_READS].join(', ')}; refused: ${r.join(' ') || '(empty)'}`);
       }
-      const { project, env, cwd, live } = options;
+      const { project, env, cwd, live, outside } = options;
       kept = null; // a batch starts from the ledger and repository as they are now
       batchCommit = null;
-      const results = batch.map((r) => ({ args: r, ...runSync(opts.noFetch && !r.includes('--no-fetch') ? [...r, '--no-fetch'] : r, { project, env, cwd, live, keepModel: 'reads' }) }));
+      const results = batch.map((r) => ({ args: r, ...runSync(opts.noFetch && !r.includes('--no-fetch') ? [...r, '--no-fetch'] : r, { project, env, cwd, live, outside, keepModel: 'reads', batch: true }) }));
       res = { stdout: `${JSON.stringify({ results }, null, 2)}\n`, stderr: '', status: 0 };
     }
   } catch (e) { res = { stdout: '', stderr: `task: ${e.message}\n`, status: 1 }; }
@@ -1244,9 +1399,15 @@ const main = () => { try { return pathToFileURL(fs.realpathSync(process.argv[1])
 if (main()) {
   // A reader that closes early (hb task list | head) ends the script quietly, not with a stack trace.
   process.stdout.on('error', (e) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
-  const res = await run(process.argv.slice(2), {
-    project: process.env.HB_PROJECT ?? path.resolve(HERE, '../..'), env: process.env, cwd: process.cwd(),
+  // No top-level await, which would keep hb from loading this file at once. A command that never settles exits 1.
+  process.exitCode = 1;
+  // The project HB_PROJECT names, else the one this script lies in when started there, else the folder it is started in.
+  const own = path.resolve(HERE, '../..'), cwd = process.cwd();
+  const named = process.env.HB_PROJECT ?? (within(fs.realpathSync(cwd), own) ? own : undefined);
+  run(process.argv.slice(2), {
+    project: named ?? cwd, outside: named === undefined, env: process.env, cwd,
     stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s),
-  });
-  process.exitCode = res.status;
+    // On Windows process.stderr can hold a text back until the work ends; this line is of use only before that.
+    notice: (s) => { try { fs.writeSync(2, s); } catch { process.stderr.write(s); } },
+  }).then((res) => { process.exitCode = res.status; });
 }

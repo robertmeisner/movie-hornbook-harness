@@ -1,4 +1,4 @@
-// Task file format, compatible with Backlog.md 1.55: YAML front matter plus marked sections.
+// Task file format, compatible with Backlog.md: YAML front matter plus marked sections.
 import { createHash } from 'node:crypto';
 
 const SHELL_SAFE = /^[A-Za-z0-9_./@+=,:-]+$/;
@@ -10,6 +10,50 @@ export const STATUSES = ['IDEA', 'REFINING', 'READY', 'IMPLEMENTING', 'REVIEW', 
 
 // The thinking efforts a task card may name, the same levels model mappings and the build accept (DH-1032).
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+// The two words of `taskSize` (DH-2820) and every number they set (docs/guide/task-size.md). A project changes the eight
+// named by SIZE_NAMES with `taskLimits`; `splitAbove` and `laneCriteria` follow its `criteria`.
+export const TASK_SIZES = {
+  small: { criteria: 5, checks: 10, planSteps: 6, sourceFiles: 3, sourceLines: 300, supportFiles: 6, supportLines: 600, characters: 40000, splitAbove: 6, laneCriteria: 3 },
+  large: { criteria: 8, checks: 40, planSteps: 12, sourceFiles: 20, sourceLines: 900, supportFiles: 40, supportLines: 1800, characters: 80000, splitAbove: 8, laneCriteria: 8 },
+};
+export const SIZE_NAMES = ['criteria', 'checks', 'planSteps', 'sourceFiles', 'sourceLines', 'supportFiles', 'supportLines', 'characters'];
+// The model that builds by default, { model, class }, as the active release records it. The task script puts it on the
+// ledger's settings under this symbol, so every reader of a size finds it and no write stores it in hb.json.
+export const BUILD_MODEL = Symbol('build model');
+// The word a card names, or empty text.
+export const cardSize = (meta) => String(meta?.taskSize ?? '').trim();
+// The word that counts for a task: its card's (or a fast-lane selection's), else the project's, else the one that fits the
+// model that builds. A word nobody knows is small.
+export const sizeWord = (hb, meta) => ((cardSize(meta) || hb?.taskSize || (hb?.[BUILD_MODEL]?.class === 'frontier' && 'large')) === 'large' ? 'large' : 'small');
+
+const isMap = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+// What is wrong with a value of taskLimits, or null.
+export function taskLimitsProblem(value) {
+  const list = `it holds small, large or both, each with any of ${SIZE_NAMES.join(', ')} as a positive whole number`;
+  if (!isMap(value)) return `taskLimits needs a JSON object, not ${JSON.stringify(value)}; ${list}`;
+  for (const [word, own] of Object.entries(value)) {
+    if (!Object.hasOwn(TASK_SIZES, word)) return `taskLimits knows no size ${JSON.stringify(word)}; ${list}`;
+    if (!isMap(own)) return `taskLimits ${word} needs a JSON object, not ${JSON.stringify(own)}; ${list}`;
+    for (const [name, number] of Object.entries(own)) {
+      if (!SIZE_NAMES.includes(name)) return `taskLimits ${word} knows no number ${JSON.stringify(name)}; ${list}`;
+      if (!Number.isInteger(number) || number <= 0) return `taskLimits ${word} ${name} cannot be ${JSON.stringify(number)}; ${list}`;
+    }
+  }
+  return null;
+}
+
+// The numbers of one size in a project: hb's own under its taskLimits. `characters` is where a run is refused, `tighten`
+// where shortening is advised, `own` what the project set itself.
+export function sizeNumbers(hb, word) {
+  const problem = hb?.taskLimits !== undefined && taskLimitsProblem(hb.taskLimits);
+  if (problem) throw new Error(`hb.json ${problem}`);
+  const base = TASK_SIZES[word], own = hb?.taskLimits?.[word] ?? {};
+  // Every new ledger once stored 40000, so exactly that number is hb's old default and nobody's choice.
+  const refusal = own.characters ?? (hb?.maxRunChars === undefined || hb.maxRunChars === 40000 ? base.characters : hb.maxRunChars);
+  return { ...base, ...own, ...(own.criteria && { splitAbove: own.criteria, laneCriteria: own.criteria }),
+    characters: refusal, tighten: Math.min(refusal, Math.floor((own.characters ?? base.characters) / 2)), own };
+}
 
 // Section key -> heading and Backlog.md sentinel id. Checklists use AC/DOD markers. `hint` is the line under the heading
 // of a new task's form; the parser never reads it.
@@ -101,10 +145,10 @@ export function parseYaml(text) {
   return data;
 }
 
-const PLAIN = /^[A-Za-z0-9_./@][\w ./@()+-]*$/;
+const PLAIN = /^[A-Za-z0-9_./][\w ./@()+-]*$/;
 function scalar(v) {
   const s = String(v);
-  if (s.includes('\n') || s.includes('\r')) return JSON.stringify(s);
+  if (/[\x00-\x08\n-\x1f]/.test(s)) return JSON.stringify(s);
   if (s !== '' && PLAIN.test(s) && !/^(true|false|null|yes|no|~|\d[\d.:\- ]*)$/i.test(s) && !s.endsWith(' ')) return s;
   return `'${s.replace(/'/g, "''")}'`;
 }
@@ -122,9 +166,36 @@ export function stringifyYaml(data) {
   return out.join('\n');
 }
 
+// A list on one line whose items every YAML reader accepts: plain words, or text in single quotes; a remark may follow.
+const FLOW_LIST = /^[\w-]+: \[(?:(?:'(?:[^'\n]|'')*'|[A-Za-z0-9_./][\w ./@()+-]*)(?:, *|(?=\])))*\](?: +#.*)?$/;
+
+// Whether hb's reader carries over all of a field's text, so that writing its value loses nothing: not for a number it
+// cannot read, `|` and `>` text, or lines under an empty field that are not all items on one line, such as a remark.
+function carried(block, value) {
+  if (Number.isNaN(value)) return false;
+  const [first, ...rest] = block.trimEnd().split('\n');
+  if (/^[\w-]+:\s+[|>]-?\s*$/.test(first)) return false;
+  return !/^[\w-]+:\s*$/.test(first) || rest.every((line) => /^\s+-(?:\s|$)/.test(line));
+}
+
+// The same task file with the fields of its head written as hb writes them, so each YAML reader accepts it (DH-2962).
+// hb's own reader is more lenient: it takes an unescaped quotation mark or colon and the last of a repeated field.
+// Remarks, valid lists on one line, fields that hb does not carry over completely, the order of the fields and the text
+// under the head stay.
+export function validHead(raw) {
+  const text = raw.replace(/\r\n?/g, '\n');
+  const m = text.match(/^(\uFEFF?---\n)([\s\S]*?)(?=\n---)/);
+  if (!m) return raw;
+  const meta = parseYaml(m[2]);
+  const blocks = m[2].split(/\n(?=\S)/).map((block) => [block.match(/^([A-Za-z_][\w-]*):/)?.[1], block]);
+  const last = new Map(blocks.map(([key], i) => [key, i]));
+  const head = blocks.filter(([key], i) => !key || last.get(key) === i).map(([key, block]) => (key && !FLOW_LIST.test(block) && carried(block, meta[key]) ? stringifyYaml({ [key]: meta[key] }) : block));
+  return `${m[1]}${head.join('\n')}${text.slice(m[0].length)}`;
+}
+
 // --- task files ---
 
-const normalizeText = (s) => String(s ?? '').replace(/^﻿/, '').replace(/\r\n?/g, '\n').normalize('NFC')
+export const normalizeText = (s) => String(s ?? '').replace(/^﻿/, '').replace(/\r\n?/g, '\n').normalize('NFC')
   .split('\n').map((l) => l.replace(/[ \t]+$/, '')).join('\n').replace(/^\n+|\n+$/g, '');
 
 // A checklist line, as Acceptance Criteria, Definition of Done and Open Questions hold them.
@@ -224,12 +295,43 @@ export function normativeValues(task) {
   return values;
 }
 
+// The values of a version with a finding's exact words put in (DH-2868): { values }, or { problem } saying why they cannot
+// go in. The record of a check, the edit and the READY gate share it, so what the gate builds again is what the edit wrote.
+export function withExactWords(values, finding) {
+  if (!/^[\w.:@+-]+$/.test(finding.id)) return { problem: 'its id must hold only letters, digits and . _ : @ + -, so that a command can name it' };
+  if (!Array.isArray(finding.replace) || !finding.replace.length) return { problem: 'replace must be a list of { "old", "new" } pairs' };
+  const next = { ...values };
+  // A list is one text here, an item on each line.
+  const read = (k) => [next[k]].flat().join('\n');
+  for (const [i, pair] of finding.replace.entries()) {
+    const nth = `replace pair ${i + 1}`;
+    if (typeof pair?.old !== 'string' || typeof pair.new !== 'string') return { problem: `${nth} needs "old" and "new" as text` };
+    const [old, put] = [pair.old, pair.new].map((s) => s.replace(/\r\n?/g, '\n').normalize('NFC'));
+    if (!old.trim()) return { problem: `${nth}: "old" is blank` };
+    const places = [];
+    for (const k of finding.section ? [finding.section] : NORMATIVE_SECTIONS) {
+      for (let at = read(k).indexOf(old); at >= 0; at = read(k).indexOf(old, at + 1)) places.push([k, at]);
+    }
+    if (places.length !== 1) return { problem: `${nth}: the old words ${JSON.stringify(old)} stand ${places.length} times in ${finding.section ? SECTIONS[finding.section].title : 'the text'}, not once` };
+    const [[k, at]] = places;
+    const text = read(k).slice(0, at) + put + read(k).slice(at + old.length);
+    next[k] = SECTIONS[k].list ? text.split('\n') : text;
+  }
+  for (const k of NORMATIVE_SECTIONS.filter((key) => next[key] !== values[key])) {
+    next[k] = SECTIONS[k].list ? next[k].map((item) => normalizeText(item).trim()) : normalizeText(next[k]);
+    if (SECTIONS[k].list && next[k].includes('')) return { problem: `the words would leave a blank item in ${SECTIONS[k].title}` };
+    if (read(k).search(MARKER) >= 0) return { problem: `the words would put section marker text into ${SECTIONS[k].title}` };
+  }
+  return canonical(next) === canonical(values) ? { problem: 'the words would change nothing' } : { values: next };
+}
+
 export const canonical = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x));
 
 export const taskVersion = (task) => sha256(canonical(normativeValues(task)));
 
 // One hash per normative section of a task, so a reviewer's earlier answer can be tied to the section it cited (DH-727).
-export const sectionHashes = (task) => { const v = normativeValues(task); return Object.fromEntries(NORMATIVE_SECTIONS.map((k) => [k, sha256(canonical(v[k]))])); };
+export const valueHashes = (values) => Object.fromEntries(NORMATIVE_SECTIONS.map((k) => [k, sha256(canonical(values[k]))]));
+export const sectionHashes = (task) => valueHashes(normativeValues(task));
 
 export function openQuestions(task) {
   return task.sections.questions.split('\n').map((l) => l.match(CHECKLIST)).filter(Boolean)
@@ -385,21 +487,20 @@ const runBlocks = (sections, meta = {}) => {
 
 // The message hb run hands a workflow for a backlog task: its normative content, the batch baseline and the review range
 // (origin/<integration>...HEAD, or the private workflow route's ref of the integration branch: the task's own change
-// since its merge base with the integration branch).
-export function runMessage({ id, version, title, sections, meta }, { batchBaseline, integration, notes, base = `origin/${integration}` } = {}) {
+// since its merge base with the integration branch). While the integration branch lacks the change of the task it was
+// started on (`startedOn`, hb task claim --on), the range begins at that start commit, and a line says so (DH-2850).
+export function runMessage({ id, version, title, sections, meta }, { batchBaseline, integration, notes, base = `origin/${integration}`, startedOn } = {}) {
+  const early = startedOn?.ownRange ? startedOn : null;
   return [`Backlog task ${id} (version ${version.slice(0, 12)}): ${title}`,
-    `Batch baseline: ${batchBaseline}\nReview range: ${base}...HEAD`,
+    `Batch baseline: ${batchBaseline}\nReview range: ${early?.commit ?? base}...HEAD${early ? `\nThis task was started on the reviewed branch of ${early.task}, which has not landed: the range above is this task's own change and replaces ${base}...HEAD in every step.` : ''}`,
     ...runBlocks(sections, meta).map((b) => b.text), notes ? `Coordinator notes: ${notes}` : ''].filter(Boolean).join('\n\n');
 }
 
-// Above this many characters grooming advises tightening the task; only the configured budget refuses a run.
-export const RUN_TEXT_WARN = 20000;
-
-// The run-text budget from the ledger's hb.json, 40000 when it names none.
-export function runBudget(hb = {}) {
-  const budget = hb?.maxRunChars === undefined ? 40000 : hb.maxRunChars;
-  if (!Number.isInteger(budget) || budget <= 0) throw new Error('hb.json maxRunChars must be a positive integer');
-  return budget;
+// The characters above which the text of a task is refused; an invalid maxRunChars or taskLimits throws.
+export function runBudget(hb = {}, meta) {
+  const budget = hb?.maxRunChars;
+  if (budget !== undefined && (!Number.isInteger(budget) || budget <= 0)) throw new Error('hb.json maxRunChars must be a positive integer');
+  return sizeNumbers(hb, sizeWord(hb, meta)).characters;
 }
 
 // Size classes, smallest first. A task is in the first class whose four bounds all hold: run-text characters, acceptance
@@ -414,8 +515,7 @@ const PLAN_STEP = /^\s*(\d+\.|-)\s/;
 // A task's size is its run message with a 40-character baseline stand-in, its integration branch (main when empty, as
 // preflightRun sends it) and no notes. task: { id, version, title, sections, paths?, integration? }; without its own
 // paths or integration, the front matter in task.meta counts; paths count 0 when there are none.
-export function taskSize(task, hb = {}) {
-  const budget = runBudget(hb);
+export function taskSize(task, hb = {}, budget = runBudget(hb, task.meta)) {
   const integration = (task.integration ?? task.meta?.integration) || 'main';
   const chars = runMessage(task, { batchBaseline: '0'.repeat(40), integration }).length;
   const largest = runBlocks(task.sections, task.meta).map((b) => ({ section: b.name, chars: b.text.length }))
@@ -426,6 +526,18 @@ export function taskSize(task, hb = {}) {
   const paths = Array.isArray(listed) ? listed.length : 0;
   const fits = (c) => chars <= c.chars && criteria <= c.criteria && steps <= c.steps && paths <= c.paths;
   return { chars, budget, over: chars > budget, largest, criteria, steps, paths, class: SIZE_CLASSES.find(fits)?.name ?? 'XL' };
+}
+
+// What a draft of the task aims at. A project's own maxTaskCriteria or maxTaskChecks only lowers an aim: a higher number
+// moves just the advice of taskCheckFinding, and null turns that advice off. `advice` holds the numbers above which a
+// split or a shorter text is advised; a small task has none, and keeps the advice by size class, until the project sets
+// criteria, planSteps or characters for it.
+export function taskAims(hb, meta) {
+  const word = sizeWord(hb, meta), { criteria, checks, splitAbove, planSteps, tighten: characters, own } = sizeNumbers(hb, word);
+  const lower = (value, aim) => (Number.isInteger(value) && value > 0 ? Math.min(value, aim) : aim);
+  const advice = (word === 'large' || own.criteria || own.planSteps || own.characters)
+    && { criteria: hb.maxTaskCriteria === undefined ? criteria : hb.maxTaskCriteria, checks: hb.maxTaskChecks === undefined ? checks : hb.maxTaskChecks, planSteps, characters };
+  return { taskSize: word, criteria: lower(hb.maxTaskCriteria, criteria), checks: lower(hb.maxTaskChecks, checks), splitAbove, planSteps, characters, ...(advice && { advice }) };
 }
 
 // Quoted interface text and code spans count as one piece of a check, whatever punctuation they hold. A span opens
@@ -443,7 +555,8 @@ export function taskCheckFinding(task, hb = {}) {
     if (value !== null && (!Number.isInteger(value) || value <= 0)) throw new Error(`hb.json ${key} must be a positive integer or null`);
     return value;
   };
-  const criteriaLimit = limit('maxTaskCriteria', 5), checksLimit = limit('maxTaskChecks', 10);
+  const size = sizeNumbers(hb, sizeWord(hb, task.meta));
+  const criteriaLimit = limit('maxTaskCriteria', size.criteria), checksLimit = limit('maxTaskChecks', size.checks);
   const enforcement = hb.taskSizeEnforcement === undefined ? 'warn' : hb.taskSizeEnforcement;
   if (!['warn', 'refuse'].includes(enforcement)) throw new Error('hb.json taskSizeEnforcement must be warn or refuse');
   const criteria = task.sections.acceptance.length;

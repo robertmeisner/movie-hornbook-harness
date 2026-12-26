@@ -1,6 +1,7 @@
 // Heavy checks share a bounded number of slots per machine and user (DH-636). The checks gate and the host integration
 // both read this file, so two copies are shipped byte-identical: components/workflows/.shared (gate.mjs) and
 // components/backlog/lib (src/integrate.mjs and its check supervisor). Node built-ins only.
+import { readPs } from './process-tree.mjs';
 import fs from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import os from 'node:os';
@@ -15,7 +16,7 @@ export const ADMITTED_ENV = 'HB_HEAVY_ADMITTED';
 // it and the admitted checks together do not oversubscribe the host. Never set for a check without a slot.
 export const WORKERS_ENV = 'HB_HEAVY_WORKERS';
 // The check that holds the only taken slot gets the larger of its equal share and three fifths of the cores (DH-1990): most
-// checks run alone, and the equal share left the processor mostly idle. `taken` counts the slot files in the lock folder
+// checks run alone, and the equal share left the processor mostly idle. `taken` counts the slots in the lock folder
 // when the check starts; a folder that cannot be read gives the equal share.
 export const heavyWorkers = ({ cores, limit, dir, taken = takenSlots(dir) }) => {
   if (!(limit > 0)) return null;
@@ -30,10 +31,20 @@ export const STOP_WAIT_MS = 5000;
 
 export const storeDir = (env = process.env) => storePath(env.HB_HOME ?? os.homedir());
 export const lockDirectory = (env = process.env) => path.join(storeDir(env), ...SLOT_DIR);
+// The small places for a run of a few named tests (DH-2808, DH-2867), as the environment to take one under: one for every four
+// processor threads, in a slot folder of their own, so waiting, release and taking back a killed run's place are the slots' code.
+export const smallPlaces = (env = process.env, cores = os.availableParallelism()) => ({ ...env, HB_HOME: path.join(storeDir(env), 'named-tests'), HB_HEAVY_CHECKS: String(Math.max(1, Math.floor(cores / 4))) });
 export const slotName = (n) => `slot-${n}.lock`;
-// The number of slot files in the lock folder; null when the folder cannot be read.
+// The number of slot files in the lock folder whose owner has not ended; null when the folder cannot be read.
 export function takenSlots(dir = lockDirectory()) {
-  try { return fs.readdirSync(dir).filter((name) => /^slot-\d+\.lock$/.test(name)).length; } catch { return null; }
+  try { return fs.readdirSync(dir).filter((name) => /^slot-\d+\.lock$/.test(name) && !ownerEnded(path.join(dir, name))).length; } catch { return null; }
+}
+// A killed check leaves its file until another check needs that very slot (DH-2695). A file that cannot be read counts.
+function ownerEnded(file) {
+  try {
+    const { pid, start, supervisor } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return identityGone({ pid, start }) && (supervisor == null || identityGone(supervisor));
+  } catch { return false; }
 }
 
 // The one-minute host load average in the OS units; null when the platform does not report one.
@@ -81,14 +92,23 @@ export function heavyCheckSettings(env = process.env, project) {
   return { limit: DEFAULT_HEAVY_CHECKS, source: 'default', notes };
 }
 
-// Linux reports a process's start time in clock ticks, which tells a live process apart from a different one that
-// later reused its PID. Other platforms have no such identity, so a slot held there is never reclaimed by another run.
-export function processStart(pid) {
-  if (process.platform !== 'linux' || !Number.isInteger(pid) || pid <= 0) return null;
+// The fields of a Linux process's stat record after its name, which may hold spaces and brackets.
+const statOf = (pid) => { const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8'); return stat.slice(stat.lastIndexOf(')') + 2).split(' '); };
+
+// Linux gives ticks since boot. macOS lstart resolves seconds, so same-second PID reuse keeps the slot.
+const macPs = process.platform === 'darwin' ? readPs : null;
+export function processStart(pid, ps = macPs) {
+  if (!Number.isInteger(pid) || pid <= 0) return null;
+  if (ps) {
+    const line = ps(['-p', String(pid), '-o', 'state=', '-o', 'lstart=']);
+    const match = line?.trim().match(/^([A-Z]\S*)\s+([A-Z][a-z]{2} [A-Z][a-z]{2} +\d{1,2} \d\d:\d\d:\d\d \d{4})$/);
+    if (!match || /^[ZX]/.test(match[1])) return null;
+    const start = Date.parse(match[2] + ' UTC');
+    return Number.isFinite(start) ? start : null;
+  }
+  if (process.platform !== 'linux') return null;
   try {
-    const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
-    const fields = stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/);
-    const ticks = Number(fields[19]);
+    const ticks = Number(statOf(pid)[19]);
     return Number.isSafeInteger(ticks) && ticks >= 0 ? ticks : null;
   } catch {
     return null;
@@ -97,7 +117,15 @@ export function processStart(pid) {
 
 export const processIdentity = (pid) => (Number.isInteger(pid) && pid > 0 ? { pid, start: processStart(pid) } : null);
 
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code !== 'ESRCH'; } };
+// Signal 0 also reaches an ended process that nobody has collected, as after a kill in a container without an init process;
+// on Linux its state tells (DH-2695). One whose state cannot be read counts as running.
+const hasEnded = (state) => state === 'Z' || state === 'X';
+export function uncollected(pid) {
+  if (process.platform !== 'linux') return false;
+  try { return hasEnded(statOf(pid)[0]); } catch { return false; }
+}
+
+const alive = (pid) => { try { process.kill(pid, 0); } catch (e) { if (e.code === 'ESRCH') return false; } return !uncollected(pid); };
 
 // True only when this exact process is confirmed gone. A live process with the same PID but another start time is a
 // reused PID, so the recorded process is gone; a missing start time cannot prove anything.
@@ -108,11 +136,35 @@ export function identityGone(identity) {
   return Number.isFinite(start) && start !== identity.start;
 }
 
-// True only when no process group led by pid is left. On Windows there are no POSIX groups; the process is the tree.
+// True only when no process group led by pid is left, or only ended members of it. On Windows there are no POSIX groups;
+// the process is the tree.
 export function groupGone(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   if (process.platform === 'win32') return !alive(pid);
-  try { process.kill(-pid, 0); return false; } catch (e) { return e.code === 'ESRCH'; }
+  try { process.kill(-pid, 0); } catch (e) { return e.code === 'ESRCH'; }
+  return process.platform === 'linux' && allEnded(pid);
+}
+
+// True when /proc shows members of the group and all of them have ended. The list is read again until it names no new
+// process, since a member may have started another one before it ended.
+function allEnded(group) {
+  const read = new Set();
+  let found = false;
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    let names;
+    try { names = fs.readdirSync('/proc').filter((name) => /^\d+$/.test(name) && !read.has(name)); } catch { return false; }
+    if (!names.length) return found;
+    for (const name of names) {
+      read.add(name);
+      let state, member;
+      try { [state, , member] = statOf(name); }
+      catch (e) { if (e.code === 'ENOENT' || e.code === 'ESRCH') continue; return false; }
+      if (Number(member) !== group) continue;
+      if (!hasEnded(state)) return false;
+      found = true;
+    }
+  }
+  return false;
 }
 
 // A release of this process's own slot may confirm the end by liveness alone when the platform gave no start time; a
@@ -128,61 +180,62 @@ const complete = (meta, slot) => !!meta && typeof meta === 'object' && !Array.is
 
 // Cache only counted identities; a full scan is needed again before declaring custody settled.
 const custodyCache = new Map();
-// A full scan that lost a listed process or met a new zombie proves nothing, and under heavy process churn most scans
-// do. While a release is waiting, such a scan is repeated at once, each repeat a whole new scan under the same rules, so
-// the wait is not spent on one attempt per poll. The two clean scans, 100 ms apart, are still needed.
-// shortcut: 8 repeats per poll, upgrade if custody still cannot settle under the machine's real churn.
-const MAX_RESCANS = 8;
-function custodyState(token, env, rescans = 0) {
+// A full scan lists the processes again after a pass that lost one or first met an ended, uncollected one, since either
+// may have started another after the list was read. Each pass reads only the processes not read yet, so the scan settles
+// under heavy process churn; one that does not proves nothing. Two clean scans, 100 ms apart, are still needed.
+// shortcut: 30 passes per scan (2 to 10 measured at load 50 to 77), upgrade if scans reach it under real churn.
+const MAX_PASSES = 30;
+function custodyState(token, env) {
   const root = env.HB_TEST_PROC_ROOT || '/proc';
   const key = `${root}:${token}`;
   const previous = custodyCache.get(key);
   if (previous && performance.now() - previous.at < 100) return previous;
-  let result = scanCustody(root, key, token, previous);
-  for (let n = 0; n < rescans && result.interrupted; n++) result = scanCustody(root, key, token, result);
-  return result;
+  return scanCustody(root, key, token, previous);
 }
 
 function scanCustody(root, key, token, previous) {
-  let names;
-  // Read newer PIDs first to reduce interrupted scans during process churn.
-  try { names = fs.readdirSync(root).filter((name) => /^\d+$/.test(name)).sort((a, b) => Number(b) - Number(a)); }
-  catch { const result = { at: performance.now(), settled: false, live: [], why: 'process list unreadable' }; custodyCache.set(key, result); return result; }
   const full = !previous?.live?.length;
-  let incomplete = false, newZombie = false;
-  const zombies = new Set();
-  const candidates = full ? names : previous.live.map(({ pid }) => String(pid));
-  const processes = new Map();
-  for (const name of candidates) {
-    const pid = Number(name);
-    let matches = false, unreadable = false, empty = false;
-    try {
-      const environment = fs.readFileSync(path.join(root, name, 'environ')).toString();
-      empty = environment.length === 0;
-      matches = environment.split('\0').includes(`${CUSTODY_ENV}=${token}`);
-    } catch (e) { if (e.code === 'ENOENT' || e.code === 'ESRCH') { incomplete = true; continue; } unreadable = true; }
-    if (!matches && !unreadable && !empty) continue;
-    let fields;
-    try {
-      const stat = fs.readFileSync(path.join(root, name, 'stat'), 'utf8');
-      fields = stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/);
-      if (fields.length < 20 || !Number.isSafeInteger(Number(fields[19])) || !Number.isInteger(Number(fields[1]))) throw new Error('invalid stat');
-    } catch (e) {
-      if (e.code === 'ENOENT' || e.code === 'ESRCH') { incomplete = true; continue; }
-      const result = { at: performance.now(), settled: false, live: [], why: 'process identity unreadable' }; custodyCache.set(key, result); return result;
+  const read = new Set(), processes = new Map();
+  let incomplete, found = false, passes = 0;
+  do {
+    incomplete = false;
+    let names;
+    // Read newer PIDs first to reduce lost processes during process churn.
+    try { names = fs.readdirSync(root).filter((name) => /^\d+$/.test(name) && !read.has(name)).sort((a, b) => Number(b) - Number(a)); }
+    catch { const result = { at: performance.now(), settled: false, live: [], why: 'process list unreadable' }; custodyCache.set(key, result); return result; }
+    for (const name of full ? names : previous.live.map(({ pid }) => String(pid))) {
+      const pid = Number(name);
+      let matches = false, unreadable = false, empty = false;
+      try {
+        const environment = fs.readFileSync(path.join(root, name, 'environ')).toString();
+        empty = environment.length === 0;
+        matches = environment.split('\0').includes(`${CUSTODY_ENV}=${token}`);
+      } catch (e) {
+        if (e.code === 'ENOENT') { incomplete = true; continue; }
+        // Newer kernels answer ESRCH for a process without memory of its own (a kernel thread, an uncollected process) where
+        // older ones gave an empty text (DH-2695); its stat below tells it from one that vanished.
+        if (e.code === 'ESRCH') empty = true; else unreadable = true;
+      }
+      if (!matches && !unreadable && !empty) { read.add(name); continue; }
+      let fields;
+      try {
+        const stat = fs.readFileSync(path.join(root, name, 'stat'), 'utf8');
+        fields = stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/);
+        if (fields.length < 20 || !Number.isSafeInteger(Number(fields[19])) || !Number.isInteger(Number(fields[1]))) throw new Error('invalid stat');
+      } catch (e) {
+        if (e.code === 'ENOENT' || e.code === 'ESRCH') { incomplete = true; continue; }
+        const result = { at: performance.now(), settled: false, live: [], why: 'process identity unreadable' }; custodyCache.set(key, result); return result;
+      }
+      read.add(name);
+      const start = Number(fields[19]);
+      // An ended process cannot fork again; what it started before is in the next list.
+      if (fields[0] === 'Z' || fields[0] === 'X') { incomplete = true; continue; }
+      if (!matches && !unreadable) continue;
+      if (!full && !previous.live.some((p) => p.pid === pid && p.start === start)) continue;
+      found ||= matches;
+      processes.set(pid, { pid, start, parent: Number(fields[1]), matches, unreadable });
     }
-    const start = Number(fields[19]);
-    // A newly observed zombie may have forked after enumeration; a previously observed one cannot fork again.
-    if (fields[0] === 'Z' || fields[0] === 'X') {
-      const identity = `${pid}:${start}`;
-      zombies.add(identity);
-      if (!previous?.zombies?.has(identity)) { incomplete = true; newZombie = true; }
-      continue;
-    }
-    if (!matches && !unreadable) continue;
-    if (!full && !previous.live.some((p) => p.pid === pid && p.start === start)) continue;
-    processes.set(pid, { pid, start, parent: Number(fields[1]), matches, unreadable });
-  }
+  } while (full && incomplete && !found && ++passes < MAX_PASSES);
   const counted = new Set([...processes.values()].filter((p) => p.matches).map((p) => p.pid));
   let changed;
   do {
@@ -193,14 +246,15 @@ function scanCustody(root, key, token, previous) {
   // If the last known process went away, first take a full scan, not a clean cached scan.
   if (!full && !live.length) return scanCustody(root, key, token, { at: -Infinity, live: [] });
   const finished = performance.now();
-  const cleanAt = full && !live.length && !newZombie ? (previous?.cleanAt ?? (incomplete ? null : finished)) : null;
-  const result = { at: finished, live, zombies, cleanAt, interrupted: full && incomplete && !live.length, settled: !incomplete && cleanAt !== null && finished - cleanAt >= 100, ...(!live.length && incomplete ? { why: 'process list changed during scan' } : {}) };
+  const cleanAt = full && !live.length ? (previous?.cleanAt ?? (incomplete ? null : finished)) : null;
+  const result = { at: finished, live, cleanAt, settled: !incomplete && cleanAt !== null && finished - cleanAt >= 100, ...(!live.length && incomplete ? { why: 'process list changed during scan' } : {}) };
   custodyCache.set(key, result);
   return result;
 }
 
 // What a slot file says now: free, held, reclaimable (its holder and supervisor are confirmed gone and cleanup has
-// finished), or unverifiable (incomplete metadata or no identity that can prove PID reuse). Only reclaimable is taken.
+// finished; without a start time see withoutStart), or unverifiable (incomplete metadata or no identity that can prove PID
+// reuse). Only reclaimable is taken.
 function stateOf(file, slot, env) {
   let text;
   try {
@@ -216,7 +270,7 @@ function stateOf(file, slot, env) {
   }
   if (!complete(meta, slot)) return { state: 'unverifiable', why: 'incomplete metadata' };
   if (!(meta.version === 2 && meta.released === true)) {
-    if (meta.start === null) return alive(meta.pid) ? { state: 'held', meta } : { state: 'unverifiable', meta, why: 'no start time to distinguish PID reuse' };
+    if (meta.start === null) return alive(meta.pid) ? { state: 'held', meta } : withoutStart(file, meta);
     if (!identityGone({ pid: meta.pid, start: meta.start })) return { state: 'held', meta };
   }
   const supervisor = meta.supervisor;
@@ -232,13 +286,43 @@ function stateOf(file, slot, env) {
   return { state: 'reclaimable', meta };
 }
 
-function writeAtomic(file, meta) {
+// A slot without a start time whose holder is gone. Windows records none, and a check there can outlive its killed gate
+// unseen, so the slot is taken back only once its file is as old as a waiter waits before it starts beside it (DH-2695).
+// The file's time is when the slot was taken; `at` is when the holder arrived in the line. Only a reader on Windows knows
+// whether a Windows process still runs. A test command whose recorded command has ended too gives its place back at once
+// (DH-2867): what it may have left running is one test too many at most, and an agent's shell often ends such a command.
+function withoutStart(file, meta) {
+  const { supervisor } = meta;
+  if (process.platform === 'win32' && meta.version === 1 && (supervisor == null || !alive(supervisor.pid))) {
+    if (supervisor != null && meta.kind === 'test-command') return { state: 'reclaimable', meta };
+    try { if (Date.now() - fs.statSync(file).mtimeMs >= WAIT_LIMIT_MS) return { state: 'reclaimable', meta }; }
+    catch (e) { if (e.code === 'ENOENT') return { state: 'free' }; }
+  }
+  return { state: 'unverifiable', meta, why: 'no start time to distinguish PID reuse' };
+}
+
+const sleepSync = (ms) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+
+// Windows refuses a file that another process is removing or has open, for a few milliseconds (12 ms at most measured), so
+// one step on a slot's or waiter's own file is tried again for up to two seconds (DH-2803). Other systems mean a refusal.
+const REFUSALS = new Set(['EPERM', 'EACCES', 'EBUSY']);
+export function retryRefused(step) {
+  const deadline = performance.now() + 2000;
+  for (;;) {
+    try { return step(); }
+    catch (e) { if (process.platform !== 'win32' || !REFUSALS.has(e.code) || performance.now() >= deadline) throw e; }
+    sleepSync(10);
+  }
+}
+const remove = (file) => retryRefused(() => fs.rmSync(file, { force: true }));
+
+export function writeAtomic(file, meta) {
   const tmp = `${file}.${process.pid}.${Math.random().toString(16).slice(2)}.tmp`;
   try {
     fs.writeFileSync(tmp, JSON.stringify(meta, null, 2), { flag: 'wx' });
-    fs.renameSync(tmp, file);
+    retryRefused(() => fs.renameSync(tmp, file));
   } finally {
-    try { fs.rmSync(tmp, { force: true }); } catch {}
+    try { remove(tmp); } catch {}
   }
 }
 
@@ -257,10 +341,10 @@ function withGuard(marker, action, depth = 0) {
     const tmp = `${marker}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
     try {
       fs.writeFileSync(tmp, JSON.stringify({ pid: process.pid, start: processStart(process.pid), at: new Date().toISOString() }), { flag: 'wx' });
-      fs.linkSync(tmp, marker);
+      retryRefused(() => fs.linkSync(tmp, marker));
       return true;
     } catch (e) { if (e.code === 'EEXIST') return false; throw e; }
-    finally { try { fs.rmSync(tmp, { force: true }); } catch {} }
+    finally { try { remove(tmp); } catch {} }
   };
   if (!take()) {
     // shortcut: 16 nested abandoned recovery guards are left for diagnosis, upgrade if this limit is reached.
@@ -271,12 +355,12 @@ function withGuard(marker, action, depth = 0) {
         try { previous = JSON.parse(fs.readFileSync(marker, 'utf8')); } catch (e) { if (e.code) throw e; }
         if (!previous || typeof previous !== 'object') {
           if (Date.now() - fs.statSync(marker).mtimeMs < MARKER_GRACE_MS) return false;
-          fs.rmSync(marker, { force: true });
+          remove(marker);
           return take();
         }
-        const identity = Number.isInteger(previous.pid) ? { pid: previous.pid, start: previous.start } : null;
-        if (!identity || identity.start === null || !identityGone(identity)) return false;
-        fs.rmSync(marker, { force: true });
+        // Windows records no start time, so there a guard whose process is gone was left behind.
+        if (!(process.platform === 'win32' ? ended : identityGone)(previous)) return false;
+        remove(marker);
         return take();
       } catch {
         return false;
@@ -285,7 +369,7 @@ function withGuard(marker, action, depth = 0) {
     if (!recovered) return false;
   }
   try { return action(); }
-  finally { try { fs.rmSync(marker, { force: true }); } catch {} }
+  finally { try { remove(marker); } catch {} }
 }
 
 // The slot is read again under the marker; only a lock still confirmed reclaimable is removed.
@@ -294,7 +378,7 @@ function reclaim(file, slot, log, env, version) {
   return withGuard(marker, () => {
     const state = stateOf(file, slot, env);
     if (state.state !== 'reclaimable' || state.meta.version !== version) return false;
-    fs.rmSync(file, { force: true });
+    remove(file);
     if (state.meta.version === 2) custodyCache.delete(`${env.HB_TEST_PROC_ROOT || '/proc'}:${state.meta.custody}`);
     log(`reclaimed slot ${slot} from ${state.meta.project} (run ${state.meta.run})`);
     return true;
@@ -303,7 +387,7 @@ function reclaim(file, slot, log, env, version) {
 
 function create(file, slot, me) {
   try {
-    fs.writeFileSync(file, JSON.stringify({ version: me.custody ? 2 : 1, slot, ...me }), { flag: 'wx' });
+    retryRefused(() => fs.writeFileSync(file, JSON.stringify({ version: me.custody ? 2 : 1, slot, ...me }), { flag: 'wx' }));
     return true;
   } catch (e) {
     if (e.code === 'EEXIST') return false;
@@ -388,6 +472,28 @@ function admit(dir, mine, me, top, cap, context) {
   return { ahead: line.ahead, capped: '', got: scan(dir, top, me, context, line.ahead ? line.above + 1 : 1) };
 }
 
+// The place a run's check waits for (DH-2857): { since, holders: [{ run, project }] } from the live waiter that arrived first
+// and the held slots it may take, or null when none waits or the folder cannot be read. It only reads the files.
+export function waitOf(run, env = process.env) {
+  const dir = lockDirectory(env);
+  try {
+    let first = null;
+    const names = fs.readdirSync(dir);
+    for (const name of names.filter((n) => ARRIVAL.test(n))) {
+      let record;
+      try { record = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')); } catch { continue; }
+      if (record?.run === run && Number.isInteger(record.pid) && !ended(record) && !(first?.at <= record.at)) first = record;
+    }
+    if (!first) return null;
+    const holders = [];
+    for (const n of names.map((name) => Number(/^slot-(\d+)\.lock$/.exec(name)?.[1])).filter((n) => n && !(n > first.limit)).sort((a, b) => a - b)) {
+      const { state, meta } = stateOf(path.join(dir, slotName(n)), n, env);
+      if (state === 'held') holders.push({ run: meta.run, project: path.basename(typeof meta.checkout === 'string' && meta.checkout ? meta.checkout : meta.project) });
+    }
+    return { since: new Date(first.at).toISOString(), holders };
+  } catch { return null; }
+}
+
 const place = (ahead) => (ahead ? `; ${ahead} waiter${ahead === 1 ? '' : 's'} ahead in line` : '');
 
 // A released slot can still have a live holder. Cleanup needs proof of both deaths.
@@ -395,7 +501,7 @@ const gone = (owner) => Number.isSafeInteger(owner?.start) && owner.start >= 0
   && Number.isInteger(owner.pid) && owner.pid > 0 && owner.pid <= 0x7fffffff && identityGone(owner);
 
 function finishWait(mine, { reports, log }) {
-  if (mine) try { fs.rmSync(mine, { force: true }); } catch {}
+  if (mine) try { remove(mine); } catch {}
   for (const { run, targets } of reports.values()) {
     const stopped = [], signalled = [];
     for (const target of targets.values()) (gone(target) ? stopped : signalled).push(target.pid);
@@ -534,7 +640,7 @@ function holderFor({ slot, file, meta, waitedMs, waitLimitMs, stopWaitMs, log, e
   const stillMine = () => {
     if (!file) return null;
     let current;
-    try { current = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+    try { current = JSON.parse(retryRefused(() => fs.readFileSync(file, 'utf8'))); } catch { return null; }
     if (!complete(current, slot)) return null;
     return current.pid === own.pid && current.start === own.start && current.custody === own.custody ? current : null;
   };
@@ -556,7 +662,7 @@ function holderFor({ slot, file, meta, waitedMs, waitLimitMs, stopWaitMs, log, e
     supervise(identity) {
       if (!file) return true;
       const drop = (why) => {
-        if (stillMine()) { try { fs.rmSync(file, { force: true }); } catch {} }
+        if (stillMine()) { try { remove(file); } catch {} }
         abandoned = fs.existsSync(file);
         log(`${why}${abandoned ? '; the slot was kept' : ''}; the check runs without a slot`);
         return false;
@@ -586,12 +692,10 @@ function idleHolder(waitedMs, fallback, log, heldBy) {
 
 // True once this run's supervisor and its process group are both confirmed gone. The wait is bounded: an unconfirmed
 // tree keeps the slot rather than freeing it while a check may still run.
-function treeStopped(supervisor, current, env, rescans) {
+function treeStopped(supervisor, current, env) {
   if (supervisor && (!ended(supervisor) || !groupGone(supervisor.pid))) return false;
-  return current.version !== 2 || custodyState(current.custody, env, rescans).settled;
+  return current.version !== 2 || custodyState(current.custody, env).settled;
 }
-
-const sleepSync = (ms) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
 
 // The stop wait is timed with performance.now(), which a wall-clock correction cannot move.
 function release(h, stillMine) {
@@ -608,7 +712,7 @@ function release(h, stillMine) {
     let stopped = treeStopped(supervisor, current, h.env);
     while (!stopped && performance.now() < deadline) {
       sleepSync(Math.min(POLL_MS, Math.max(deadline - performance.now(), 1)));
-      stopped = treeStopped(supervisor, current, h.env, MAX_RESCANS);
+      stopped = treeStopped(supervisor, current, h.env);
     }
     if (!stopped) {
       let live = [], why = '';
@@ -624,7 +728,7 @@ function release(h, stillMine) {
     }
   }
   if (!stillMine()) return false;
-  fs.rmSync(h.file, { force: true });
+  remove(h.file);
   if (current.version === 2) custodyCache.delete(`${h.env.HB_TEST_PROC_ROOT || '/proc'}:${current.custody}`);
   return true;
 }
@@ -757,9 +861,12 @@ export function acquireHeavyCheckSync(options = {}) {
   } finally { finishWait(mine, context); }
 }
 
-// A test runner by its command line (DH-2304): Node's --test, bun test, pytest, go test, cargo test, jest or vitest.
+// A test runner by its command line (DH-2304): Node's --test, bun test, pytest, go test, cargo test, jest or vitest. `hb slot`
+// in front of one is not a run itself (DH-2867): it may still wait, and the command it starts is a process of its own.
+const SLOT_COMMAND = /(^|[\s/\\])hb(\.mjs)? slot /;
 const RUNNER_TOOLS = /^(pytest|py\.test|jest|vitest)(\.[cm]?js)?$/;
 function isTestRunner(args) {
+  if (SLOT_COMMAND.test(args.join(' '))) return false;
   const tool = path.basename(args[0] ?? '').replace(/\.exe$/i, '');
   if (/^node(js)?$/.test(tool) && args.includes('--test')) return true;
   if (['bun', 'go', 'cargo'].includes(tool) && args[1] === 'test') return true;
@@ -769,24 +876,36 @@ function isTestRunner(args) {
 // What else ran when a build check was admitted (DH-2304): the other held slots, as { kind, project }, and the test runs on
 // the machine, once per process tree, split by whether they run under a held slot. A process that vanished or whose command
 // line cannot be read is skipped; one whose environment cannot be read counts as outside a slot. null only when the
-// process folder cannot be listed or the system is not Linux. It names no path, command line or environment value.
-export function machineSnapshot({ env = process.env, project = process.cwd(), pid = process.pid } = {}) {
-  if (process.platform !== 'linux') return null;
-  const root = env.HB_TEST_PROC_ROOT || '/proc';
-  let names;
-  try { names = fs.readdirSync(root).filter((name) => /^\d+$/.test(name)); } catch { return null; }
+// process list cannot be read. It names no path, command line or environment value.
+export function machineSnapshot({ env = process.env, project = process.cwd(), pid = process.pid, ps = macPs,
+  environment = (id) => ps(['eww', '-p', String(id), '-o', 'command=']) } = {}) {
   const parents = new Map(), runners = new Map();
-  for (const name of names) {
-    let args;
-    try { args = fs.readFileSync(path.join(root, name, 'cmdline')).toString().split('\0').filter(Boolean); } catch { continue; }
-    try {
-      const stat = fs.readFileSync(path.join(root, name, 'stat'), 'utf8');
-      parents.set(Number(name), Number(stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/)[1]));
-    } catch { /* no parent known: it starts its own tree */ }
-    if (!isTestRunner(args)) continue;
-    let inSlot = false;
-    try { inSlot = fs.readFileSync(path.join(root, name, 'environ')).toString().split('\0').includes(`${ADMITTED_ENV}=1`); } catch {}
-    runners.set(Number(name), inSlot);
+  if (ps && !env.HB_TEST_PROC_ROOT) {
+    const rows = ps(['-A', '-ww', '-o', 'pid=', '-o', 'ppid=', '-o', 'command=']);
+    if (!rows) return null;
+    for (const row of rows.trim().split('\n')) {
+      const [id, parent, ...args] = row.trim().split(/\s+/);
+      if (!/^\d+$/.test(id)) continue;
+      parents.set(Number(id), Number(parent));
+      if (isTestRunner(args)) runners.set(Number(id), environment(Number(id))?.split(/\s+/).includes(`${ADMITTED_ENV}=1`) ?? false);
+    }
+  } else {
+    if (process.platform !== 'linux' && !env.HB_TEST_PROC_ROOT) return null;
+    const root = env.HB_TEST_PROC_ROOT || '/proc';
+    let names;
+    try { names = fs.readdirSync(root).filter((name) => /^\d+$/.test(name)); } catch { return null; }
+    for (const name of names) {
+      let args;
+      try { args = fs.readFileSync(path.join(root, name, 'cmdline')).toString().split('\0').filter(Boolean); } catch { continue; }
+      try {
+        const stat = fs.readFileSync(path.join(root, name, 'stat'), 'utf8');
+        parents.set(Number(name), Number(stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/)[1]));
+      } catch { /* no parent known: it starts its own tree */ }
+      if (!isTestRunner(args)) continue;
+      let inSlot = false;
+      try { inSlot = fs.readFileSync(path.join(root, name, 'environ')).toString().split('\0').includes(`${ADMITTED_ENV}=1`); } catch {}
+      runners.set(Number(name), inSlot);
+    }
   }
   // This process's own ancestors are not other runs; a runner under another runner belongs to that runner's tree.
   const mine = new Set();

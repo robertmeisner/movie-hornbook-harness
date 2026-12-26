@@ -1,7 +1,7 @@
 # Intake receipt: <job ID>
 
 Request: <owner intent in plain words>
-Creative goal: <[who benefits, what changes and why they stay](../procedures/viewer-attention.md#set-a-useful-goal), accepted or proposed, and how to check>
+Creative goal: <[who watches, what they know already, what changes for them and why they stay](../procedures/viewer-attention.md#set-a-useful-goal), accepted or proposed, and how to check>
 Received: <UTC time>
 Intake role: <agent ID>
 Active package: <path>

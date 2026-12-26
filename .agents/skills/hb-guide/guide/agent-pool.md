@@ -13,9 +13,19 @@ Add `agentPool` to the project's `hornbook.json`:
 - `total` is a whole number from 1 to 64: at most that many agent steps of this project run at once.
 - `roles` is optional. Each of its keys, `build`, `small-fix`, `review` and `refine`, is a whole number from 1 to `total` and caps that role on its own; a role without a key waits only on `total`.
 - `continue` is optional and lets a Codex agent continue another run's idle conversation of the same step; see [continuing an idle Codex conversation](agent-pool-continue.md).
+- `lessThinking` is optional and says for which tasks [Economy mode](pump-economy.md#what-it-saves) starts a build one thinking level lower: `"S"` (size S, the default), `"M"` (sizes S and M) or `"off"`. Any other value is refused with these three named. It changes nothing without Economy mode. Set it only when every hb that serves the project knows the key, because an older hb refuses the whole setting.
 - Any other key, `other` included, a `total` of 0 or a value that is not a whole number is refused with a message that names `agentPool`, and nothing is launched.
 
-Without `agentPool` nothing changes: the launch keeps the environment it had before. The pool is read from the project's own `hornbook.json` when a run is launched, resumed, adopted or answered, so a change takes effect on the next of these.
+Without `agentPool` nothing changes: the launch keeps the environment it had before. The pool is read from the project's own `hornbook.json` when a run is launched, resumed, adopted or answered, so a change takes effect on the next of these (`lessThinking` on the next launch).
+
+## Choosing the numbers
+
+No numbers are best for every project: they depend on the computer, the plan with the provider and the tests. When agents wait, change one number at a time:
+
+- **Which number to raise.** A waiting agent's [line](#waiting-and-reclaiming) names its role, and the files in the [pool's folder](#where-places-live) show which roles hold places now. When one role waits while other places stand free, its own cap holds it back: raise that role's number in `roles`. When all places are taken, raise `total`; a higher role cap would not help then.
+- **What keeps a place taken.** An agent holds its place from its start to its end, also while the tests it runs itself are running or waiting for a check slot. The project's configured checks that run after the agent has ended hold no place. A pump in [Economy mode](pump-economy.md) counts differently: a build, small fix or groom it counts takes its place from the start of the run to its end, those checks included.
+- **Whether it helped.** Compare the periods before and after the change in `hb metrics` ([how to](measuring.md#comparing-before-and-after-a-recorded-change)): the [pool wait by role](#seeing-the-waits-and-what-fresh-starts-cost) and `timing.wait.ms`, the [wait for a check slot](measuring.md#time-spent-on-checks-and-workflow-steps). Read both, because more agents start more tests, and the wait can move from the pool to the [check slots](checks.md#check-tiers). If it only moved, the higher number gained little.
+- **What the comparison cannot tell.** The two periods also differ in their tasks and in the load on the computer, so a few runs show a direction, not a size.
 
 ## Roles
 

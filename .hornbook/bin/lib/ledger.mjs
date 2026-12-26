@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { commonDir, forgetFetch, recordFetch } from './cache.mjs';
 import { parseTask, parseYaml } from './format.mjs';
+import { identityGone, processStart } from './heavy-checks.mjs';
+import { joinEdit } from './merge-card.mjs';
 import { manifestPath } from './names.mjs';
 import { forgetRemoteMemo, originRoute, pushWorkflowRefs, remoteGitEnv } from './remotes.mjs';
-import { connectionLost, fetchFailure, isLockRace, LOCK_ATTEMPTS, lockRetry, NET_RETRY_MS, netRetry } from './ref-lock.mjs';
+import { connectionLost, fetchFailure, heldLock, heldLockRefusal, isLockRace, LOCK_ATTEMPTS, lockRetry, NET_RETRY_MS, netRetry } from './ref-lock.mjs';
 import { sweepRunRefs } from './run-refs.mjs';
 
 export { fetchFailure, isLockRace, lockRetry } from './ref-lock.mjs';
@@ -46,12 +48,15 @@ export function spawnGit(args, options, { allowFail = false } = {}) {
     res = starter.spawn('git', args, childOptions);
   }
   if (res.error && (refused(res) || !allowFail)) {
-    throw new Error(`git ${args.join(' ')}: Git ${notStarted(res) ? 'could not run' : 'did not complete'} (${res.error.code ?? 'no code'}: ${res.error.message})`);
+    const ended = silentEnd(res);
+    throw Object.assign(new Error(`git ${args.join(' ')}: ${ended}`), { ended });
   }
   return res;
 }
-// How a git process that printed nothing ended, so the next such failure can be told apart.
-const silentEnd = (res) => `Git printed nothing; ${res.signal ? `it was ended by signal ${res.signal}` : `exit status ${res.status}`}`;
+// How a git process that printed nothing ended, or why it did not start, so the next such failure can be told apart.
+const silentEnd = (res) => res.error
+  ? `Git ${notStarted(res) ? 'could not run' : 'did not complete'} (${res.error.code ?? 'no code'}: ${res.error.message})`
+  : `Git printed nothing; ${res.signal ? `it was ended by signal ${res.signal}` : `exit status ${res.status}`}`;
 
 // Git reads these like its own -c options, after GIT_CONFIG_COUNT and prior inherited -c options.
 export function configEnv(env, config) {
@@ -60,7 +65,8 @@ export function configEnv(env, config) {
   return { ...env, GIT_CONFIG_PARAMETERS: [env.GIT_CONFIG_PARAMETERS, ...config.map(([key, value]) => `${quote(key)}=${quote(value)}`)].filter(Boolean).join(' ') };
 }
 
-export function git(cwd, args, { input, env, allowFail = false, raw = false, bytes = false, config } = {}) {
+// With `ended`, a failed result that printed no error also says how git ended, in a field of that name (DH-2578).
+export function git(cwd, args, { input, env, allowFail = false, raw = false, bytes = false, config, ended = false } = {}) {
   // An empty run branch ref left by an interrupted start makes every fetch fail with "bad object" (DH-1754).
   if (args[0] === 'fetch') for (const line of sweepRunRefs(cwd)) refNotice(line);
   const effective = configEnv({ ...callEnv, ...env }, config);
@@ -70,7 +76,21 @@ export function git(cwd, args, { input, env, allowFail = false, raw = false, byt
     throw new Error(`git ${args.join(' ')}: ${detail || silentEnd(res)}`);
   }
   const out = bytes ? res.stdout ?? Buffer.alloc(0) : res.stdout ?? '';
-  return { ok: res.status === 0, status: res.status, out: bytes || raw ? out : out.trim(), err: (res.stderr ?? '').toString().trim() };
+  const err = (res.stderr ?? '').toString().trim();
+  return { ok: res.status === 0, status: res.status, out: bytes || raw ? out : out.trim(), err, ...(ended && res.status !== 0 && !err ? { ended: silentEnd(res) } : {}) };
+}
+
+// route.run for a backlog fetch, which says how a silent git ended. A private route's refusal hides a start the computer
+// refused, so that is added to it here.
+function runFetch(repo, route, args, specs, options) {
+  let failed;
+  const run = (cwd, list, given) => {
+    try { return git(cwd, list, { ...given, ...options, ended: true }); } catch (e) { failed = e; throw e; }
+  };
+  try { return route.run(run, repo, args, specs); } catch (e) {
+    if (e !== failed && failed?.ended) e.message += `; ${failed.ended}`;
+    throw e;
+  }
 }
 
 export const repoRoot = (cwd) => git(cwd, ['rev-parse', '--show-toplevel']).out;
@@ -115,14 +135,14 @@ export function routeBranches(repo, route, commit) {
 // Then every ref under `dest`/ outside hb/* and the names fetched goes, which --prune leaves: it drops only refs a
 // refspec matches (DH-2250). Returns { ok, err, names } with the names fetched.
 export function fetchRouteBranches(repo, route, dest, names, { leaveOut } = {}) {
-  const fetch = (list) => netRetry(() => lockRetry(() => route.run(git, repo, ['fetch', '-q', '--prune', '--refmap='], [
+  const fetch = (list) => netRetry(() => lockRetry(() => runFetch(repo, route, ['fetch', '-q', '--prune', '--refmap='], [
     `+refs/heads/hb/*:${dest}/hb/*`, ...(leaveOut ? [`^refs/heads/${leaveOut}`] : []), ...list.map((n) => `+refs/heads/${n}:${dest}/${n}`),
   ])), starter.sleep);
   let kept = [...new Set(names)];
   let res = fetch(kept);
   if (!res.ok && kept.length) {
     // Raw: a branch name may end in a character trim() drops, such as a non-breaking space.
-    const heads = route.run((cwd, args, options) => git(cwd, args, { ...options, raw: true }), repo, ['ls-remote', '--heads'], []);
+    const heads = runFetch(repo, route, ['ls-remote', '--heads'], [], { raw: true });
     if (heads.ok) {
       const has = new Set(heads.out.split('\n').map((line) => line.slice(line.indexOf('\t') + 1)).filter((ref) => ref.startsWith('refs/heads/')).map((ref) => ref.slice(11)));
       kept = kept.filter((n) => has.has(n));
@@ -159,9 +179,10 @@ export function fetchLedger(repo, route = originRoute) {
     const more = fetched && fetched !== before ? routeBranches(repo, route, fetched).filter((n) => !names.includes(n)) : [];
     if (more.length) res = fetchRouteBranches(repo, route, ns, [...res.names, ...more]);
   } else {
-    res = netRetry(() => lockRetry(() => route.run(git, repo, ['fetch', '-q', '--prune', '--refmap='], [`+refs/heads/hb/*:${ns}/hb/*`])), starter.sleep);
+    res = netRetry(() => lockRetry(() => runFetch(repo, route, ['fetch', '-q', '--prune', '--refmap='], [`+refs/heads/hb/*:${ns}/hb/*`])), starter.sleep);
   }
-  if (!res.ok) throw new Error(fetchFailure(BRANCH, res.err, route));
+  // A private route's message leaves out the text it is given, so the ending follows it.
+  if (!res.ok) throw new Error(fetchFailure(BRANCH, res.err || res.ended, route) + (route.key && res.ended ? `; ${res.ended}` : ''));
   const tracked = route.ref(route.key ? '' : 'hb/');
   const copy = new Map();
   // Raw: a ref name may end in a character trim() drops, such as a non-breaking space.
@@ -621,21 +642,89 @@ export function ledgerMoves(repo, from, to, ids) {
   return { own, last };
 }
 
+// shortcut: HB_TEST_LEDGER_WAIT_MS caps the waits after a race and the limit of a turn for tests.
+const waitCap = (ms) => { const test = callEnv.HB_TEST_LEDGER_WAIT_MS; return /^\d+$/.test(test ?? '') ? Math.min(Number(test), ms) : ms; };
+
 // The wait after the nth race (from 0) lost only to unrelated writes, or before a landing's nth validation round again:
 // 100 ms doubling to 2 s, each spread between half and all of it so racing writers part.
-// shortcut: HB_TEST_LEDGER_WAIT_MS caps it for tests.
 export function raceWait(n) {
-  const test = callEnv.HB_TEST_LEDGER_WAIT_MS;
-  const ms = Math.min(/^\d+$/.test(test ?? '') ? Number(test) : 2000, 100 * 2 ** n);
+  const ms = Math.min(waitCap(2000), 100 * 2 ** n);
   return ms / 2 + Math.random() * (ms / 2);
 }
 export const UNRELATED_ATTEMPTS = 20;
+
+// The writers of one repository and route on this computer take turns, linked worktrees included, so a quick write does
+// not land during a slow one's preparation and make it start again (DH-2800). A turn only saves that work: the push
+// still decides. TURN_MS is both the longest wait and the age at which a turn is put aside.
+const TURN_MS = 120_000;
+const TURN_NOTICE_MS = 5000;
+const TURN_POLL_MS = 100;
+
+// Whether the turn in `text` no longer counts: its process has ended (by number alone where the system gives no start
+// time, as on Windows), it is older than `limit`, or it is damaged, since a turn is always written whole.
+function turnOver(text, limit) {
+  try {
+    const { pid, start, at } = JSON.parse(text);
+    if (!(Math.abs(Date.now() - Date.parse(at)) < limit) || identityGone({ pid, start })) return true;
+    process.kill(pid, 0);
+    return false;
+  } catch (e) { return e.code !== 'EPERM'; }
+}
+
+// Waits for the turn and takes it. Returns { waited, end }, where end() gives the turn back; without a turn, because the
+// wait reached its limit or none can be kept here, the write goes on all the same.
+// Not withSlotGuard: it removes its file whoever holds it, so a writer put aside for its age would free its successor's.
+function takeTurn(repo, route) {
+  const turn = { waited: false, end: () => {} };
+  const common = commonDir(repo);
+  if (!common) return turn;
+  const file = path.join(common, 'hb', ...(route.key ? ['workflow', route.key] : []), 'ledger-turn');
+  const tmp = `${file}.${process.pid}.tmp`;
+  const read = () => { try { return fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } };
+  const limit = waitCap(TURN_MS);
+  const from = performance.now();
+  let said = false;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    for (;;) {
+      const held = read();
+      if (held === null) {
+        const mine = JSON.stringify({ pid: process.pid, start: processStart(process.pid), at: new Date().toISOString() });
+        try {
+          fs.writeFileSync(tmp, mine);
+          fs.linkSync(tmp, file);
+          turn.end = () => { try { if (read() === mine) fs.rmSync(file, { force: true }); } catch {} };
+          return turn;
+        } catch (e) { if (e.code !== 'EEXIST') throw e; } finally { fs.rmSync(tmp, { force: true }); }
+      } else if (turnOver(held, limit)) {
+        // shortcut: two waiters can both put it aside and then both write, which costs one repeated preparation.
+        fs.rmSync(file, { force: true });
+        continue;
+      }
+      const waited = performance.now() - from;
+      if (waited >= limit) return turn;
+      if (!said && waited >= TURN_NOTICE_MS) {
+        said = true;
+        refNotice('note: this write waits for another write to the backlog on this computer; nothing is written yet');
+      }
+      turn.waited = true;
+      starter.sleep(TURN_POLL_MS);
+    }
+  } catch { return turn; }
+}
+
+// One ledger write, in this computer's turn. The tip the caller fetched is old once the write had to wait.
+export function casWrite(repo, prepare, options = {}) {
+  const turn = takeTurn(repo, options.route ?? originRoute);
+  try { return pushWrite(repo, prepare, turn.waited ? { ...options, fetched: null } : options); } finally { turn.end(); }
+}
 
 // Builds a commit on top of the fetched tip without touching any working tree, then pushes it.
 // prepare(tip) returns { changes: Map<path, content|null>, message, extraRefs: [refspec], leases: [lease] } or throws.
 // A race lost to a change of the write's own records (ownRecord) counts against `attempts`; one lost only to unrelated
 // changes counts against `unrelatedAttempts`, with a longer wait. Every attempt prepares the write again on the new tip.
-export function casWrite(repo, prepare, { attempts = 5, unrelatedAttempts = UNRELATED_ATTEMPTS, trailers = {}, cache, route = originRoute, fetched: first = null } = {}) {
+// So does a push that found a ref locked in the remote, after a wait (DH-2776).
+function pushWrite(repo, prepare, { attempts = 5, unrelatedAttempts = UNRELATED_ATTEMPTS, trailers = {}, cache, route = originRoute, fetched: first = null } = {}) {
   let lastErr = '';
   // The tip the rejection check fetched, the next attempt's base: a lost race fetches once, not twice (DH-994).
   // `fetched` names a tip the caller has just fetched, the first attempt's base.
@@ -643,6 +732,8 @@ export function casWrite(repo, prepare, { attempts = 5, unrelatedAttempts = UNRE
   // Pushes sent and server faults answered across the whole write, so a lost race does not reset the retry budget.
   let pushes = 0;
   let faults = 0;
+  // Waits for a lock another process holds in the remote, also across the whole write.
+  let locks = 0;
   let own = 0, unrelated = 0, last = null, i = 0;
   for (; ; i++) {
     const base = fetched ?? fetchLedger(repo, route);
@@ -653,7 +744,11 @@ export function casWrite(repo, prepare, { attempts = 5, unrelatedAttempts = UNRE
     const { commit, blobs } = buildCommit(repo, base, plan.changes, `${plan.message}\n\n${body}\n`);
     const leases = [...(plan.leases ?? []), ...(route.key ? [`refs/heads/${BRANCH}:${base ?? ''}`] : [])];
     const flags = ['--porcelain', ...(plan.extraRefs?.length ? ['--atomic'] : []), ...leases.map((l) => `--force-with-lease=${l}`)];
-    const send = () => { pushes++; return pushWorkflowRefs(repo, git, flags, [`${commit}:refs/heads/${BRANCH}`, ...(plan.extraRefs ?? [])], { route, env: callEnv }); };
+    const send = () => {
+      plan.beforeSend?.();
+      pushes++;
+      return pushWorkflowRefs(repo, git, flags, [`${commit}:refs/heads/${BRANCH}`, ...(plan.extraRefs ?? [])], { route, env: callEnv });
+    };
     let res = send();
     let landed = false;
     // A push answered with a server fault or a lost connection may still have landed, so the ledger is read before the
@@ -685,7 +780,15 @@ export function casWrite(repo, prepare, { attempts = 5, unrelatedAttempts = UNRE
     }
     lastErr = `${res.err}\n${res.out}`;
     if (!Number.isInteger(res.status)) throw new Error(`push failed: ${route.detail(lastErr)}`);
-    const raced = rejectedLedger(lastErr) ? fetchLedger(repo, route) : base;
+    let raced = rejectedLedger(lastErr) ? fetchLedger(repo, route) : base;
+    const held = raced === base && heldLock(lastErr);
+    if (held) {
+      const wait = NET_RETRY_MS[locks++];
+      if (!wait) throw new Error(heldLockRefusal(held, pushes, route));
+      starter.sleep(wait);
+      raced = fetchLedger(repo, route);
+      if (raced === base) { fetched = raced; continue; }
+    }
     const ledgerRace = raced !== base;
     if (ledgerRace) fetched = raced;
     if (!ledgerRace && !leasedRefMoved(repo, lastErr, plan, route)) throw new Error(`push failed: ${route.detail(lastErr)}`);
@@ -729,11 +832,13 @@ export function dirtyFiles(dir) {
   return files;
 }
 
-export const RECOVERY = (file, route = originRoute) => `copy your edit of backlog/${file} aside, run git -C backlog checkout -- ${file} and git -C backlog merge --ff-only ${route.ref(BRANCH)}, then reapply the edit and save`;
+// A task's file name holds spaces; double quotes keep it one argument in Bash and in PowerShell.
+export const RECOVERY = (file, route = originRoute) => `copy your edit of backlog/${file} aside, run git -C backlog checkout -- "${file}" and git -C backlog merge --ff-only ${route.ref(BRANCH)}, then make the same change again in the new file (do not copy the old file over it) and save`;
 
 // Moves backlog/ to the ledger tip past this write's own changes and keeps every other unsaved edit.
 // `saved` maps checkout paths to the content this write committed (null for a deletion). Another unsaved file the
-// ledger also changed, or a saved file edited again since it was read, keeps the checkout where it is.
+// ledger also changed, or a saved file edited again since it was read, keeps the checkout where it is, unless it is a
+// task file whose edit an earlier save has brought to the ledger already (DH-2679).
 // `cache` gives the checkout's own copies of the saved files without starting git when it holds that commit.
 // Returns { state: 'absent' | 'current' | 'behind', conflicts: [path] }.
 // `target` is the commit to move to, the ledger's remote-tracking ref unless a write could not update that ref.
@@ -760,8 +865,8 @@ export function syncCheckout(repo, saved = new Map(), { cache, route = originRou
   for (const [f, bytes] of kept) put(f, bytes);
   // Refused: the full check, which names the unsaved edits in the way.
   const dirty = dirtyFiles(dir);
-  const ours = dirty.filter((f) => saved.has(f) && read(f) === saved.get(f));
   const changed = new Set(git(dir, ['diff', '--name-only', '-z', 'HEAD', target]).out.split('\0').filter(Boolean));
+  const ours = dirty.filter((f) => (saved.has(f) && read(f) === saved.get(f)) || (changed.has(f) && onLedger(dir, f, read(f), target)));
   const conflicts = dirty.filter((f) => changed.has(f) && !ours.includes(f));
   if (conflicts.length) return { state: 'behind', conflicts };
   const raw = new Map(ours.map((f) => [f, rawOf(f)]));
@@ -773,6 +878,17 @@ export function syncCheckout(repo, saved = new Map(), { cache, route = originRou
   if (res.ok) { staleRefs(repo); return { state: 'current', conflicts: [] }; }
   for (const f of ours) put(f, raw.get(f));
   return { state: 'behind', conflicts: dirty.filter((f) => res.err.includes(f)) };
+}
+
+// Whether the card at `target` holds everything the unsaved edit of a task file says: joining the edit changes nothing.
+function onLedger(dir, file, typed, target) {
+  if (!file.startsWith('tasks/') || typed === null) return false;
+  const [seen, ledger] = ['HEAD', target].map((at) => git(dir, ['show', `${at}:${file}`], { allowFail: true, raw: true }).out.replace(/\r\n/g, '\n'));
+  if (!seen || !ledger) return false;
+  try {
+    const { text, clashes } = joinEdit(seen, ledger, typed);
+    return !clashes.length && text === ledger;
+  } catch { return false; } // a card that cannot be read is an unsaved edit
 }
 
 // The checkout HEAD's content of each path (null when HEAD has no such file): from the cached snapshot of that
@@ -808,6 +924,16 @@ export function assertCheckoutRoute(repo, route) {
   }
 }
 
+// Refuses the checkout that Git would refuse, because another worktree of the project has the backlog/ folder, and says
+// where the task files are and how to use them from here (DH-2679). Nothing happens when none has it or its folder is gone.
+export function assertNotElsewhere(repo, route = originRoute) {
+  const { ok, out } = git(repo, ['worktree', 'list', '--porcelain'], { allowFail: true });
+  const lines = ok ? out.split(/\r?\n/) : [];
+  const dir = lines.map((line, i) => (line === `branch refs/heads/${route.branch}` ? lines.slice(0, i).findLast((l) => l.startsWith('worktree '))?.slice(9) : null))
+    .find((d) => d && path.basename(d) === 'backlog' && fs.existsSync(path.join(d, '.git')));
+  if (dir) throw new Error(`no backlog/ checkout here: this project's task files are in "${dir}", because only one of its worktrees can hold them; edit them there, and from here add --project "${path.dirname(dir)}" to the hb command, or change parts of one card from here with hb task edit <id> --file changes.json --as <actor>`);
+}
+
 export function assertCheckoutFree(repo, route = originRoute) {
   const dir = path.join(repo, 'backlog');
   if (fs.existsSync(path.join(dir, '.git'))) return assertCheckoutRoute(repo, route);
@@ -819,6 +945,7 @@ export function ensureCheckout(repo, route = originRoute) {
   setExclude(repo, '/backlog/');
   assertCheckoutFree(repo, route);
   if (fs.existsSync(path.join(dir, '.git'))) return syncCheckout(repo, undefined, { route }).state;
+  assertNotElsewhere(repo, route);
   if (!git(repo, ['rev-parse', '-q', '--verify', `refs/heads/${route.branch}`], { allowFail: true }).ok) { git(repo, ['branch', '-q', route.branch, route.ref(BRANCH)]); staleRefs(repo); }
   git(repo, ['worktree', 'add', '-q', dir, route.branch]);
   forgetRemoteMemo();

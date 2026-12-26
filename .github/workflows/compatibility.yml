@@ -58,9 +58,8 @@ jobs:
         run: node test/check-platform.mjs
       - name: Test the checkout
         run: npm test
-      # Main can move before its annotated tag and release are published.
-      - name: Build a fresh film from the public tag, run its installed tools and set up another as the README says
-        if: github.event_name != 'push'
+      # A push to main comes before the tag, so a version that fails here never gets one.
+      - name: Build a fresh film from this version, run its installed tools and set up another as the README says
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: node test/check-public-install.mjs

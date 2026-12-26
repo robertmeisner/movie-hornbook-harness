@@ -5,6 +5,7 @@ These guides run a film-production workspace. Agents handle authoring, files, co
 - [Run or resume production](production-cycle.md): intake, dependency order, role handoffs and evidence gates.
 - [Owner viewing and decisions](owner-viewing.md): plain English steps for reviewing the look, story, sound and exact delivery.
 - [Set a useful goal](viewer-attention.md#set-a-useful-goal) at the start of creative work. Use it to compare cuts and check what the viewer gained and what held their attention.
+- [Decide what the viewer has to know](viewer-attention.md#decide-what-the-viewer-has-to-know) before the first line of a script. [Test the words](viewer-attention.md#test-the-words-before-the-pictures) before you make finished pictures.
 - [Check the whole edited shot](whole-shot-review.md) after a repair. Follow the target and protected details through every frame of each delivery.
 - [Check the line of sight](sightlines.md) when a look, gesture or landmark connects two views. Test the C++ layout and the actual generated footage separately.
 

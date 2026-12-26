@@ -64,7 +64,13 @@ function releaseEvidence(window, activations, report) {
 
 // One period's counts: the metrics window's rows and the runs report of the same days; `rejectedTasks` is the period's
 // owner rejections from hb task history, or null when it could not be read; `activations` is hb metrics `releases`.
-export function periodEvidence(window, rows, report, rejectedTasks = null, activations = null) {
+export function periodEvidence(window, measured, read, rejectedTasks = null, activations = null) {
+  // DH-2939: builds on the ledger and no run here mean that the period's runs are recorded on another computer: they are
+  // unknown, as are the interruptions a journal without them counts as zero.
+  const buildsFromReceipts = read?.receipts?.builds ?? null;
+  const elsewhere = buildsFromReceipts > 0 && !read.rows?.length;
+  const report = elsewhere ? null : read;
+  const rows = elsewhere ? measured.filter((r) => !r.measureId.startsWith('reliability.') || r.value) : measured;
   const byWorkflow = new Map();
   for (const r of report?.rows ?? []) {
     const w = byWorkflow.get(r.workflow) ?? { workflow: r.workflow, runs: 0, passed: 0, usd: [], days: [] };
@@ -74,8 +80,9 @@ export function periodEvidence(window, rows, report, rejectedTasks = null, activ
   }
   // DH-1662: self-test runs blocked as designed, as hb runs report classifies them; they are not failed runs.
   const probeBlocks = report ? (report.releases ?? []).reduce((a, x) => a + (x.selftest?.probeBlocks ?? 0), 0) : null;
-  // DH-2218: fast-lane runs stopped as designed, from the runs report's release rows; they are not failed runs either.
-  const fastLaneStops = report ? (report.releases ?? []).reduce((a, x) => a + (x.fastLaneStops ?? 0), 0) : null;
+  // DH-2218: fast-lane runs stopped as designed; they are not failed runs either. From the day rows, as the run totals are:
+  // the release rows also count builds from receipts (DH-2863).
+  const fastLaneStops = report ? (report.rows ?? []).reduce((a, x) => a + (x.fastLaneStops ?? 0), 0) : null;
   const workflows = [...byWorkflow.values()].map((w) => ({ ...w, usd: sum(w.usd), ...(w.workflow === 'hornbook-selftest' && { probeBlocks }) }));
   const runsOf = (wf) => workflows.find((w) => w.workflow === wf)?.runs ?? 0;
   // Runs per task from the cost-by-task rows, whose samples count runs; unattributed runs have no task.
@@ -100,7 +107,8 @@ export function periodEvidence(window, rows, report, rejectedTasks = null, activ
     rejectedTasks,
     runs: {
       total, passed, probeBlocks, fastLaneStops, failed: report ? total - passed - probeBlocks - fastLaneStops : null,
-      repeated: rows.length ? perTask.reduce((a, t) => a + Math.max(0, t.runs - 1), 0) : null,
+      buildsFromReceipts,
+      repeated: rows.length && !elsewhere ? perTask.reduce((a, t) => a + Math.max(0, t.runs - 1), 0) : null,
       mostRuns: perTask.slice(0, 5),
       byWorkflow: workflows,
     },
@@ -137,16 +145,17 @@ export function evidence({ days, current, previous }, { metrics, reports, tasks,
       paused: 'run pauses (reliability.incidents, paused), not paused tasks: the tasks paused today are now.pausedTasks, each with the reason and time of its latest pause (hb task history)',
       stalled: 'runs stopped before they ended (reliability.incidents, stopped); stalledNow lists tasks at IMPLEMENTING, REVIEW or VERIFY with no run in the period, leaving out parents, whose stage follows their children',
       failed: 'runs that did not pass (hb runs report), leaving out designed self-test probe blocks (probeBlocks) and planned fast-lane stops (fastLaneStops)',
+      buildsFromReceipts: 'builds of the period known only from their receipts on the ledger, because this computer holds no readable record of them (hb runs report, receipts.builds); when they are all that is known of the period, its runs, failures, conflict repairs and interruptions are null: unknown, not zero',
       probeBlocks: 'hornbook-selftest runs blocked as designed: their probe gate (required-check or verdict-gate) failed and nothing else did; they are not failures (hb runs report, Selftest probe blocks)',
-      fastLaneStops: 'hornbook-task runs on the fast lane stopped as designed at their first failed check or first review asking for changes, after which the task goes on by the full route; they are not failures (hb runs report, Builds Fast-lane stops)',
+      fastLaneStops: 'hornbook-task runs on the fast lane stopped as designed at their first failed check or first review asking for changes, after which the task goes on by the full route; they are not failures (hb runs report, the day rows\' Fast-lane stops)',
       repeated: 'runs beyond a task\'s first in the period, any workflow, counting runs with a recorded cost (hb metrics task.usd samples)',
       time: 'timeLostMs: time lost to interruptions (reliability.timeLost); decisionWaitMs: time tasks waited on a person (flow.human_decision_wait, see needsCoordinator); each workflow\'s days carry its median run wall time (hb runs report)',
       cost: 'USD of the period\'s runs (hb metrics task.usd, else hb runs report)',
-      needsCoordinator: 'decisionWaitMs: time tasks waited on a decision while a person alone holds the role that makes it (flow.human_decision_wait), so it is 0 where agents hold PO and owner, paused tasks included; coordinatorStops: runs stopped by the coordinator',
+      needsCoordinator: 'decisionWaitMs: time tasks waited on a decision while a person alone holds the role that makes it (flow.human_decision_wait), so it is 0 where agents hold PO and owner, paused tasks included; coordinatorStops: runs stopped by the coordinator, by a coordinator item or by cancelling them',
       coverage: 'how complete each hb metrics count is, from its rows\' sourceCoverage: unavailable when no row holds a value, complete when every row is complete, partial otherwise; an unavailable count is unknown, not zero',
       rechecks: 'recorded recheck receipts', conflictRepairs: 'hornbook-conflict runs',
       releases: 'each release activation dated in the period, with its time (hb metrics releases), and conflictRepairs, the period\'s hornbook-conflict runs that started on that release (hb runs report conflictsByRelease); a release activated again in the period counts them on its first entry only; null when hb metrics was not read',
-      conflictRepairsOnOtherReleases: 'the period\'s hornbook-conflict runs that started on a release not activated in the period, (unrecorded) included; with the releases entries\' conflictRepairs it adds up to conflictRepairs; null when hb metrics or the runs report was not read',
+      conflictRepairsOnOtherReleases: 'the period\'s hornbook-conflict runs that started on a release not activated in the period, (unrecorded) included; with the releases entries\' conflictRepairs it adds up to conflictRepairs; null when hb metrics or the runs report was not read, or the period\'s runs are unknown (buildsFromReceipts)',
     },
     current: periodEvidence(current, project?.current?.rows ?? [], reports.current, rejected(current), project?.releases),
     previous: periodEvidence(previous, project?.previous?.rows ?? [], reports.previous, rejected(previous), project?.releases),
@@ -243,7 +252,9 @@ function check(outDir) {
   console.log(`retro-report.md and ${proposals.length} proposals match the shape`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+// Node gives import.meta.url with symlinks resolved, so the script path is compared resolved too.
+const isMain = () => { try { return pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url; } catch { return false; } };
+if (isMain()) {
   const [cmd, outDir, ...rest] = process.argv.slice(2);
   try {
     if (!outDir) throw new Error('usage: retro-evidence.mjs gather|save|check <artifacts dir> [--end YYYY-MM-DD] [--days n] [--project dir]');

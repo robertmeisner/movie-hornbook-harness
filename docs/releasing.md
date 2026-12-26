@@ -25,30 +25,29 @@ This page is for the maintainers of this repository. Film projects do not need i
    `docs/hb-setup.md`, "Bringing a checkout onto the route", says, fetch the
    candidate commit from it and check it out. In this clone make
    checks 1 to 3 of that section of `docs/hb-setup.md`; `hb build`,
-   `hb tools` and `hb validate` need no more than these, except that an
-   agent on Linux first needs what the section says about `hb tools`.
+   `hb tools` and `hb validate` need no more than these.
    From its root,
    with empty task-owned `HB_HOME` and `ARCHON_HOME`, run `hb build --json` using
-   Hornbook `0.12.687` at `976b44b775183a17488c9287b51a8a45dab60438`. Use no
+   Hornbook `0.12.818` at `bceef89825e82231a22a7c5154bb85b370668ab2`. Use no
    scratch lock or warm cache. If Windows snapshot paths require long-path
    support, set `core.longpaths=true` through process-local Git environment
    configuration, leaving existing entries and Git configuration intact.
    Verify the release ID and the exact standalone upstream tag and commit
    in the generated release lock. The domain checks install no tools, so
-   take a second pair of task-owned folders, run `hb tools` at the
-   repository root to install the pinned tools into them (on Linux about 460 MB
-   to download and about 0.5 GB on disk), and with those folders run
+   take a second pair of task-owned folders, run
+   `hb tools --validation-only` at the repository root to install the pinned tools into them (about 120 MB
+   to download and on disk), and with those folders run
    `hb validate --domain .` and `hb validate --domain profiles/movie` with
    the same hb. Both must report `"ok": true`, including the `version tag`
-   step. The domain check does not print the Hornbook tag that the `@0.12`
-   range of `profiles/movie` resolved to: read it from the `lockDiff` of
-   `hb build --json` in a scratch project that extends the profile, and
-   record it. If that tag is newer than `0.12.687`, repeat the profile's
-   domain check and that build on a scratch copy whose profile range is
-   pinned to `@0.12.687`. The pinned result decides, and the record names
+   step. The domain check prints under `bases` the Hornbook tag that the `@0.12`
+   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.818`, repeat the profile's
+   domain check on a scratch copy whose profile range is
+   pinned to `@0.12.818`. The pinned result decides, and the record names
    both tags.
 
-   Check what the assistant receives at startup. In each scratch project
+   Check what the assistant receives at startup, in a scratch project that
+   extends the profile. If you made the pinned copy, repeat this in a second
+   one that extends the copy. In each scratch project
    set `"agents": ["claude", "codex"]` and leave project policy empty.
    From the harness checkout run
    `node test/check-movie-policy.mjs "<dir>" "<scratch film>" "<trusted hb clone>/bin/hb.mjs"`.
@@ -80,8 +79,8 @@ This page is for the maintainers of this repository. Film projects do not need i
    `profiles/movie/hornbook.json` at `<accepted>` is `X.Y.Z`; and every commit
    that `git log --first-parent --format='%H %s' <previous>..<accepted>` lists
    is one of four kinds: an `Integrate <id> (...)` merge commit whose task is DONE
-   in `hb task status <id>`; an activation commit made by `hb apply` that
-   changes only `.hornbook/`, `.claude/skills/`, `.agents/skills/` and
+   in `hb task status <id>`; an activation commit made by `hb apply` or
+   `hb rollback` that changes only `.hornbook/`, `.claude/skills/`, `.agents/skills/` and
    `.archon/workflows/`; for the first release only, one of the five
    commits of the hb setup, `8ba5e905095948cd17dc311f312e72c6e760d29e` to
    `b212d76d6d9ccebb2c0d65fff5d16257bd9dedd1`, accepted before
@@ -103,12 +102,14 @@ This page is for the maintainers of this repository. Film projects do not need i
    `git grep -n -I -i -E` for user-folder paths, `@` addresses and key
    formats, and read every hit. If GitHub's newest release commit already
    names `<accepted>` in its body and `git diff --quiet <accepted> origin/main`
-   exits 0, an earlier run published it: take `origin/main` as `<release>`
-   and go on with step 4. Otherwise
+   exits 0, an earlier run pushed it: take `origin/main` as `<release>`
+   and go on with its tests, at the end of this step. Otherwise
    `git commit-tree <accepted>^{tree} -p origin/main -m "Release vX.Y.Z" -m "Files of the accepted private main commit <accepted>."`;
    it prints the release commit `<release>`. Run `node test/check-release-identity.mjs <release>` before pushing. `git diff --quiet <accepted> <release>`
    must exit 0. Push only that commit with
-   `git push --no-follow-tags origin <release>:refs/heads/main`. The push
+   `git push --no-follow-tags "$(git remote get-url origin)" <release>:refs/heads/main`,
+   then run `git fetch origin main`. The command names the address because hb
+   turns off a push to `origin` by name (`docs/hb-setup.md`). The push
    guard lets it through only with `MHH_PUBLISH_APPROVED=1` set for that one
    command (`docs/hb-setup.md`). It is a fast-forward; never force. Check
    `git ls-remote --symref origin` and stop unless remote `main` is at
@@ -119,9 +120,21 @@ This page is for the maintainers of this repository. Film projects do not need i
    descendant of published `v0.3.3`, so while `origin/main` is at `v0.3.3`
    the push guard blocks a push of private history that Git would accept as
    a fast-forward.
+   **Wait for the tests before you make the tag**, also when an earlier run
+   pushed the commit. The push starts [GitHub's
+   tests](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml)
+   of `<release>` on Windows, Ubuntu and a Mac. They install it as the README
+   says, although its tag is not public yet, and run one workflow that needs
+   no AI. [Start them by hand](#when-github-starts-no-test-run) if there is
+   no run. Go on with
+   step 4 only when all three systems have passed. When one fails, make no
+   tag. Film projects install tags only, so none of them can install the
+   version. Repeat the run after an outage. Repair a fault through a task and
+   publish it under the next version number. The notes and records of that
+   version also cover the tasks of the one without a tag.
 4. Create `git tag -a vX.Y.Z <release> -m "Release vX.Y.Z"`. Run `node test/check-release-identity.mjs <release> vX.Y.Z`, then push only
    that tag with
-   `git push --no-follow-tags origin refs/tags/vX.Y.Z:refs/tags/vX.Y.Z`,
+   `git push --no-follow-tags "$(git remote get-url origin)" refs/tags/vX.Y.Z:refs/tags/vX.Y.Z`,
    with `MHH_PUBLISH_APPROVED=1` set for that command too. Verify that the
    advertised annotated tag peels to `<release>` and that remote `main`
    still matches. Then register the release on GitHub with
@@ -133,9 +146,10 @@ This page is for the maintainers of this repository. Film projects do not need i
 5. Record the publication on each task that the release carries for the
    first time: `hb task evidence <id> --file <record> --as <coordinator>`,
    where the record names the tag, `<release>`, `<accepted>` and the result
-   of the `git diff --quiet` check. `hb task landed` cannot record this
-   publication: it needs a public commit that contains the private history
-   (hb guide, "Landing on a private workflow remote").
+   of the `git diff --quiet` check. Then run
+   `hb task landed <id>... --on main --commit <release> --same-tree --channel "<the rule and the version>" --as <coordinator>`.
+   It compares the files of the release commit with those of the accepted
+   one (hb guide, "Landing on a private workflow remote").
    Check that GitHub's test run of the release passed on all three systems.
    [Start it by hand](#when-github-starts-no-test-run) if there is none.
    Record its result on the same tasks. If it failed, settle the failure
@@ -170,13 +184,13 @@ The checks read the current Git identities and the stored release headers. They 
 
 ## When GitHub starts no test run
 
-A push to `main` and a published release should each start [the tests on Windows, Ubuntu and macOS](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml). For 0.3.26 and 0.3.27, the last versions from before the repository was public, GitHub started none, and we do not know why. For 0.3.28 it started both. Still check after each release whether there is a run. If there is none, start it:
+A push to `main` and a published release should each start [the tests on Windows, Ubuntu and macOS](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml). For 0.3.26 and 0.3.27, the last versions from before the repository was public, GitHub started none, and we do not know why. For 0.3.28 it started both. Look for a run twice: after the push, before you make the tag, and again after the release. If there is none, start it:
 
 ```sh
 gh workflow run compatibility.yml --repo robertmeisner/movie-hornbook-harness --ref main
 ```
 
-A run started by hand or by a release also installs the published version in an empty film project and sets up a second one as the README says. A run started by a push skips that step. Read four things in the log of each system: the result of the tests, the drawn frames, the step that installs the published version, and the versions of Movie Harness and Hornbook. A skipped job says nothing about its system.
+Every run also installs the version in an empty film project and sets up a second one as the README says. Before the tag is public, the log says `is not public yet`, and the run tests the commit in its place. The log of a run after the release must not hold these words. Read four things in the log of each system: the result of the tests, the drawn frames, the step that installs the version, and the versions of Movie Harness and Hornbook. A skipped job says nothing about its system.
 
 ## How GitHub is set up
 

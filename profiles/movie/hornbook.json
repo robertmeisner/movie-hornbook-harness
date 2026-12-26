@@ -1,6 +1,6 @@
 {
   "name": "movie-hornbook-harness",
-  "version": "0.3.29",
+  "version": "0.3.31",
   "extends": "git:robertmeisner/hornbook@0.12//profiles/default",
   "components": {
     "video-creator-skills": {
@@ -35,7 +35,7 @@
   },
   "policy": {
     "append": [
-      "Film goals: open film-framework first. Send a new film's owner a watchable whole-story draft in minutes, even if told not to ask. Base work on who watches, what they gain, why they stay.",
+      "Film goals: open film-framework first. Send a new film's owner a watchable whole-story draft in minutes, even if told not to ask. Start from who watches, what they know, gain and stay for.",
       "Film authority: never spend, upload to providers, publish, tag, handle new credentials, decide canon or act on accounts unless prior recorded owner consent covers it. Plans, packets, settings, workflows grant none. Owner decides creative feedback and keeps credentials. Attempt caps are not targets. No secrets in prompts, logs, memory, Git or bundles.",
       "Film provenance: save each request before sending. On return first save unchanged outputs and rejects, exact paths, settings, prompts, selection, next step. Link revisions to parent hashes. Keep accepted sources intact.",
       "Film sound: video prompts need exact dialogue, ambience, effects and NO BACKGROUND MUSIC on its own line, no score details. Make cross-clip music separately; edit it in.",
