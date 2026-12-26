@@ -351,19 +351,24 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Version 0.3.31 asks what your viewers know already.** Before the agents write the first line of a script, they list what the story relies on and when your viewers learn it. Then somebody who knows nothing about the film tries the words without pictures, which takes minutes. [The guide](harness/video-creator/skills/film-framework/procedures/viewer-attention.md#decide-what-the-viewer-has-to-know) shows both. It is advice, so nothing stops a film that you have already started.
+**Version 0.3.32 says how to end each kind of stopped run before you update**, and how to keep the files that such a run made. The second point below shows it. The film guides, rules and workflows stay the same.
 
-**It also moves to Hornbook 0.12.818.** Read these five points before you update:
+**Version 0.3.31 asks what your viewers know already.** Before the first line of a script, the agents list what the story relies on and when your viewers learn it. Then somebody who knows nothing about the film tries the words without pictures. [The guide](harness/video-creator/skills/film-framework/procedures/viewer-attention.md#decide-what-the-viewer-has-to-know) shows both. It is advice, so nothing stops a film that you have already started.
+
+**Version 0.3.31 also moved to Hornbook 0.12.818.** Read these five points before you update:
 
 - **Update your copy of Hornbook first, on every computer that works on the film.** An older hb can take the updated project back to its old version without a warning.
-- **Then let started work end, before you update the project.** Afterwards hb cannot go on with a run that failed, waits at a usage limit or was cut off by a restart. With the new copy of Hornbook, continue the build of a task with `hb run --resume <run-id> --as <claimant>`. Cancel any other such run and start it again after the update.
+- **Then let started work end, before you update the project.** Afterwards hb cannot go on with a run that failed, waits at a usage limit or was cut off by a restart. With the new copy of Hornbook, continue the build of a task with `hb run --resume <run-id> --as <claimant>`. Give up any other such run, and a build that you no longer want. First look into the run's folder yourself and copy out what you still need, because the folder can go with the run. `git worktree list` shows the folders. hb's message does not name every file, above all not those that Git ignores, such as clips and sound. Then end the run and start the work again after the update:
+  - **If it waits at a usage limit**, run `hb run --cancel <run-id> --as <you>`. If hb leaves the run paused, copy out the files that its message names, then run the command that it names.
+  - **If a restart cut it off**, run `hb run --wait <run-id> --as <you>`, then the command that it prints.
+  - **If it failed**, it needs no command.
 - **Copy what you still need out of the folders of finished runs.** After the update hb removes these folders by itself, and nobody can bring them back. Pictures, sound and video that Git ignores go with them, unless your project keeps such files in Git LFS. With a private workflow remote, only the folders of landings go. With the new copy of Hornbook, `hb clean` lists the folders and removes none. [What goes and what stays](https://github.com/robertmeisner/hornbook/blob/0.12.818/docs/guide/runs.md#finished-folders).
 - **The first activation downloads the workflow engine Archon 0.20.2.** That can be up to 480 MB and take several minutes. If your project has workflows of its own, read [what Archon 0.20 no longer accepts](https://archon.diy/upgrading/0-20/).
 - **If your project has a private workflow remote (`workflowRemote` in `hornbook.json`), hb turns off `git push origin` in your copy**, so that a hasty push publishes nothing. [Hornbook's page](https://github.com/robertmeisner/hornbook/blob/0.12.818/docs/guide/origin-push.md) says how you publish on purpose.
 
 [Hornbook's own notes](https://github.com/robertmeisner/hornbook/blob/0.12.818/CHANGELOG.md) list the rest. The update does not switch the model, account or spending limits in your film project. But if a model of the strongest class builds for you, hb may now plan larger tasks. To keep them small, run `hb task set taskSize small --as human:<name>` right after the update.
 
-From this version on, GitHub installs a version on Windows, Ubuntu and a Mac before it gets its tag. There is no public version 0.3.30.
+Since version 0.3.31, GitHub installs a version on Windows, Ubuntu and a Mac before it gets its tag. There is no public version 0.3.30.
 
 **Version 0.3.29 changes nothing in a film project** apart from one clearer sentence about Git LFS in a guide. It brings a test of the installation on a Mac.
 
@@ -400,7 +405,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.31` is checked with Hornbook `0.12.818`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.32` is checked with Hornbook `0.12.818`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>

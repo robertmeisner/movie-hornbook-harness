@@ -1,6 +1,6 @@
 {
   "name": "movie-hornbook-harness",
-  "version": "0.3.31",
+  "version": "0.3.32",
   "extends": "git:robertmeisner/hornbook@0.12//profiles/default",
   "components": {
     "video-creator-skills": {

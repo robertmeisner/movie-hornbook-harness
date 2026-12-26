@@ -1,5 +1,5 @@
 {
-  "release": "movie-hornbook-harness-0.3.31",
+  "release": "movie-hornbook-harness-0.3.32",
   "lockFingerprint": "2c3eb4ee6a00a0fdbf4954902d171a5079977f03afc46e0c2f19f22140753bcc",
   "provider": "claude",
   "model": "claude-opus-5-6",
