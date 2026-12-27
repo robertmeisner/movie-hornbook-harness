@@ -1,7 +1,7 @@
 {
   "lockVersion": 1,
   "name": "movie-hornbook-harness",
-  "fingerprint": "2c3eb4ee6a00a0fdbf4954902d171a5079977f03afc46e0c2f19f22140753bcc",
+  "fingerprint": "7026095e53e06b80fef97c594e818c1b02c8588a1bedde051b18822b4c94babb",
   "components": {
     "archon": {
       "kind": "tool",
@@ -192,9 +192,9 @@
         "type": "local",
         "path": "../../components/backlog"
       },
-      "version": "local-d038e51d7f60",
+      "version": "local-ec4f5a0d5546",
       "snapshot": "content",
-      "treeSha256": "d038e51d7f609cba4ce03fae13a52e0e7a0df98e9611687106a2796b51bfb773",
+      "treeSha256": "ec4f5a0d55460dfc802c0adf0c706ddad00ad3061e83ba6ba915a8236471780e",
       "license": "project"
     },
     "delivery": {
@@ -203,9 +203,9 @@
         "type": "local",
         "path": "../../components/delivery"
       },
-      "version": "local-dd85b4becb45",
+      "version": "local-94a49fbc1388",
       "snapshot": "content",
-      "treeSha256": "dd85b4becb455c7461a6c833b2eb57a277369ea9729344052fa24f7682ffb249",
+      "treeSha256": "94a49fbc138806da8111a508be3ccfdee6e47744df78eacd18379b5ed1ca3cb8",
       "license": "project"
     },
     "workflows": {
@@ -214,9 +214,9 @@
         "type": "local",
         "path": "../../components/workflows"
       },
-      "version": "local-f02fa7836f46",
+      "version": "local-4554496ab722",
       "snapshot": "content",
-      "treeSha256": "f02fa7836f466d664c5cfc740972dad46ed482dee8423546f738f02b993e6ca4",
+      "treeSha256": "4554496ab7223eef4088ef9912fe1b01add3bc5b47c6b9cf5dae1906a930c91d",
       "license": "project"
     },
     "authoring": {
@@ -232,10 +232,10 @@
     }
   },
   "bases": {
-    "git:robertmeisner/hornbook@0.12.818//profiles/default": {
-      "version": "0.12.818",
-      "tag": "v0.12.818",
-      "commit": "bceef89825e82231a22a7c5154bb85b370668ab2"
+    "git:robertmeisner/hornbook@0.12.835//profiles/default": {
+      "version": "0.12.835",
+      "tag": "v0.12.835",
+      "commit": "0c6866ba00a492b2444e671d89d3a7109d8970a4"
     }
   }
 }

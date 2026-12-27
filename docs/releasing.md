@@ -28,7 +28,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb tools` and `hb validate` need no more than these.
    From its root,
    with empty task-owned `HB_HOME` and `ARCHON_HOME`, run `hb build --json` using
-   Hornbook `0.12.818` at `bceef89825e82231a22a7c5154bb85b370668ab2`. Use no
+   Hornbook `0.12.835` at `0c6866ba00a492b2444e671d89d3a7109d8970a4`. Use no
    scratch lock or warm cache. If Windows snapshot paths require long-path
    support, set `core.longpaths=true` through process-local Git environment
    configuration, leaving existing entries and Git configuration intact.
@@ -40,9 +40,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb validate --domain .` and `hb validate --domain profiles/movie` with
    the same hb. Both must report `"ok": true`, including the `version tag`
    step. The domain check prints under `bases` the Hornbook tag that the `@0.12`
-   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.818`, repeat the profile's
+   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.835`, repeat the profile's
    domain check on a scratch copy whose profile range is
-   pinned to `@0.12.818`. The pinned result decides, and the record names
+   pinned to `@0.12.835`. The pinned result decides, and the record names
    both tags.
 
    Check what the assistant receives at startup, in a scratch project that

@@ -3,7 +3,7 @@
 `hb brief` (also `--json`) shows evidence and guidance for the active release’s hornbook-task implement model and effort, or says it is unavailable. Review the shipped `model-guidance.json` against optimisation log measurements and task notes, recording dates, sample sizes, uncertainty and observations separately from recommendations when updating it. Guidance never changes models, effort, task size or retries automatically.
 
 
-Applies to builder 0.12.818.
+Applies to builder 0.12.835.
 
 The Hornbook builder repository keeps its brand assets under `docs/assets/`. Its README shows the [logo](assets/logo.png) beside its title and the [how-it-works picture](assets/readme-how-it-works.svg) under its first sentence, then the [hero](assets/hero.png), the [before-and-after picture](assets/readme-before-after.svg) and the [hb ui schematic](assets/readme-hb-ui.svg). The how-it-works, before-and-after and hb ui pictures are each a `<picture>` element that shows a narrow drawing on a window up to 700 px wide, so their text reads on a phone without zoom: the [how-it-works](assets/readme-how-it-works-narrow.svg), [before-and-after](assets/readme-before-after-narrow.svg) and [hb ui](assets/readme-hb-ui-narrow.svg) narrow drawings; the [features page](guide/features.md#how-work-moves) shows the [task-stage diagram](assets/readme-workflow.svg) and [architecture diagram](assets/readme-architecture.svg). `node scripts/readme-graphics.mjs` generates all eight diagrams, the five wide ones and the three narrow ones; the [social preview](assets/social-preview.png) and the [image prompts](assets/prompts.md) stay in the builder repository. These are repository documentation assets; they are not automatically copied into every project that installs the harness. The relative links here resolve in the builder repository.
 
@@ -134,17 +134,17 @@ The guide is this index and the topic pages under `guide/`. This list is generat
   - [Continuing a stopped task run](guide/runs.md#continuing-a-stopped-task-run)
   - [Workflow deliverables](guide/runs.md#workflow-deliverables)
     - [Protected references](guide/runs.md#protected-references)
-- [`guide/ui-overview.md`](guide/ui-overview.md): This page describes the Overview of one project or all named projects: Needs you cards, the runs going now and the tasks landed in the last 24 hours.
-  - [Where else you find each part](guide/ui-overview.md#where-else-you-find-each-part)
-  - [Projects on your other system](guide/ui-overview.md#projects-on-your-other-system)
-  - [An older console](guide/ui-overview.md#an-older-console)
-  - [Failed attempts](guide/ui-overview.md#failed-attempts)
+- [`guide/ui-overview.md`](guide/ui-overview.md): This page says where you find each part of the former Overview page. `hb ui` now opens on [Live](guide/ui-fun-mode.md), the first entry of the menu, and Overview is gone. Nothing it told is lost, and its old addresses lead to the page that tells it now.
+  - [Where you find each part](guide/ui-overview.md#where-you-find-each-part)
+  - [Old addresses](guide/ui-overview.md#old-addresses)
 - [`guide/ui-tasks.md`](guide/ui-tasks.md): This page describes the Tasks view at `/p/<project>/tasks`, which opens on the Links layout, its board of stage columns at `/p/<project>/tasks?layout=board`, its list layout and a task's stable address `/p/<project>/task/<id>`.
   - [Links](guide/ui-tasks.md#links)
 - [`guide/ui-documents.md`](guide/ui-documents.md): This page describes the read-only, searchable Documents view of the committed Markdown.
 - [`guide/ui-decisions.md`](guide/ui-decisions.md): This page describes the read-only Decisions view: what waits for a decision, then each recorded decision in one row.
 - [`guide/ui-workflows.md`](guide/ui-workflows.md): This page describes the Workflows view of active and recorded runs, and each run's page.
   - [What failed in the last 24 hours](guide/ui-workflows.md#what-failed-in-the-last-24-hours)
+  - [The steps of a run in progress](guide/ui-workflows.md#the-steps-of-a-run-in-progress)
+  - [How fresh the list of runs is](guide/ui-workflows.md#how-fresh-the-list-of-runs-is)
   - [The Workflows view in hb ui](guide/ui-workflows.md#the-workflows-view-in-hb-ui)
   - [The run detail in hb ui](guide/ui-workflows.md#the-run-detail-in-hb-ui)
   - [Featured results](guide/ui-workflows.md#featured-results)
@@ -221,6 +221,7 @@ The guide is this index and the topic pages under `guide/`. This list is generat
   - [Proofs and tiers](guide/maintain.md#proofs-and-tiers)
   - [Keeping a folder](guide/maintain.md#keeping-a-folder)
   - [The report](guide/maintain.md#the-report)
+  - [When Git stops packing](guide/maintain.md#when-git-stops-packing)
   - [What it never does](guide/maintain.md#what-it-never-does)
 - [`guide/updating.md`](guide/updating.md): This page covers shared hb updates and active project releases, project name migration, repair of dangling settings or pin links, rollback, and behaviour probes.
   - [Keeping the harness up to date](guide/updating.md#keeping-the-harness-up-to-date)
@@ -471,7 +472,7 @@ The guide is this index and the topic pages under `guide/`. This list is generat
   - [Preview and decide](guide/rejoin.md#preview-and-decide)
   - [After a refusal or interrupted connection](guide/rejoin.md#after-a-refusal-or-interrupted-connection)
 - [`guide/clean-success.md`](guide/clean-success.md): After a batch, compare the space used by successful and failed runs while keeping failed work for diagnosis. Run the preview from the project checkout. It fetches origin and lists what would go.
-  - [Save a snapshot for Overview](guide/clean-success.md#save-a-snapshot-for-overview)
+  - [Save a snapshot for the Setup page](guide/clean-success.md#save-a-snapshot-for-the-setup-page)
   - [Confirm removal](guide/clean-success.md#confirm-removal)
 - [`guide/lane-reports.md`](guide/lane-reports.md): A project can let a lane that only adds reports, or only corrects documents the project lists, use the full test pass of its exact starting commit. The lane still checks the new head and shows which work it reused.
   - [Enable the exception](guide/lane-reports.md#enable-the-exception)
@@ -488,7 +489,7 @@ The guide is this index and the topic pages under `guide/`. This list is generat
   - [JSON version 1](guide/ui-run-snapshot.md#json-version-1)
 - [`guide/ui-run-sources.md`](guide/ui-run-sources.md): Choose **All projects**, then **Workflows** in the menu, to open **Runs on all systems**: what runs now in every project on Windows and WSL, then what ran earlier. The page exists once you connect the reports of those projects.
   - [Set up the reports](guide/ui-run-sources.md#set-up-the-reports)
-  - [See them on the overview](guide/ui-run-sources.md#see-them-on-the-overview)
+  - [See them in Live](guide/ui-run-sources.md#see-them-in-live)
   - [Read the page](guide/ui-run-sources.md#read-the-page)
   - [Find a run](guide/ui-run-sources.md#find-a-run)
   - [When a report is old or missing](guide/ui-run-sources.md#when-a-report-is-old-or-missing)
@@ -552,9 +553,10 @@ The guide is this index and the topic pages under `guide/`. This list is generat
   - [What happens when the tasks land](guide/numbered-files.md#what-happens-when-the-tasks-land)
   - [What it costs](guide/numbered-files.md#what-it-costs)
   - [What hb leaves to people](guide/numbered-files.md#what-hb-leaves-to-people)
-- [`guide/ui-fun-mode.md`](guide/ui-fun-mode.md): Live is the view for watching your agents work, or for showing somebody what they do. Choose **Live** in the menu, right under Overview. It says in one sentence what is going on, and follows the work while it is open.
+- [`guide/ui-fun-mode.md`](guide/ui-fun-mode.md): Live is the first page of `hb ui`, and the view for watching your agents work or for showing somebody what they do. It says in one sentence what is going on and what needs you, and follows the work while it is open.
   - [What it shows](guide/ui-fun-mode.md#what-it-shows)
   - [Compare your projects](guide/ui-fun-mode.md#compare-your-projects)
+  - [The counters in the top bar](guide/ui-fun-mode.md#the-counters-in-the-top-bar)
   - [The flow and the last day](guide/ui-fun-mode.md#the-flow-and-the-last-day)
   - [Find a finished task](guide/ui-fun-mode.md#find-a-finished-task)
   - [How soon a change shows](guide/ui-fun-mode.md#how-soon-a-change-shows)
@@ -573,6 +575,7 @@ The guide is this index and the topic pages under `guide/`. This list is generat
 - [`guide/landing-together.md`](guide/landing-together.md): `hb pump --land` waits a short while for a task that is almost ready so tasks share one landing, can ask for the coordinator's yes first, and `hb brief` says when landing starts to cost each task more.
   - [Tasks that finish close together](guide/landing-together.md#tasks-that-finish-close-together)
   - [The coordinator's yes](guide/landing-together.md#the-coordinators-yes)
+    - [Checked before your yes](guide/landing-together.md#checked-before-your-yes)
   - [When landing costs more than before](guide/landing-together.md#when-landing-costs-more-than-before)
   - [When to step in](guide/landing-together.md#when-to-step-in)
 - [`guide/waiting-reasons.md`](guide/waiting-reasons.md): `hb brief` names each paused or held task whose reason nobody has checked for a week, and `hb task still-waits` records that somebody checked it and that it still holds.
@@ -580,6 +583,16 @@ The guide is this index and the topic pages under `guide/`. This list is generat
   - [When the reason still holds](guide/waiting-reasons.md#when-the-reason-still-holds)
   - [When the reason has ended](guide/waiting-reasons.md#when-the-reason-has-ended)
   - [Beside an earlier release](guide/waiting-reasons.md#beside-an-earlier-release)
+- [`guide/silent-remote.md`](guide/silent-remote.md): When the server that holds a project's branches is silent or away, hb stops waiting after a minute of silence, names the remote, and keeps showing what it fetched last.
+  - [What you see](guide/silent-remote.md#what-you-see)
+  - [The limit](guide/silent-remote.md#the-limit)
+  - [What the limit does not cover](guide/silent-remote.md#what-the-limit-does-not-cover)
+- [`guide/cut-off-files.md`](guide/cut-off-files.md): A run cut off by a restart, a stop or a spend limit can leave files that are saved nowhere else. Giving the run up deletes its folder, so hb first names every file you would lose. While there is one, hb does not give the run up by itself.
+  - [What is saved, what is only listed, what is lost](guide/cut-off-files.md#what-is-saved-what-is-only-listed-what-is-lost)
+  - [What to do](guide/cut-off-files.md#what-to-do)
+  - [Where hb holds a run back](guide/cut-off-files.md#where-hb-holds-a-run-back)
+  - [Files that can be made again](guide/cut-off-files.md#files-that-can-be-made-again)
+  - [What hb does not look at](guide/cut-off-files.md#what-hb-does-not-look-at)
 
 ## Subscription quota
 

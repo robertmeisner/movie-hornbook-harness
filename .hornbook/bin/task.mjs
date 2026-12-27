@@ -12,9 +12,9 @@ import { appendNote, SECTIONS, parseTask, renderTask, setField, sha256, stamp, s
 import { BRANCH, RECOVERY, assertCheckoutFree, assertCheckoutRoute, casWrite, checkoutHead, clearRefs, dirtyFiles, fetchFailure, fetchLedger, git, ledgerPath, pointReader, readLedger, redactionOf, refs, setGitEnv, setRefNotice, staleRefs, syncCheckout, tip } from './lib/ledger.mjs';
 import { commonDir, isId, lastFetch, openCache, readAnswers } from './lib/cache.mjs';
 import { byOrdinal, expectedChildren, leaseOf, parallelSettings, pausedRuns, proposeSet, refuse } from './lib/groom.mjs';
-import { NO_OWNER, admissionSetting, asker, buildModel, countedReceipts, delegated, effectiveRoles, handoverResumeOwner, holdsRole, keepQuotesSetting, projectOwner, roleHolder, deriveTask, ended, guardInput, liveBranch, makeActor, ownerOf, quotesForm, quotesProblem, snapshotFile, stageGuard, storedType, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
+import { admissionSetting, asker, buildModel, countedReceipts, delegated, effectiveRoles, handoverResumeOwner, holdsRole, keepQuotesSetting, projectOwner, roleHolder, deriveTask, ended, guardInput, liveBranch, makeActor, noOwner, ownerOf, quotesForm, quotesProblem, snapshotFile, stageGuard, storedType, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
 import { CHANNEL_SUMMARY, nextStep } from './lib/next-step.mjs';
-import { afterLandingWait } from './lib/after-landing-wait.mjs';
+import { afterLandingWait, openCheck } from './lib/after-landing-wait.mjs';
 import { NO_CHECK } from './lib/no-checks.mjs';
 import { noHarnessProject, NO_HARNESS_LINE } from './lib/no-harness.mjs';
 import { applyView, decisionOf, recordOf } from './lib/acceptance.mjs';
@@ -714,11 +714,14 @@ export const shareLine = (h) => `${h.path}: ${h.tasks} READY tasks share it`;
 const verifyOf = (valid) => valid.filter((r) => r.type === 'verify' || r.type === 'direct').at(-1);
 
 // DH-2359: the after-landing line a task at ACCEPTANCE still waits for at model.now, timed from its verify receipt, or null.
-export function acceptanceWait(model, id, valid) {
+export const acceptanceWait = (model, id, valid) => atAcceptance(afterLandingWait, model, id, valid);
+// DH-2984: the same task's open check, also one without a time (openCheck), or null.
+export const acceptanceCheck = (model, id) => atAcceptance(openCheck, model, id);
+function atAcceptance(rule, model, id, valid) {
   if (model.derived(id).stage !== 'ACCEPTANCE') return null;
   // Read the receipts only at ACCEPTANCE: the brief asks for every task, and ended ones keep their stored view (DH-2294).
   valid ??= countedReceipts(model, id).valid;
-  return afterLandingWait(task(model, id).sections, verifyOf(valid)?.at, model.now);
+  return rule(task(model, id).sections, verifyOf(valid)?.at, model.now);
 }
 
 // The main checkout, whose state folder holds hb's run records (a linked worktree has none).
@@ -939,7 +942,7 @@ export function onlyOwner(model, t) {
 export function decides(model, id, actor, roles, verb) {
   const t = task(model, id);
   const named = withOwner(model, t);
-  if (roles.includes('owner') && !named.meta.owner) throw new Error(`${id} has no owner yet: ${NO_OWNER}`);
+  if (roles.includes('owner') && !named.meta.owner) throw new Error(`${id} has no owner yet: ${noOwner(model)}`);
   if (roles.some((role) => roleFor(model, t, role, actor.id))) return;
   if (roles.length === 1 && roles[0] === 'owner') throw refuse(`${actor.id} may not ${verb} ${id}; ${onlyOwner(model, named)}`);
   if (roles.length === 1 && roles[0] === 'po' && !holderOf(model, t, 'po')) throw refuse(`${actor.id} may not ${verb} ${id}; the PO field is empty: ${EMPTY_PO(id)}`);
@@ -964,9 +967,10 @@ export function chatWords(opts) {
   return { person: opts.person, [form]: opts[form], source: opts.source };
 }
 
-// Refuses a person's decision in the form this project does not record: their words or a summary (keepQuotes).
-export function chatForm(model, said) {
-  const problem = said && quotesProblem(model, said.summary === undefined ? 'words' : 'summary', (f) => `--${f}`);
+// Refuses a person's decision in the form this project does not record: their words or a summary (keepQuotes). `field` names
+// each form as the caller takes it: the command's option, or the key of a file.
+export function chatForm(model, said, field = (f) => `--${f}`) {
+  const problem = said && quotesProblem(model, said.summary === undefined ? 'words' : 'summary', field);
   if (problem) throw refuse(problem);
 }
 
@@ -976,6 +980,11 @@ export function chatLimits(model, id, actor, said, role, verb) {
   if (!said) return;
   if (id === '*') throw refuse('a person\'s decision from the chat is recorded for one task, never for the whole ledger (*); nothing recorded');
   chatForm(model, said);
+  saidLimits(model, id, actor, said, role, verb);
+}
+// The two limits alone, for an acceptance, which checks the form only when it is not recorded already.
+export function saidLimits(model, id, actor, said, role, verb) {
+  if (!said) return;
   const t = task(model, id);
   if (actor.kind !== 'agent' || !coordinatorFor(model, t, actor.id)) throw refuse(`limit (a): ${actor.id} may not record ${said.person}'s ${said.summary === undefined ? 'words' : 'decision'} for ${id}; only an agent holding the coordinator role on ${id} (its coordinator field, a handover, a delegation or an appointment) may; nothing recorded`);
   if (role && !roleFor(model, t, role, said.person)) {
@@ -1168,7 +1177,8 @@ const HELP = `usage: task.mjs <command> [args]
                                        first and gives one that comes too late the next number (hb guide numbered-files);
                                        who may: as parallel.additive
   set pumpConfirm true|false           on when unset: hb pump run by a task's PO or a PO delegate confirms an adjudication that
-                                       rejects every finding and records READY; opt out with hb task set pumpConfirm false;
+                                       rejects every finding and records READY, unless the text has parts no independent
+                                       reviewer has read; opt out with hb task set pumpConfirm false;
                                        who may: as the set line above, or a ledger-wide PO delegate; hb brief shows whether
                                        the value is defaulted or stored
   set keepQuotes true|false            on when unset: handover and every command with --person record the person's exact words; false:
