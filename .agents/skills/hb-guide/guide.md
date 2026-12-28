@@ -3,7 +3,7 @@
 `hb brief` (also `--json`) shows evidence and guidance for the active release’s hornbook-task implement model and effort, or says it is unavailable. Review the shipped `model-guidance.json` against optimisation log measurements and task notes, recording dates, sample sizes, uncertainty and observations separately from recommendations when updating it. Guidance never changes models, effort, task size or retries automatically.
 
 
-Applies to builder 0.12.835.
+Applies to builder 0.12.841.
 
 The Hornbook builder repository keeps its brand assets under `docs/assets/`. Its README shows the [logo](assets/logo.png) beside its title and the [how-it-works picture](assets/readme-how-it-works.svg) under its first sentence, then the [hero](assets/hero.png), the [before-and-after picture](assets/readme-before-after.svg) and the [hb ui schematic](assets/readme-hb-ui.svg). The how-it-works, before-and-after and hb ui pictures are each a `<picture>` element that shows a narrow drawing on a window up to 700 px wide, so their text reads on a phone without zoom: the [how-it-works](assets/readme-how-it-works-narrow.svg), [before-and-after](assets/readme-before-after-narrow.svg) and [hb ui](assets/readme-hb-ui-narrow.svg) narrow drawings; the [features page](guide/features.md#how-work-moves) shows the [task-stage diagram](assets/readme-workflow.svg) and [architecture diagram](assets/readme-architecture.svg). `node scripts/readme-graphics.mjs` generates all eight diagrams, the five wide ones and the three narrow ones; the [social preview](assets/social-preview.png) and the [image prompts](assets/prompts.md) stay in the builder repository. These are repository documentation assets; they are not automatically copied into every project that installs the harness. The relative links here resolve in the builder repository.
 
@@ -79,6 +79,7 @@ The guide is this index and the topic pages under `guide/`. This list is generat
   - [A link check for texts](guide/checks.md#a-link-check-for-texts)
   - [Checks judged outside the harness](guide/checks.md#checks-judged-outside-the-harness)
   - [Searches the read guard refuses](guide/checks.md#searches-the-read-guard-refuses)
+    - [The same refusal without the plugin](guide/checks.md#the-same-refusal-without-the-plugin)
 - [`guide/tasks.md`](guide/tasks.md): This page covers the fields of a task, its stages from idea to done, and closing and splitting tasks.
   - [Everyday use](guide/tasks.md#everyday-use)
     - [Private workflow remote](guide/tasks.md#private-workflow-remote)
@@ -210,9 +211,11 @@ The guide is this index and the topic pages under `guide/`. This list is generat
 - [`guide/retro.md`](guide/retro.md): The read-only `hornbook-retro` workflow, started by hand with `hb run hornbook-retro --as <you>`, writes a delivery retrospective and a list of proposals; `hb pump` also starts it at the `deliveryRetro` cadence in `hornbook.json`.
   - [Running it](guide/retro.md#running-it)
   - [Cadence](guide/retro.md#cadence)
+  - [Which reports still wait](guide/retro.md#which-reports-still-wait)
   - [What it reads](guide/retro.md#what-it-reads)
   - [What the counts mean](guide/retro.md#what-the-counts-mean)
   - [The report and the proposals](guide/retro.md#the-report-and-the-proposals)
+  - [Deciding each proposal](guide/retro.md#deciding-each-proposal)
   - [Filing](guide/retro.md#filing)
   - [What it never does](guide/retro.md#what-it-never-does)
 - [`guide/maintain.md`](guide/maintain.md): The read-only `hornbook-maintain` workflow, started by hand with `hb run hornbook-maintain --as <you>`, proposes fixes for what fills the disk and for overdue upkeep, keeps those whose proofs pass and writes `maintenance-report.md`; it changes nothing.
@@ -589,10 +592,17 @@ The guide is this index and the topic pages under `guide/`. This list is generat
   - [What the limit does not cover](guide/silent-remote.md#what-the-limit-does-not-cover)
 - [`guide/cut-off-files.md`](guide/cut-off-files.md): A run cut off by a restart, a stop or a spend limit can leave files that are saved nowhere else. Giving the run up deletes its folder, so hb first names every file you would lose. While there is one, hb does not give the run up by itself.
   - [What is saved, what is only listed, what is lost](guide/cut-off-files.md#what-is-saved-what-is-only-listed-what-is-lost)
+  - [A run of an older release](guide/cut-off-files.md#a-run-of-an-older-release)
   - [What to do](guide/cut-off-files.md#what-to-do)
   - [Where hb holds a run back](guide/cut-off-files.md#where-hb-holds-a-run-back)
   - [Files that can be made again](guide/cut-off-files.md#files-that-can-be-made-again)
   - [What hb does not look at](guide/cut-off-files.md#what-hb-does-not-look-at)
+- [`guide/change-proofs.md`](guide/change-proofs.md): A build shows that its change works, and the refinement before it shows that the task's checks can work. This page says how the agents get the same proof with less waiting. No check is dropped, and the review and the check before landing stay as they are.
+  - [When a task asks for a time](guide/change-proofs.md#when-a-task-asks-for-a-time)
+  - [Trying faults side by side](guide/change-proofs.md#trying-faults-side-by-side)
+    - [A time limit for every trial](guide/change-proofs.md#a-time-limit-for-every-trial)
+    - [Faults on the old code](guide/change-proofs.md#faults-on-the-old-code)
+  - [What a refinement leaves to the build](guide/change-proofs.md#what-a-refinement-leaves-to-the-build)
 
 ## Subscription quota
 

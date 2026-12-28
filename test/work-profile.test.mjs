@@ -6,38 +6,51 @@ const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.u
 const root = read('hornbook.json')
 const { profiles, allowed, failover } = root.providerProfiles
 const work = profiles[allowed[0]]
-const model = 'claude/claude-opus-5-6'
+const model = 'codex/gpt-6.3-astra'
 
-test('fresh runs default to the Work subscription', () => {
-  assert.equal(allowed[0], 'claude-subscription')
-  // Exact equality also rules out an API key on this profile.
-  assert.deepEqual(work.accounts, { claude: { claudeConfigDir: '~/.claude-work' } })
-  assert.ok(!('modelSet' in work))
+test('only the appointed coordinator can integrate private main', () => {
+  assert.equal(root.workflowRemote, 'hb-private')
+  assert.deepEqual(root.integration.allow, [{ target: 'main', actors: ['codex:coordinator'] }])
 })
 
-test('builds and reviews get high effort and routine steps get medium', () => {
-  // The builder decides which steps each selector matches. This pins what we ask of it.
+test('only the Codex subscription profile is available, without failover', () => {
+  assert.deepEqual(allowed, ['codex-builds'])
+  assert.equal(failover, false)
+  assert.deepEqual(work.accounts, { codex: { codexHome: '~/.codex' } })
+  assert.ok(!('modelSet' in work))
+  assert.deepEqual(root.limits, { runUsd: 10, stepUsd: 5, dayUsd: 25 })
+})
+
+test('implementation and fixes use medium effort, reviews and other steps use high', () => {
   assert.deepEqual(work.mapping, {
-    default: model + ' medium',
-    'hornbook-task.*': model + ' high',
-    'hornbook-conflict.*': model + ' high',
-    'hornbook-recheck.*': model + ' high',
-    'hornbook-judge.*': model + ' high',
-    'hornbook-adjudicate.*': model + ' high',
-    'hornbook-groom.grill-*': model + ' high'
+    default: model + ' high',
+    'hornbook-task.implement': model + ' medium',
+    'hornbook-task.implement-continue': model + ' medium',
+    'hornbook-task.fix': model + ' medium'
   })
 })
 
 test('no project-wide setting overrides the exact model', () => {
   assert.equal(root.modelSet, null)
-  assert.deepEqual(root.archon, { provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' })
+  assert.deepEqual(root.archon, { provider: 'codex', model: 'gpt-6.3-astra', effort: 'medium' })
   // Hornbook gives this optional file precedence over the manifest.
   assert.ok(!existsSync(new URL('../workflow-models.yaml', import.meta.url)))
 })
 
-test('paid profiles stay behind the default without automatic failover', () => {
-  assert.equal(failover, false)
-  assert.deepEqual(allowed.slice(1).sort(), ['astra', 'claude-api'])
+test('previous profiles retain their definitions while disabled', () => {
+  const previous = profiles['claude-subscription']
+  assert.deepEqual(previous.accounts, { claude: { claudeConfigDir: '~/.claude-work' } })
+  assert.ok(!('modelSet' in previous))
+  const opus = 'claude/claude-opus-5-6'
+  assert.deepEqual(previous.mapping, {
+    default: opus + ' medium',
+    'hornbook-task.*': opus + ' high',
+    'hornbook-conflict.*': opus + ' high',
+    'hornbook-recheck.*': opus + ' high',
+    'hornbook-judge.*': opus + ' high',
+    'hornbook-adjudicate.*': opus + ' high',
+    'hornbook-groom.grill-*': opus + ' high'
+  })
   assert.deepEqual(profiles['claude-api'], {
     modelSet: 'work-claude',
     accounts: { claude: { apiKeyEnv: { anthropic: 'MHH_ANTHROPIC_API_KEY' } } }

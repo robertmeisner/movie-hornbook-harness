@@ -28,7 +28,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb tools` and `hb validate` need no more than these.
    From its root,
    with empty task-owned `HB_HOME` and `ARCHON_HOME`, run `hb build --json` using
-   Hornbook `0.12.835` at `0c6866ba00a492b2444e671d89d3a7109d8970a4`. Use no
+   Hornbook `0.12.841` at `1faf65faeb62f0274d990c84c8c47034ab1e3a39`. Use no
    scratch lock or warm cache. If Windows snapshot paths require long-path
    support, set `core.longpaths=true` through process-local Git environment
    configuration, leaving existing entries and Git configuration intact.
@@ -40,9 +40,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb validate --domain .` and `hb validate --domain profiles/movie` with
    the same hb. Both must report `"ok": true`, including the `version tag`
    step. The domain check prints under `bases` the Hornbook tag that the `@0.12`
-   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.835`, repeat the profile's
+   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.841`, repeat the profile's
    domain check on a scratch copy whose profile range is
-   pinned to `@0.12.835`. The pinned result decides, and the record names
+   pinned to `@0.12.841`. The pinned result decides, and the record names
    both tags.
 
    Check what the assistant receives at startup, in a scratch project that
@@ -84,14 +84,17 @@ This page is for the maintainers of this repository. Film projects do not need i
    `.archon/workflows/`; for the first release only, one of the five
    commits of the hb setup, `8ba5e905095948cd17dc311f312e72c6e760d29e` to
    `b212d76d6d9ccebb2c0d65fff5d16257bd9dedd1`, accepted before
-   the backlog held its first task; or one of three direct landings whose task
+   the backlog held its first task; or one of four direct landings whose task
    is DONE in `hb task status <id>`: MHH-29
    (`2c94181cab958b5ea688ede8305d93ab64b95588`) and MHH-70
    (`1d0e092d694ba6ccb19f03a3e76a99a793c1e939`), which Robert Meisner allowed
    for that change alone, and the commit
    `e5c04363e12ff6e53e58f75cf6df11f07017ff22` of MHH-103. It raised the daily
    spending limit for the work on 0.3.29, as Robert Meisner asked, and the
-   coordinator allowed its direct landing for that change alone.
+   coordinator allowed its direct landing for that change alone. The fourth
+   exception covers only the accepted MHH-110 commit
+   `78620354b3736d2947d72e2588faa49e4470a542`, which moved coordination
+   and subscription work to Codex.
    Any other commit was pushed to the private
    `main` without a task: it goes through a task before it is released.
    `<previous>` is the accepted commit that the body of GitHub's newest

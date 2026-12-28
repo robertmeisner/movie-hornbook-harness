@@ -1,14 +1,14 @@
 name: hornbook-integrate
 # hb:about Merges a reviewed task's work into the shared branch, with checks and no AI model, so finished work lands safely. It builds a gated merge candidate of the reviewed branch into its pinned integration target. The coordinator or PO starts it with hb run hornbook-integrate or hb pump --land; hb run then checks the merge on the host, updates the target branch and records the verify receipt.
 description: Merges a reviewed task branch into the pinned integration target in an isolated worktree, without any model. The run only prepares and gates the candidate; hb run checks it again on the host, updates the target and records the verify receipt.
-provider: claude
+provider: codex
 nodes:
   - id: provenance # hb:gate
     # hb:about Checks that the harness is the release this run was built from, so the run can be traced. It writes provenance.json, with the pinned target as baseline.
     # hb:lane Prepare
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.33 aa19c679c0d72f11389e0c77c0546caedfbf8fc8ec58d3ddc19bf5c013f4f806
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.34 73a6b263fd9f7ad831d2361f907f6dd46550bd182cce2466501e1e2663f6a338
       node .archon/workflows/hornbook/.shared/gate.mjs provenance "$ARTIFACTS_DIR" "$WORKFLOW_ID" hornbook-integrate "$ARGUMENTS"
 
   - id: merge
@@ -33,6 +33,6 @@ nodes:
     depends_on: [candidate]
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.33 aa19c679c0d72f11389e0c77c0546caedfbf8fc8ec58d3ddc19bf5c013f4f806
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.34 73a6b263fd9f7ad831d2361f907f6dd46550bd182cce2466501e1e2663f6a338
       node .archon/workflows/hornbook/.shared/gate.mjs untouched "$ARTIFACTS_DIR"
       test -z "$(git status --porcelain)"

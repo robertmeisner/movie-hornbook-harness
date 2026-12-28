@@ -42,7 +42,7 @@ For a longer investigation follow two connected threads. The **A story** changes
 
 ## What the picture shows
 
-For a software explanation, pick one decision the audience should understand. Try a [first watch without coaching](../film-framework/procedures/viewer-attention.md#test-a-first-watch). If a fresh viewer is available, ask afterwards, “What happened? Which item did it affect? What on screen told you why?” Record their answer before explaining. Label your own reading or an agent's prediction as such. If nobody watched, leave viewer understanding open.
+For a software explanation, pick one decision the audience should understand. If it depends on an unspoken label, symbol or number, [check what the result means](../film-framework/procedures/viewer-attention.md#check-what-a-screen-result-means) before the choice. Try a [first watch without coaching](../film-framework/procedures/viewer-attention.md#test-a-first-watch). Ask what changed for which item and how the viewer knows. Record their answer before explaining. Label your own reading or an agent’s prediction as such. If nobody watched, leave viewer understanding open.
 
 For a film about a product, read its own getting-started page before the storyboard. For each action you plan to show, write down who does it in normal use (a person, an agent or the program), where (chat, app, terminal or file) and the passage that says so. A command that works is no proof that a person would type it. Show the product's own screen wherever the step has one.
 

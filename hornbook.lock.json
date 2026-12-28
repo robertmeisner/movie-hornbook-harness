@@ -1,7 +1,7 @@
 {
   "lockVersion": 1,
   "name": "movie-hornbook-harness",
-  "fingerprint": "7026095e53e06b80fef97c594e818c1b02c8588a1bedde051b18822b4c94babb",
+  "fingerprint": "e5674e91b3dc68bdca35baaa181fee9e6af5ac85f5c682d5a59dec6fc3afdc49",
   "components": {
     "archon": {
       "kind": "tool",
@@ -192,9 +192,9 @@
         "type": "local",
         "path": "../../components/backlog"
       },
-      "version": "local-ec4f5a0d5546",
+      "version": "local-47d1d68afa60",
       "snapshot": "content",
-      "treeSha256": "ec4f5a0d55460dfc802c0adf0c706ddad00ad3061e83ba6ba915a8236471780e",
+      "treeSha256": "47d1d68afa6029b0b6b6cb91cc8069bbaee5ada13f03112416d7019a325cde6e",
       "license": "project"
     },
     "delivery": {
@@ -203,9 +203,9 @@
         "type": "local",
         "path": "../../components/delivery"
       },
-      "version": "local-94a49fbc1388",
+      "version": "local-e28095f8f729",
       "snapshot": "content",
-      "treeSha256": "94a49fbc138806da8111a508be3ccfdee6e47744df78eacd18379b5ed1ca3cb8",
+      "treeSha256": "e28095f8f7299a2a2f03725d8bcfe375585e0b1ae40462c01aa34cabb172aba1",
       "license": "project"
     },
     "workflows": {
@@ -214,9 +214,9 @@
         "type": "local",
         "path": "../../components/workflows"
       },
-      "version": "local-4554496ab722",
+      "version": "local-06a1b48c557d",
       "snapshot": "content",
-      "treeSha256": "4554496ab7223eef4088ef9912fe1b01add3bc5b47c6b9cf5dae1906a930c91d",
+      "treeSha256": "06a1b48c557dd809d9e9e8d9233afab849418c4d3fee4beb6c509cd882be3478",
       "license": "project"
     },
     "authoring": {
@@ -232,10 +232,10 @@
     }
   },
   "bases": {
-    "git:robertmeisner/hornbook@0.12.835//profiles/default": {
-      "version": "0.12.835",
-      "tag": "v0.12.835",
-      "commit": "0c6866ba00a492b2444e671d89d3a7109d8970a4"
+    "git:robertmeisner/hornbook@0.12.841//profiles/default": {
+      "version": "0.12.841",
+      "tag": "v0.12.841",
+      "commit": "1faf65faeb62f0274d990c84c8c47034ab1e3a39"
     }
   }
 }

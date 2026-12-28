@@ -5,7 +5,9 @@ Parent/source script: <path/version/hash>
 Treatment and visual bible: <accepted revisions>
 Canon citations: <paths/locators>
 What the viewer has to know: <path of the table in the treatment and any new rows, or the table itself>
-Words tested without pictures: <who read them, gaps repaired and gaps kept on purpose, or not done>
+Words tested without pictures: [check a first reading](../../canon-and-script/SKILL.md#check-a-first-reading) before recording or finished pictures.
+Status: <recorded, fingerprint, receipt ID and agent prediction or human response | pending, reason and draft only>
+First unclear line: <number and gap or explicit none, repairs, planned gaps and any shot needed>
 Narrator: <decision from the film's accepted brief; each film's choice requires its own brief>
 Planned edit duration: <seconds; no performance implied>
 

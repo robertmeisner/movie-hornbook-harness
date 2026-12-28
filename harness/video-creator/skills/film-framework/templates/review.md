@@ -19,11 +19,15 @@ Status: pass | changes-required | blocked
 | Verification and negative-case strength | <actual command/fixture outcomes> | <limit> |
 | Readiness and handover truthfulness | <planned versus measured/released> | <limit> |
 
+## First reading of the words
+
+Before sharing even the title or first line, [ask the reader privately](../../canon-and-script/SKILL.md#ask-about-prior-exposure). Keep answers in the private history. [Recheck the receipt](../../canon-and-script/SKILL.md#check-a-first-reading) against the current script before recording or finished pictures. <Status, evidence or pending reason, first unclear role, goal or knowledge change by line or none, editorial decision and any new reading needed. Keep informed comparisons and their reasons separate.>
+
 ## First watch of an audience cut
 
-[Test a first watch](../procedures/viewer-attention.md#test-a-first-watch) before explaining the idea. What stayed with them? How does that compare with the intended effect?
+Before sharing even the title or preview, [ask the viewer privately](../../canon-and-script/SKILL.md#ask-about-prior-exposure). [Test a first watch](../procedures/viewer-attention.md#test-a-first-watch) before explaining the idea. What stayed with them? How does that compare with the intended effect?
 
-<Exact revision, viewer or agent, prior exposure, screen and sound state. Opening expectation, first urge to skip or moment needing more time and why, where the key moment landed and how long it remained clear. Separate observations, guesses and any measured audience data. Record one change to try and the result of a fresh viewing, or what remains untested.>
+<Exact revision, human response or agent prediction, private check status or pending reason, screen and sound state. Keep informed comparisons and their purposes separate. Opening expectation, first urge to skip or moment needing more time and why, where the key moment landed and how long it remained clear. Separate observations, guesses and any measured audience data. Record one change to try and the result of a fresh viewing, or what remains untested.>
 
 ## When comparing a rehearsal or a repair
 

@@ -36,6 +36,12 @@ The same line can fail in one film and work in another. Take “The second keepe
 
 Keep the table in the treatment, or beside the script if there is none. Once the treatment is accepted, keep new rows beside the script.
 
+### Check what a screen result means
+
+Include an unspoken label, code, symbol or number in the table if it changes how the viewer understands a choice. What can this audience infer from it? Show the consequence before the first choice that depends on it. An ordinary action can be enough, like trying a key and finding the door still locked. Leave incidental labels and mysteries alone when the choice makes sense without them.
+
+In an invented demo, an export shows **Q7**. The editor must choose whether to wait or restart. A newcomer could mistake a delay for a stalled export. If the only verified fact is a delay, keep Q7 visible and add a separate caption before the choice, **“This export is taking longer than expected.”** The delay alone tells us neither why it happened nor which action is safe.
+
 ## Plan what changes
 
 - **Open on the promise.** Show the person, problem or choice the title offers. Check the first displayed frame in the intended crop. Can someone tell where to look? If the answer is already obvious, explore how it happened. Never fake a mistake, and never hold back what the viewer needs to follow just to make a surprise.
@@ -64,18 +70,27 @@ If a short cut shows the fix before anyone can guess, give the guess and compari
 
 Do this when the lines are written, before you make finished pictures or a voice for them. It takes minutes. The owner's [first look](owner-viewing.md#the-first-look) does not wait for it.
 
-1. Find someone who knows nothing about the film. A new agent will do. Give them the lines in order, and the title if the viewer sees it. Name a speaker only where the viewer would know the name. Give no brief, no pictures and no explanation. Tell a new agent to open no file and to leave out what it was told about the project. If you find nobody, write “not done”.
-2. Ask after each line, “Who and what is meant? What can you not tell?” They answer from the lines so far, never from a later one.
+1. By default use a new agent in a clean session with no inherited conversation, project instructions, file access or tools. An unbriefed human can read instead. Before sharing even the title or first line, ask the [four private questions](../../canon-and-script/SKILL.md#ask-about-prior-exposure). Require four explicit `no` answers and a clean history. Otherwise try another reader or leave it pending. Keep informed comparisons separate with a short purpose. The editor keeps the [private reading history and runs the check](../../canon-and-script/SKILL.md#check-a-first-reading).
+2. Show only the current words, a title if seen and a name if already known. Leave earlier viewer material available. No pictures, hints, later lines, brief or files. Ask “What do you think is happening so far? What can't you tell?” Save the account after each line without explaining or correcting. Mark the first line where a role, goal or change in who knows what is unclear or mistaken, or explicitly mark none.
 3. Compare the answers with what you meant. A wrong answer is a gap too, however sure the reader is. Then compare each gap with [the table](#decide-what-the-viewer-has-to-know). It is fine if the table plans it, or if the picture of that moment fills it. Name the shot. Repair every other gap: say it in a line, show it before or during the line, or cut the line.
-4. Try the repaired lines with someone else. The first reader knows the answers now.
+4. Carry the checked status into the screenplay handoff before recording or finished pictures. Try repaired lines with someone else. Even a change in reveal order alone needs a new reader. Without a fresh reading mark the draft pending and say why. A first watch or technical check cannot replace it.
 
 An agent’s answers are a prediction. They do not show that an audience will follow.
 
 ## Test a first watch
 
-Use an available first-time viewer in an authorized setting. Play the exact cut once at normal speed. Give only the context they would ordinarily have. Keep the goal and expected answer out of the introduction. Before explaining, ask “What stayed with you?” and “Where did you want to keep watching, move on or have more time? What made you feel that?” Let them say that nothing did. Ask for the moment they remember, then locate it together on replay.
+For any audience understanding check, including a first watch, default to a new unbriefed agent isolated as above. Supply only the viewer experience under test. Label its account a prediction. For actual feedback use an unbriefed first-time human viewer in an authorized setting. Before sharing even a title or preview, ask the [same four private questions](../../canon-and-script/SKILL.md#ask-about-prior-exposure). Keep only the four category answers on the private `first-watch` attempt. Require four explicit `no` answers and a clean history. Otherwise try another viewer or leave the watch pending. Keep informed comparisons separate with a short purpose. The editor judges the first watch separately from the script checker, technical review and the owner’s first look.
 
-Check the two answers separately in the existing review.
+If viewers may watch with sound or in silence, test those paths separately with the captions each will see. Use a different fresh viewer for each version and repair. A viewer who saw the other cut or heard the explanation is informed. Mark any version without a fresh check pending.
+
+1. Before playback, decide where to stop. For an ordinary first watch, show the whole cut. To test a choice that depends on a screen result, mark a pause just before the decision. Give only the context viewers would ordinarily have. Keep the goal and expected answer out of the introduction.
+2. Play the exact cut once at normal speed to the chosen point. Ask “What stayed with you? Where did you want to keep watching, move on or have more time? What made you feel that?” Let them say that nothing did. Ask which moment they remember.
+3. At a planned pause, also ask “What happened? Which item did it affect? What on screen tells you that? What does it mean for the choice? What can’t you tell?”
+4. Save all first answers, including the account of the choice, before any discussion, replay or continuation. Only then locate the remembered moment together on replay.
+
+Repeating “Q7” or picking “Wait” proves little. Can they point to the clue for a delay and tell it apart from a guess about the cause?
+
+In the existing review, separate what viewers gained from what held them.
 
 - **What they gained.** For a demonstration, try a new example and see what they choose and why. For fiction, ask which moment they remember and how it felt. The viewer can notice the cook’s hesitation without knowing who is missing. Do not feed them the intended feeling or grade a different interpretation as an error.
 - **What held them.** Find the first place curiosity, pleasure or tension grew or faded. If they stayed for a surprise but cannot use the lesson, repair the example. If they got the answer early, shorten the rest or offer a useful next step. If they missed the clue, check its size, timing and competing sounds before adding an explanation.

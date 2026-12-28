@@ -26,9 +26,16 @@ test('every page that starts a new film leads to the first look, and the first l
   follow(page, look.text, 'shot-previsualization/SKILL.md#3-show-the-cheapest-useful-version-first')
 })
 
+test('the screenplay handoff leads to the first reading check', () => {
+  const guide = 'canon-and-script/SKILL.md#check-a-first-reading'
+  for (const path of ['roles/screenwriter.md', 'templates/screenplay.md', 'templates/review.md',
+    'procedures/viewer-attention.md']) follow('film-framework/' + path, read('film-framework/' + path), guide)
+})
+
 test('the production plan shows the owner the story before its locks are set', () => {
   const { steps } = JSON.parse(read('film-framework/workflows/registry.json'))
     .workflows.find(w => w.id === 'film-production')
+  assert.ok(steps.find(s => s.id === 'screenplay').outputs.includes('first-read-status'))
   const needs = id => steps.find(s => s.id === id)?.needs.toSorted()
   assert.deepEqual(needs('owner-first-look'), ['timed-read-animatic'])
   assert.deepEqual(needs('continuity-bible'), ['owner-first-look', 'timed-read-animatic'])

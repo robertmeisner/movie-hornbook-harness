@@ -1,7 +1,7 @@
 {
-  "release": "movie-hornbook-harness-0.3.33",
-  "lockFingerprint": "7026095e53e06b80fef97c594e818c1b02c8588a1bedde051b18822b4c94babb",
-  "provider": "claude",
-  "model": "claude-opus-5-6",
+  "release": "movie-hornbook-harness-0.3.34",
+  "lockFingerprint": "e5674e91b3dc68bdca35baaa181fee9e6af5ac85f5c682d5a59dec6fc3afdc49",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
   "effort": "medium"
 }

@@ -33,6 +33,62 @@ Keep the owner's protected scenes, locked dialogue and permitted changes explici
 
 Retain a short full-read receipt: source/version and completeness check, the main agent's actual read, independent review and Jev outcome where configured, material findings and their disposition, and the next affected scene. Keep **source coherence, conversational clarity and actual performance** separate. Review the real adjoining footage and audio for gesture-to-word order, delivery, intelligibility and voice/music continuity before accepting a performed join. If the host cannot listen or view, state that limitation and attribute owner observations; source text, planned windows and valid hashes cannot establish an unheard or unseen result. Preserve failed or unresolved Jev results and investigate the dependent decision instead of simulating a result or rerolling for agreement.
 
+## Ask about prior exposure
+
+Before sharing **anything**, even a title, first line or preview, the editor asks the reader or viewer privately. Default to a new agent isolated from project context, or choose a different unbriefed person. Give no story clues or expected answer. Ask for just `yes`, `no` or `unknown` to each question:
+
+1. Have you received a handoff related to this project? (`handoff`)
+2. Do you already remember an answer for this project? (`rememberedAnswer`)
+3. Have you had instructions that disclose the outcome? (`revealingInstructions`)
+4. Have you seen any part of a cut of this project? (`priorCut`)
+
+Keep only these four answers in the private `exposure` object on this attempt. Never ask for, save or repeat details. Never infer answers or fill in old receipts. Only four explicit `no` answers allow the other checks to proceed. A new ID, disabled inheritance, a neutral assignment or an `unbriefed` label cannot establish freshness.
+
+Inherited notes or a previous attempt disqualify a reviewer even with four `no` answers. If unsure or ineligible, withhold the material and try someone else. Leave the fresh check pending until someone qualifies. If you deliberately compare versions with an informed reviewer, keep that separate and give a short purpose, such as “Compare pacing”.
+
+## Check a first reading
+
+Start with the [private questions](#ask-about-prior-exposure). The example below is for the editor alone.
+
+The editor runs [first-read.mjs](first-read.mjs) locally with Node 22 or later. Try this invented scene in a private scratch folder with a copy of that file. Save this as `script.json`:
+
+```json
+{"title":"The bell","lines":[
+  {"speaker":"secret","name":"","words":"Who rang?","reveals":[]},
+  {"speaker":"keeper","name":"Jo","words":"I did.","reveals":["Jo learns someone heard the bell."]}
+]}
+```
+
+For a real handoff, make this list from the **current** screenplay in playing order. Include all the exact words and actual speakers. Leave the opening title or a public name empty until viewers know it. Put any later title or caption in sequence as its own line. At each line list the reveals in order, including visual clues, who learns what and when. Keep these notes private.
+
+```sh
+node first-read.mjs script.json
+node first-read.mjs script.json line 1
+node first-read.mjs script.json line 2
+```
+
+The first command gives the editor a script fingerprint. Before showing anything, start a receipt in one private, chronological `history.json` array for the whole project. Use a unique receipt ID and a stable opaque label per reader (lowercase letters, digits, underscores or dashes). Keep names and contact details out. Record the fingerprint and the four private answers now. Start with an empty list of line answers. Keep even abandoned reads, prior briefings, watches and technical exposures in order, across all versions. Never relabel a returning reader.
+
+Follow the [words-only test](../film-framework/procedures/viewer-attention.md#test-the-words-before-the-pictures). Give the reader **only** the output of one successful `line` command at a time. Save their answer before showing the next. The finished example in `history.json` looks like this:
+
+```json
+[{"id":"a","reader":"r1","script":"7514f6a76e5b67a7b4f04279afe1ba048fc18a0da3afbf2cebf31fb4cfa08d46",
+  "kind":"first-read","source":"agent","context":"unbriefed",
+  "exposure":{"handoff":"no","rememberedAnswer":"no","revealingInstructions":"no","priorCut":"no"},
+  "answers":["Someone asks about a bell.","Jo claims responsibility."],
+  "firstUnclear":{"line":1,"gap":"I cannot tell who is asking."}}]
+```
+
+Use `"firstUnclear":"none"` only after checking every answer. Record a human as `"source":"human"`. Mark context `unbriefed` only if you verified no coaching, prior exposure or inherited context. Otherwise use `briefed`, `inherited` or `unknown`. For a deliberate comparison use `"kind":"informed","reason":"Compare pacing after the cut"` with the actual reason. Use `first-watch` or `technical` for other checks. These entries never qualify. For example, append this private row for a second agent making an informed comparison:
+
+`{"id":"b","reader":"r2","source":"agent","context":"inherited","kind":"informed","reason":"Compare the timing of the two edits."}`
+
+```sh
+node first-read.mjs script.json history.json a
+```
+
+Rebuild the current list and rerun that last command before recording or finished pictures. Keep the original receipt intact. A match reports **recorded**, the kind of evidence and the first gap. Review the gap even on success. A changed script needs a new reader. **Pending** (exit 1) gives a reason. Keep a labelled draft available for the owner's first look. If history is lost, leave freshness pending until you can establish prior exposure. This checks supplied records only. It cannot verify people's identities, isolation, the completeness of your export or history, or whether the audience understood.
+
 ## Outputs and checks
 
 Versioned screenplay, exact dialogue table, action dependencies and unresolved performance timings. Run the project's integrity gate (`npm run verify`) for clocks/links. Before finished pictures or a voice are made, [test the words alone](../film-framework/procedures/viewer-attention.md#test-the-words-before-the-pictures) on someone who knows nothing about the film. Read the complete scene aloud or assess its planned delivery; word counts alone do not prove audible performance or runtime.

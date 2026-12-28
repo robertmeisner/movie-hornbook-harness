@@ -6,18 +6,18 @@ This repository is a Hornbook (hb) project of its own. This page says which Horn
 
 | Item | Value |
 |---|---|
-| Hornbook | tag `0.12.835`, pinned in the root `hornbook.json`; commit `0c6866ba00a492b2444e671d89d3a7109d8970a4`, in `hornbook.lock.json`. It pins Archon `0.20.2` and RTK `1.4.0`. |
+| Hornbook | tag `0.12.841`, pinned in the root `hornbook.json`; commit `1faf65faeb62f0274d990c84c8c47034ab1e3a39`, in `hornbook.lock.json`. It pins Archon `0.20.2` and RTK `1.4.0`. |
 | Active release | Read the release ID in `.hornbook/active.json` and confirm it with `hb doctor`. A film project that uses the movie profile can have another one. |
 | hb program | a clone of `robertmeisner/hornbook` at the pinned tag: the folder `movie-hornbook-harness-hb` beside the maintainers' primary checkout. Run it as `node <that folder>/bin/hb.mjs`. |
 | Private remote | a bare Git repository: the folder `movie-hornbook-harness-hb-private.git` beside the maintainers' primary checkout. It holds the only up-to-date copy of the backlog. |
 | Push guard | `hooks/pre-push` in the repository's Git folder refuses every `git push` from the clone except one to the private remote ([text and limits](#the-push-guard)). The private repository's own `hooks` folder holds the same file. |
-| Roles in hb | `claude:coordinator` coordinates, decides scope, integrates into the private `main` and accepts work. The implementer pool is `pool:agents`. In hb the owner is the role that accepts the result of a task, not the person who owns the repository. |
+| Roles in hb | `codex:coordinator` coordinates, decides scope, integrates into the private `main` and accepts work. The implementer pool is `pool:agents`. In hb the owner is the role that accepts the result of a task, not the person who owns the repository. |
 
 ## How the private remote works
 
 Everyone can read what a public repository holds. So plans and unfinished work go to a second Git remote, `hb-private`: the backlog on the branch `hb/backlog`, the task branches `hb/task/*` and the integration branch `main`. The setting `"workflowRemote": "hb-private"` in the root `hornbook.json` tells hb to work there. hb reads `origin` (GitHub) and never writes to it. Since 0.12.773 `hb sync` and `hb apply` also give `origin` a push address that leads nowhere, so a push to it by name fails; [the release steps](releasing.md) name the address instead. A finished version reaches GitHub as one commit that holds the files and none of the private history ([release steps](releasing.md)).
 
-hb's guide describes [such a remote and its setup](https://github.com/robertmeisner/hornbook/blob/0.12.835/docs/guide/getting-started.md#a-private-workflow-remote). hb takes the setting from the primary checkout's `hornbook.json`, also when it runs in a linked worktree.
+hb's guide describes [such a remote and its setup](https://github.com/robertmeisner/hornbook/blob/0.12.841/docs/guide/getting-started.md#a-private-workflow-remote). hb takes the setting from the primary checkout's `hornbook.json`, also when it runs in a linked worktree.
 
 The project depends on its private history. Do not delete the private repository, disable the guard or reset a branch to undo this setup.
 
@@ -50,7 +50,7 @@ hb checks this repository and the movie profile with `hb validate --domain .` an
 - A read command reuses hb's last fetch for 30 seconds. After a task branch is pushed by hand, `hb task status` shows the task in REVIEW only after that time, or at once with `HB_FETCH_WINDOW=0` set for the command.
 - If a download breaks off, hb may print only `hb: terminated`. Run the same command again: it fetches what is missing.
 - hb takes the permission to integrate, `integration.allow` in `hornbook.json`, from the private `main` as it stands before the landing. So let the present coordinator land the change that names a new one. Then `hb task role-default` sets the roles of new tasks and `hb task handover` those of existing ones.
-- A task card that sets its own `effort` replaces the profile's effort in that task's build. Leave it unset to keep the default.
+- A task card that sets its own `effort` replaces the profile's effort in that task's build. Leave it unset so the three implementation and fix steps keep medium effort and reviews keep high effort. Follow [rule 5](../AGENTS.md) before launching any AI step, including on the emergency route.
 - hb's guide says that only the owner publishes to `origin`, by hand. Here the coordinator does it, as the [release steps](releasing.md) say.
 - If an hb capability is unavailable while the profile of `AGENTS.md`, rule 5, works, record the blocker. You may then use hb's emergency route on this same profile, with real independent reviewers. That needs no new approval.
 
