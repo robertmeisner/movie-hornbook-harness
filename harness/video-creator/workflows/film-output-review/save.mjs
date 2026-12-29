@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { artifact, inside } from './paths.mjs';
 
 const [outDir, name, flag] = process.argv.slice(2);
 const die = (m) => { console.error(`save: ${m}`); process.exit(1); };
@@ -16,23 +17,27 @@ const VERDICTS = {
   release: ['RELEASE', 'HOLD'],
 };
 if (!outDir || !VERDICTS[name]) die('usage: node save.mjs <artifactsDir> <review|grill|release> [--check]');
-const file = path.join(outDir, `${name}.json`);
+const file = artifact(outDir, `${name}.json`);
 // Another record of this run, or null when it is missing or not JSON.
-const read = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(outDir, rel), 'utf8')); } catch { return null; } };
+const read = (rel) => {
+  const source = artifact(outDir, rel);
+  try { return JSON.parse(fs.readFileSync(source, 'utf8')); } catch { return null; }
+};
 // A path as the reviewer or a manifest wrote it: relative ones are inside the artifacts folder.
-const norm = (p) => { const a = path.resolve(outDir, String(p)).replace(/\\/g, '/'); return process.platform === 'win32' ? a.toLowerCase() : a; };
+const norm = (p) => { const a = artifact(outDir, p).replace(/\\/g, '/'); return process.platform === 'win32' ? a.toLowerCase() : a; };
 const serious = (v) => v.findings.some((f) => f.severity === 'blocker' || f.severity === 'major');
 const offPins = (load) => load.pinned.filter((p) => p.state !== 'match').map((p) => `${p.path} is ${p.state}`);
 // A record the output cites: a relative path that resolves inside the repository (the working folder of the save step)
 // to an existing file. Absolute paths, '..' segments, folders and free text are refused.
-const root = process.cwd();
-const repoFile = (rel) => {
-  if (typeof rel !== 'string' || !rel.trim()) return false;
-  const p = rel.trim().replace(/\\/g, '/');
-  if (path.isAbsolute(p) || /^[a-z]:/i.test(p) || p.split('/').includes('..')) return false;
-  const abs = path.resolve(root, p);
-  if (!abs.startsWith(root + path.sep)) return false;
-  try { return fs.statSync(abs).isFile(); } catch { return false; }
+const repoFile = (record, field) => {
+  const raw = record[field];
+  if (typeof raw !== 'string') return false;
+  const rel = raw.trim().replace(/\\/g, '/');
+  if (flag === '--check' && raw !== rel) return false;
+  const file = inside(rel);
+  if (!file || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return false;
+  record[field] = rel;
+  return true;
 };
 
 function checkReview(v) {
@@ -42,12 +47,17 @@ function checkReview(v) {
   if (typeof v.listening !== 'string') die('review: listening must be the path of the attributed listening record, or an empty string');
   if (v.verdict.startsWith('PASS') && serious(v)) die('review: a PASS cannot carry a blocker or major finding');
   const load = read('load.json');
+  if (v.verdict === 'PASS' || v.selection?.recommend === 'select') {
+    if (!Array.isArray(load?.pinned)) die('review: PASS or select needs load.json with a pinned array');
+    const off = offPins(load);
+    if (off.length) die(`review: cannot pass or select unless every pinned file is in state match (${off.join(', ')})`);
+  }
   const kind = load?.kind ?? 'generated';
+  const seen = new Set(v.framesViewed.map(norm));
   // Viewed coverage: every sheet and the native first and last frames the grid step listed.
   if (v.verdict !== 'BLOCKED') {
     const manifest = read('grid/manifest.json');
     if (!manifest || !Array.isArray(manifest.sheets) || !manifest.first?.path || !manifest.last?.path) die('review: grid/manifest.json is missing or incomplete, so only BLOCKED can be saved');
-    const seen = new Set(v.framesViewed.map(norm));
     const unviewed = [...manifest.sheets, manifest.first.path, manifest.last.path].filter((p) => !seen.has(norm(p)));
     if (unviewed.length) die(`review: framesViewed does not list ${unviewed.join(', ')}; a review that did not view every sheet and the first and last frames can only return BLOCKED`);
     const sound = read('sound/report.json');
@@ -69,7 +79,7 @@ function checkReview(v) {
       const fits = Array.isArray(cut?.joins) && Array.isArray(cut.uncovered) && ids.every((id) => typeof id === 'string' && id) && new Set(ids).size === ids.length
         && typeof cut.film?.sha256 === 'string' && cut.film.sha256 === manifest.source?.sha256
         && typeof cut.edl?.sha256 === 'string' && cut.edl.sha256 === load.pinned?.find((p) => p.pointer === '/edl')?.sha256
-        && cut.joins.every((j) => typeof j.sheet === 'string' && fs.existsSync(path.resolve(outDir, j.sheet)));
+        && cut.joins.every((j) => typeof j.sheet === 'string' && fs.statSync(artifact(outDir, j.sheet), { throwIfNoEntry: false })?.isFile());
       if (!fits) die('review: a cut needs joins.json with a sheet for every join of this film and edit decision list, so only BLOCKED can be saved');
       const missed = cut.joins.map((j) => j.sheet).filter((p) => !seen.has(norm(p)));
       if (missed.length) die(`review: framesViewed does not list the join sheets ${missed.join(', ')}; a review of a cut that did not view every join can only return BLOCKED`);
@@ -82,36 +92,39 @@ function checkReview(v) {
     const frames = read('frames.json');
     if (frames?.kind !== 'render' || frames.reproduced !== true) die(`review: a PASS for a render needs frames.json with reproduced true (found ${frames ? `reproduced ${JSON.stringify(frames.reproduced)}` : 'no frames.json'}); the verdict is PASS_WITH_DISCLOSURES, FAIL or BLOCKED`);
   }
+  let needsListening = false;
   if (v.verdict === 'PASS') {
     if (v.unheard.length) die('review: a PASS needs an empty unheard list; with unheard audio the verdict is PASS_WITH_DISCLOSURES, FAIL or BLOCKED');
-    if (!load || !Array.isArray(load.pinned)) die('review: a PASS needs load.json with its pinned files');
-    const off = offPins(load);
-    if (off.length) die(`review: a PASS needs every pinned file in state match (${off.join(', ')}); the verdict is PASS_WITH_DISCLOSURES, FAIL or BLOCKED`);
     // A model reviewer hears nothing: an original with sound passes only with an attributed listening record.
     const probe = read('grid/probe.json');
     if (!probe || !Array.isArray(probe.streams)) die('review: a PASS needs grid/probe.json to show whether the original has sound; the verdict is PASS_WITH_DISCLOSURES, FAIL or BLOCKED');
-    if (probe.streams.some((s) => s?.codec_type === 'audio') && !repoFile(v.listening)) die(`review: the original has an audio stream, so a PASS needs listening to name an existing attributed listening record by its repository path (got ${JSON.stringify(v.listening)}); the verdict is PASS_WITH_DISCLOSURES, FAIL or BLOCKED`);
+    needsListening = probe.streams.some((s) => s?.codec_type === 'audio');
+  }
+  if ((needsListening || v.listening) && !repoFile(v, 'listening')) {
+    die(needsListening ? 'review: the original has an audio stream, so a PASS needs listening to name an existing attributed listening record in the repository'
+      : 'review: listening must name an existing record in the repository or be empty');
   }
   for (const d of v.denseChecks) {
     if (!d || typeof d.range !== 'string' || typeof d.checked !== 'string' || !Array.isArray(d.paths) || !d.paths.length) die('review: each denseChecks entry needs its time range, its frame paths and what was checked');
-    const absent = d.paths.filter((p) => typeof p !== 'string' || !fs.existsSync(path.resolve(outDir, p)));
+    const absent = d.paths.filter((p) => typeof p !== 'string' || !fs.statSync(artifact(outDir, p), { throwIfNoEntry: false })?.isFile());
     if (absent.length) die(`review: denseChecks names frames that do not exist: ${absent.join(', ')}; list each extracted file by its actual name, never a %04d pattern or a glob`);
   }
   // Jev is asked only where the project enabled it, and only about one native sample frame per request.
   if (v.jev.length && load?.jev?.enabled !== true) die('review: the project has not enabled Jev (load.json jev.enabled is not true), so jev must be empty');
-  const samples = `${norm(path.join(outDir, 'grid', 'samples'))}/`;
+  const samples = `${norm('grid/samples')}/`;
   for (const j of v.jev) {
     if (!j || typeof j.image !== 'string' || !norm(j.image).startsWith(samples) || !/^native-\d{4}\.png$/.test(path.basename(j.image))) die(`review: each Jev judgment names as image the one native sample frame it asked about (grid/samples/native-NNNN.png), even when a downscaled copy under jev/ was sent, and never a tile or sheet: ${j?.image}`);
+    if (typeof j.request !== 'string' || !fs.statSync(artifact(outDir, j.request), { throwIfNoEntry: false })?.isFile()) die('review: each Jev request must name an existing file in this run');
   }
 }
 
 function checkRelease(v) {
   if (serious(v)) die('release: RELEASE cannot carry a blocker or major finding');
-  if (!repoFile(v.authority)) die(`release: RELEASE needs authority to be the repository path of an existing owner authority record, not free text, "none found", a folder or a path outside the repository (got ${JSON.stringify(v.authority ?? null)}); the verdict is HOLD`);
+  if (!repoFile(v, 'authority')) die(`release: RELEASE needs authority to be the repository path of an existing owner authority record, not free text, "none found", a folder or a path outside the repository (got ${JSON.stringify(v.authority ?? null)}); the verdict is HOLD`);
   const grill = read('grill.json');
   if (grill?.verdict !== 'READY') die(`release: RELEASE needs a saved grill.json with verdict READY (found ${grill ? grill.verdict : 'none'}); the verdict is HOLD`);
   const pre = read('preflight.json');
-  if (!pre || !(pre.declared === false || pre.ok === true)) die('release: RELEASE needs preflight.json with the project preflight ok or not declared; the verdict is HOLD');
+  if (!pre || pre.error || !(pre.declared === false && pre.ok === undefined || pre.declared === true && pre.ok === true)) die('release: RELEASE needs preflight.json with the project preflight ok or not declared; the verdict is HOLD');
   const load = read('load.json');
   if (!load || !Array.isArray(load.pinned)) die('release: RELEASE needs load.json with its pinned files; the verdict is HOLD');
   const off = offPins(load);

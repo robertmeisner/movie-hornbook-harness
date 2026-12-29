@@ -4,9 +4,16 @@ Use this once the accepted clips are joined into one film. The `film-cut-review`
 
 A cut goes straight to `film-cut-review`. Never send it through `film-request-preflight`: that check is for a paid generation request, and a cut generates nothing. Review one clip, still, render or recording with `film-output-review`.
 
+## Before staging anything
+
+Check permission for the cut, each original, the list, identifying metadata and derived frames **before** copying, listing, staging or committing them. Check who may inspect them, where copies and review artifacts may be stored, and whether repository history, remotes, run worktrees and the workflow reviewer may receive them. Stop if permission is unknown.
+
+- For a cleared original, confirm that all those uses are covered, then follow the request below. The workflow compares the actual pinned picture files available in its checkout. It cannot see a private local path or compare a hash alone.
+- For a restricted original, leave it in approved storage. Withhold the affected files, list and request from unapproved destinations. Only if local viewing is authorized, compare the join there and record permitted findings and limits. A local comparison, proxy or partial list cannot satisfy the full workflow. Leave the required review and release pending while the workflow lacks authorized access to any required input.
+
 ## Prepare the request
 
-1. Before you assemble the film, [check the sound sources](sound-sources.md) against its edit decision list. The cut review does not check licences.
+1. Before assembly, [check the sound sources](sound-sources.md) against the brief and list. For deliberate silence use `--silent` with the picture list and verify the actual export has no audio streams before review. The cut review does not check licences.
 2. Use a new repository folder for each version, such as `reports/production/<film>/cut-03` (replace the placeholders; no spaces). Put the assembled film in `run/original.mp4` (`.mov` and `.webm` also work).
 3. Save the [edit decision list](../templates/edit-decision-list.csv) that made this film. [Fill in the list](#fill-in-the-edit-decision-list) explains the columns.
 4. Protect the list from Git's line-ending conversion before you hash it. For example, put this in the film repository's root `.gitattributes`:

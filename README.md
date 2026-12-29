@@ -66,8 +66,9 @@ git:robertmeisner/movie-hornbook-harness@0.3//profiles/movie
 Keep my files, settings and spending limits. Before writing setup files,
 show the proposed changes, inherited settings and private destination.
 If the remote is public or unverified, stop setup and propose a private route.
-For a new project without a remote use hb init --local-remote with your identity.
-Check all push destinations again before applying the profile.
+Create a private remote separately. Before the first push and before applying,
+verify all effective fetch and push addresses as described in step 2.
+Keep unrelated staged work out of setup and restore it as staged.
 Replace only hb:default. Ask before changing a custom profile. Follow the
 project’s update process for upgrades. If current, skip to verification.
 Run hb doctor and verify film-framework and film-previs after setup.
@@ -261,16 +262,16 @@ You can [ask your assistant to set it up](#add-it-to-your-project) or follow the
 - An assistant such as Codex or Claude Code that is already signed in.
 - Movie Harness and Hornbook are free ([MIT License](#license)). AI work is not included: your assistant and the AI steps of a workflow use your own plan or API credit, and services for pictures, voices and clips charge their own prices.
 - About 700 MB to download: about 115 MB for the copy of Hornbook, which grows with its versions, and, on Linux, about 590 MB for the first `hb apply`. Together they take about 0.8 GB on disk, most of it in your home folder.
-- 20 GB of free space on the disk with your home folder. With less, Hornbook starts no run, because every run works in a copy of the project. For a small film, add for example `"disk": { "runGB": 5 }` to `hornbook.json`. In a project that is already set up, run `hb build --bump patch` and `hb apply`, then commit and push what they changed.
+- 20 GB of free space on the disk with your home folder. With less, Hornbook starts no run, because every run works in a copy of the project. For a small film, add for example `"disk": { "runGB": 5 }` to `hornbook.json`. In a project that is already set up, run `hb build --bump patch` and `hb apply`, then save only setup changes and check both addresses as in steps 2 and 4 before pushing.
 
-**First time using Hornbook?** From the folder that holds your projects, get the [tested Hornbook tag](https://github.com/robertmeisner/hornbook/tree/0.12.841). Keep this copy beside your movie folder.
+**First time using Hornbook?** From the folder that holds your projects, get the [tested Hornbook tag](https://github.com/robertmeisner/hornbook/tree/0.12.854). Keep this copy beside your movie folder.
 
 ```sh
-git clone --branch 0.12.841 https://github.com/robertmeisner/hornbook.git hornbook-for-film
+git clone --branch 0.12.854 https://github.com/robertmeisner/hornbook.git hornbook-for-film
 git -C hornbook-for-film rev-parse HEAD
 ```
 
-Check for `1faf65faeb62f0274d990c84c8c47034ab1e3a39`. In the steps below, replace `hb` with `node ../hornbook-for-film/bin/hb.mjs` from your movie folder. Already have a copy? See [Updating](#updating) before switching. The movie profile accepts the `0.12` series, so a fresh installation can select a newer base. Check the version and commit in `hornbook.lock.json`.
+Check for `3a8451fd6de90badeed71d330a86823218072539`. In the steps below, replace `hb` with `node ../hornbook-for-film/bin/hb.mjs` from your movie folder. Already have a copy? See [Updating](#updating) before switching. The movie profile accepts the `0.12` series, so a fresh installation can select a newer base. Check the version and commit in `hornbook.lock.json`.
 
 **Already using hb?** In your project's `hornbook.json`, `extends` says which shared settings to use. If it says `hb:default`, replace just that value with the one below and follow the [update steps](harness/video-creator/skills/harness-update/SKILL.md). If you already have a custom profile, check what it supplies before changing it.
 
@@ -280,26 +281,20 @@ Check for `1faf65faeb62f0274d990c84c8c47034ab1e3a39`. In the steps below, replac
 }
 ```
 
-**Starting from scratch?** Git calls the project folder and its history a *repository*. A *remote* is another copy where Git can send changes. The usual one is called `origin`. By default hb sends your task list and work in progress there. **If that copy is public or may become public, choose the private workflow remote in step 2** so that your film plans stay private. Hornbook's guide explains [how it works](https://github.com/robertmeisner/hornbook/blob/0.12.841/docs/guide/getting-started.md#a-private-workflow-remote).
+**Starting from scratch?** Git calls the project folder and its history a *repository*. A *remote* is another copy where Git can send changes. The usual one is called `origin`. By default hb sends your task list and work in progress there. **If that copy is public or may become public, choose the private workflow remote in step 2** so that your film plans stay private. Hornbook's guide explains [how it works](https://github.com/robertmeisner/hornbook/blob/0.12.854/docs/guide/getting-started.md#a-private-workflow-remote).
 
-1. Open a terminal in your movie's Git repository. New to Git? First run `git config --global user.name "Your Name"` and `git config --global user.email "<your noreply address>"`, because every commit shows both. Your [email settings](https://github.com/settings/emails) on GitHub show that address. It looks like `12345+name@users.noreply.github.com`. Without a GitHub account, an invented address such as `you@example.com` is enough. For a new empty folder, then run `git init -b main` and `git commit --allow-empty -m "Start"` to save a starting point.
-2. Run `git remote -v` before setup and pick the line that fits. In place of `codex:director`, write your assistant and a name you choose for it, such as `claude:director`. hb makes this assistant the coordinator of your project.
-   - **There is no remote.** Run `hb init --local-remote --as codex:director` to create a private copy on this computer.
-   - **`origin` is private and stays private.** Check who can read it. Then run `hb init --as codex:director`.
-   - **`origin` is public or may become public.** Create an empty private repository for your plans and unfinished work. Then connect it:
+1. Open a terminal in your movie's Git repository. New to Git? First run `git config --global user.name "Your Name"` and `git config --global user.email "<your noreply address>"`, because every commit shows both. Your [email settings](https://github.com/settings/emails) on GitHub show that address. It looks like `12345+name@users.noreply.github.com`. Without a GitHub account, an invented address such as `you@example.com` is enough. If the folder is not yet a repository, run `git init -b main`. Check `git status`. If there are no commits yet, run `git commit --only --allow-empty -m "Start"` with no paths. This creates an empty first commit and leaves any staged files in the index. Check that `git ls-tree --name-only HEAD` prints nothing before continuing.
+   Now review `git status` and the history you would send. If tracked or staged work is in progress, run `git stash push -m "Before Movie Harness"` and record the new entry from `git stash list`. Check that the index and tracked files are clean. Leave untracked files alone. Stop if anything overlaps setup paths.
+2. Run `git remote -v` and choose a route. Replace `codex:director` with your assistant and a name for your coordinator, such as `claude:director`. Before sending anything, confirm who can read the repository. **Compare every line of both address checks below with the intended private repository.** Git expands address rewrites, including `insteadOf` and `pushInsteadOf`. Stop on any error, missing address, unexpected destination or uncertain privacy. Repeat both checks before each push and before `hb apply`, which can push the backlog.
+   - **There is no remote.** Choose a new, private folder outside the project. For example, after checking that the name is unused, run `git init --bare -b main ../film-private.git` and `git -C ../film-private.git rev-parse --absolute-git-dir`. Replace the quoted example path in `git remote add origin "PRIVATE_PATH"` with that full path, keeping the quotes. Avoid `hb init --local-remote` here because it can push immediately.
+   - **New or existing private origin.** Run `git remote get-url --all origin` and `git remote get-url --push --all origin`. Only after both checks pass, publish the starting commit to a new empty origin with `git push -u origin main`. Run `hb init --as codex:director`.
+   - **Public or potentially public origin.** Create an empty private repository. Run `git remote add hb-private "PRIVATE_URL"` with its address and `git config remote.pushDefault hb-private`. Run `git remote get-url --all hb-private` and `git remote get-url --push --all hb-private`. Only after both checks pass, run `git push -u hb-private main`. Run `hb init --as codex:director`, add `"workflowRemote": "hb-private",` below `"extends"` in `hornbook.json` and repeat `hb init --as codex:director`. Continue only when it prints `private workflow route:`.
 
-     ```sh
-     hb init --as codex:director
-     git remote add hb-private <private repository URL>
-     git config remote.pushDefault hb-private
-     git push -u hb-private main
-     ```
-
-     If your branch has another name than `main`, use that name. When the push has worked, add the line `"workflowRemote": "hb-private",` to `hornbook.json`, below `"extends"`, and run `hb init --as codex:director` once more. Go on only when it prints `private workflow route:`.
-
-   Inspect every push address with `git remote get-url --push --all origin`, or with `hb-private` in place of `origin`. Stop if the place for your plans is public or unknown.
+   Substitute your branch name throughout if it differs from `main`.
 3. In `hornbook.json`, replace `hb:default` with the movie profile value above. Keep the rest of the file. Check [which agent and budget apply](#who-chooses-the-ai-and-the-budget) before activation.
-4. Run `hb apply --as codex:director` with that same name. If a download breaks off, run the same command again: it fetches what is missing. At the end it prints `Integration branch recorded:` and the name of a branch. If that is not `main`, write the name after `"target":` in `hornbook.json` and use it in place of `main` below. Follow the “Setup files to save” commands in order. Review the files Git has prepared to save. Commit them, for example with `git commit -m "Set up Movie Harness"`, and send that commit to the remote you chose under your project's rules: `git push origin HEAD:main`, or `git push hb-private HEAD:main` for the private workflow remote. Name the remote every time. `pushDefault` and `-u` in step 2 work only in this copy: in another one a plain `git push` can still go to a public `origin`.
+4. Run `hb apply --as codex:director` with that same name. If a download breaks off, fix the cause, recheck both addresses and repeat the same command to fetch what is missing. If hb reports `backlog init failed` and says the release is active, save the listed setup files locally as below. Keep the stash, fix the reported cause and recheck the route before retrying `hb apply --as codex:director`. Confirm the backlog with `hb doctor`. Look for “Roles for new tasks” in the output of `hb apply` and run `hb task who` to verify the recorded defaults. If roles were not recorded or a required default is missing, run `hb start --as codex:director`, follow its instructions to record the authorized roles and check `hb task who` again before continuing. Leave any owner decision to the person responsible for the film.
+   On success, `hb apply` prints `Integration branch recorded:` and the name of a branch. If that is not `main`, write the name after `"target":` in `hornbook.json` and use it in place of `main` below. Follow the “Setup files to save” commands in order. Review `git diff --cached --name-status` and stop unless only setup files are staged. Commit them, for example with `git commit -m "Set up Movie Harness"`, and send that commit to the remote you chose under your project's rules: `git push origin HEAD:main`, or `git push hb-private HEAD:main` for the private workflow remote. Name the remote every time. `pushDefault` and `-u` in step 2 work only in this copy: in another one a plain `git push` can still go to a public `origin`.
+   If you made a stash, confirm it is still the newest entry and run `git stash apply --index` once after saving setup. Verify the staged work with `git diff --cached`. Keep the stash until verified. On interruption or conflict, keep the entry and check `git status` and `hb doctor` before continuing. If the release is already active, finish saving its setup files without initializing again.
 5. Run `hb doctor` to check the setup. With the private workflow remote, run `hb sync` first, or `hb doctor` still says `not pushed`. Look for `drift none` and read the remaining steps too. Files can match even when Codex has yet to load the rules or Claude Code has yet to load its plugins. The person who owns the folder should review project trust, startup hooks and any proposed user-wide tool changes. Check again in a new session. Open the [first-session guide](harness/video-creator/skills/film-framework/first-session.md) or [try the lever shot](#try-one-shot).
 
 ### Who chooses the AI and the budget?
@@ -338,12 +333,12 @@ As the project grows, give the agent a short set of project-specific instruction
 <details>
 <summary>Project checks and optional tools</summary>
 
-Hornbook runs your checks before it adds completed work to the main project. The harness supplies a file check called `verify`. Any checks that `hb init` found, such as `npm test`, run alongside it. To change them, edit `checks` in `hornbook.json`, run `hb build --bump patch` and `hb apply`, then commit and push what they changed. Your own `verify` replaces the supplied one.
+Hornbook runs your checks before it adds completed work to the main project. The harness supplies a file check called `verify`. Any checks that `hb init` found, such as `npm test`, run alongside it. To change them, edit `checks` in `hornbook.json`, run `hb build --bump patch` and `hb apply`, then follow the private route and staging checks in steps 2 and 4. Your own `verify` replaces the supplied one.
 
 When instructions mention `npm test` or `npm run verify` and the project has no such scripts, use the matching `test` or `verify` check in `hornbook.json`. If there are no tests yet, record that the test step doesn't apply.
 
 - To see which film programs this computer has, run `node .archon/workflows/hornbook/film-tools.mjs`. It lists FFmpeg, Blender, a browser, Python and Git LFS with version and path. On Windows and macOS it also finds a Blender that the terminal does not find.
-- An optional `film:preflight` npm script can check a request offline. It reads the file path from `FILM_REQUEST`. The `film-request-preflight` workflow runs it if available.
+- An optional `film:preflight` npm script can check a request offline. It reads the file path from `FILM_REQUEST`. The `film-request-preflight` workflow runs it if available, unless the loader flags an unsafe input path. In that case preflight fails without running the script.
 - If your media are in Git LFS, a run works with small pointer files and copies none of them. The film profile sets `"lfs": { "runs": "pointers" }` for this. If a check of your own reads media, name the files in `checkSetup`. To turn this off, set `"lfs": { "runs": "content" }`. [Where the files go](harness/video-creator/skills/film-framework/procedures/film-library.md#where-the-files-go) shows both.
 - With `"jev": true`, workflows can ask Jev about one picture at a time. Its answers help a reviewer decide.
 
@@ -351,12 +346,16 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Version 0.3.34 moves to Hornbook 0.12.841.** If a restart cut off a run on an older release, use the new CLI on the same computer to run `hb run --check <run-id> --as <you>`. Look for [files at risk](https://github.com/robertmeisner/hornbook/blob/0.12.841/docs/guide/cut-off-files.md#a-run-of-an-older-release), including untracked files and media Git ignores. The check saves no files. Lists can be shortened, so inspect the folder and copy out any clips, sound and other work you need before giving up the run. Giving it up deletes the folder.
+**Version 0.3.35 moves to Hornbook 0.12.854.** Rehearse an update in a disposable copy before changing the working film. Setup now checks where Git will send your plans and keeps unrelated staged work out of the setup commit.
+
+For a reliable review, record what the viewer saw and check the timing of the cut against the actual frames. Verify credits before delivery and keep private sources out of shared copies. The film keeps its own accounts, models and limits.
+
+If a restart cut off a run on an older release, use the new CLI on the same computer to run `hb run --check <run-id> --as <you>`. Look for [files at risk](https://github.com/robertmeisner/hornbook/blob/0.12.854/docs/guide/cut-off-files.md#a-run-of-an-older-release), including untracked files and media Git ignores. The check saves no files. Lists can be shortened, so inspect the folder and copy out any clips, sound and other work you need before giving up the run. Giving it up deletes the folder.
 
 - [Ask about prior exposure](harness/video-creator/skills/canon-and-script/SKILL.md#ask-about-prior-exposure) before sharing a script or cut. Use a new reader if you reorder the clues.
 - If a label on screen explains what happened and nobody says it aloud, check that viewers can explain what it means.
 
-If you come from version 0.3.31, 0.3.32 or 0.3.33, read the first two of the five points below before you update. If you come from an older version, read all five.
+If you come from version 0.3.31, 0.3.32, 0.3.33 or 0.3.34, read the first two of the five points below before you update. If you come from an older version, read all five.
 
 **Version 0.3.32 says how to end each kind of stopped run before you update**, and how to keep the files that such a run made. The second point below shows it. The film guides, rules and workflows stay the same.
 
@@ -364,16 +363,16 @@ If you come from version 0.3.31, 0.3.32 or 0.3.33, read the first two of the fiv
 
 **Version 0.3.31 also moved to Hornbook 0.12.818.** These are the five points:
 
-- **Update your copy of Hornbook first, on every computer that works on the film.** In its folder run `git fetch --tags`, then `git checkout 0.12.841`. An hb older than 0.12.773 can take the updated project back to its old version without a warning. A newer one that is still too old stops and names the update.
+- **Update your copy of Hornbook first, on every computer that works on the film.** In its folder run `git fetch --tags`, then `git checkout 0.12.854`. An hb older than 0.12.773 can take the updated project back to its old version without a warning. A newer one that is still too old stops and names the update.
 - **Then let started work end, before you update the project.** Afterwards hb cannot go on with a run that failed, waits at a usage limit or was cut off by a restart. With the new copy of Hornbook, continue the build of a task with `hb run --resume <run-id> --as <claimant>`. Give up any other such run, and a build that you no longer want. First look into the run's folder yourself and copy out what you still need, because the folder can go with the run. `git worktree list` shows the folders. Then end the run and start the work again after the update:
   - **If it waits at a usage limit**, run `hb run --cancel <run-id> --as <you>`. If hb leaves the run paused, copy out the files that its message names, then run the command that it names.
   - **If a restart cut it off**, run `hb run --wait <run-id> --as <you>`, then the command that it prints.
   - **If it failed**, it needs no command.
-- **Copy what you still need out of the folders of finished runs.** After the update hb removes these folders by itself, and nobody can bring them back. Pictures, sound and video that Git ignores go with them, unless your project keeps such files in Git LFS. With a private workflow remote, only the folders of landings go. With the new copy of Hornbook, `hb clean` lists the folders and removes none. [What goes and what stays](https://github.com/robertmeisner/hornbook/blob/0.12.841/docs/guide/runs.md#finished-folders).
+- **Copy what you still need out of the folders of finished runs.** After the update hb removes these folders by itself, and nobody can bring them back. Pictures, sound and video that Git ignores go with them, unless your project keeps such files in Git LFS. With a private workflow remote, only the folders of landings go. With the new copy of Hornbook, `hb clean` lists the folders and removes none. [What goes and what stays](https://github.com/robertmeisner/hornbook/blob/0.12.854/docs/guide/runs.md#finished-folders).
 - **The first activation downloads the workflow engine Archon 0.20.2.** That can be up to 480 MB and take several minutes. If your project has workflows of its own, read [what Archon 0.20 no longer accepts](https://archon.diy/upgrading/0-20/).
-- **If your project has a private workflow remote (`workflowRemote` in `hornbook.json`), hb turns off `git push origin` in your copy**, so that a hasty push publishes nothing. [Hornbook's page](https://github.com/robertmeisner/hornbook/blob/0.12.841/docs/guide/origin-push.md) says how you publish on purpose.
+- **If your project has a private workflow remote (`workflowRemote` in `hornbook.json`), hb turns off `git push origin` in your copy**, so that a hasty push publishes nothing. [Hornbook's page](https://github.com/robertmeisner/hornbook/blob/0.12.854/docs/guide/origin-push.md) says how you publish on purpose.
 
-[Hornbook's own notes](https://github.com/robertmeisner/hornbook/blob/0.12.841/CHANGELOG.md) list the rest. The update does not switch the model, account or spending limits in your film project. But if a model of the strongest class builds for you, hb may now plan larger tasks. To keep them small, run `hb task set taskSize small --as human:<name>` right after the update.
+[Hornbook's own notes](https://github.com/robertmeisner/hornbook/blob/0.12.854/CHANGELOG.md) list the rest. The update does not switch the model, account or spending limits in your film project. But if a model of the strongest class builds for you, hb may now plan larger tasks. To keep them small, run `hb task set taskSize small --as human:<name>` right after the update.
 
 Since version 0.3.31, GitHub installs a version on Windows, Ubuntu and a Mac before it gets its tag. There is no public version 0.3.30.
 
@@ -402,7 +401,7 @@ The `@0.3` in the setup example selects the 0.3 series. Your lock file keeps the
 
 Before changing Hornbook or `extends`, check the current workflow settings and limits, including inherited values. Keep your project's explicit settings. Copy any inherited choices you want to keep into the project first. Compare the proposed build with the installed version before activation. Ask the owner before changing models, accounts or budgets.
 
-For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effort and limits of $5 per step, $10 per run and $25 per day. With Hornbook 0.12.841, `hb init` writes those same small limits into new projects. The base Codex profile uses `gpt-6.1-terra` at high effort. A manifest **without explicit limits** can inherit $10, $30 and $1,000 respectively. If your project already sets $8 per run, preserve that $8 and fill in the previous $5 step and $25 daily limits. Otherwise the new step limit exceeds your run limit. [See the agent checklist](harness/video-creator/skills/harness-update/SKILL.md#procedure).
+For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effort and limits of $5 per step, $10 per run and $25 per day. With Hornbook 0.12.854, `hb init` writes those same small limits into new projects. The base Codex profile uses `gpt-6.1-terra` at high effort. A manifest **without explicit limits** can inherit $10, $30 and $1,000 respectively. If your project already sets $8 per run, preserve that $8 and fill in the previous $5 step and $25 daily limits. Otherwise the new step limit exceeds your run limit. [See the agent checklist](harness/video-creator/skills/harness-update/SKILL.md#procedure).
 
 **If you used Hornbook 0.12.687**, check its commit too, because this tag was set anew once. In [the Hornbook repository](https://github.com/robertmeisner/hornbook) it now points to `976b44b775183a17488c9287b51a8a45dab60438`. If your copy differs, keep it for rollback. Clone that tag into a fresh folder and check `git -C <new-folder> rev-parse HEAD` against the value above before using the new copy. This exception holds for this one change only. Stop on any other unexpected change to a tag.
 
@@ -412,7 +411,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.34` is checked with Hornbook `0.12.841`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.35` is checked with Hornbook `0.12.854`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -460,9 +459,9 @@ Task numbers such as MHH-60 and some commit IDs in these pages belong to a priva
 <details>
 <summary>Which versions have been tested?</summary>
 
-The development project uses `git:robertmeisner/hornbook@0.12.841//profiles/default` at commit `1faf65faeb62f0274d990c84c8c47034ab1e3a39`. The movie profile uses `git:robertmeisner/hornbook@0.12//profiles/default` so each movie can keep its own locked version.
+The development project uses `git:robertmeisner/hornbook@0.12.854//profiles/default` at commit `3a8451fd6de90badeed71d330a86823218072539`. The movie profile uses `git:robertmeisner/hornbook@0.12//profiles/default` so each movie can keep its own locked version.
 
-Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and to 0.12.658 in 0.3.1 and to 0.12.687 in 0.3.7 and to 0.12.818 in 0.3.31 and to 0.12.835 in 0.3.33. Version 0.3.34 uses 0.12.841. An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
+Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and to 0.12.658 in 0.3.1 and to 0.12.687 in 0.3.7 and to 0.12.818 in 0.3.31 and to 0.12.835 in 0.3.33. Version 0.3.34 used 0.12.841 and 0.3.35 uses 0.12.854. An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
 
 </details>
 

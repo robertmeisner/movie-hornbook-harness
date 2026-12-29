@@ -36,8 +36,8 @@ function wholeFile(root, file, fill) {
   const pointer = () => fs.statSync(file).size < 1024 && fs.readFileSync(file, 'latin1').startsWith('version https://git-lfs');
   let said = '';
   if (fill && pointer()) {
-    // Git LFS reads the name as a pattern: / ties it to the top, and ? replaces [ and *, which match other names there.
-    const name = '/' + path.relative(root, file).replace(/\\/g, '/').replace(/[[*]/g, '?');
+    // Anchor the LFS glob at the root and match each metacharacter literally.
+    const name = '/' + path.relative(root, file).replace(/\\/g, '/').replace(/[[*?]/g, '[$&]');
     process.env.NoDefaultCurrentDirectoryInExePath = '1'; // else Windows starts a git.exe at the top of the project first
     const { error, stderr, stdout } = spawnSync('git', ['lfs', 'checkout', '--', name], { cwd: root, encoding: 'utf8', windowsHide: true });
     said = (error?.message || stderr || stdout).trim().replace(/\s+/g, ' ');

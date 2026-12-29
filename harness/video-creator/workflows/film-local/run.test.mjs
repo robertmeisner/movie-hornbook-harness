@@ -230,18 +230,22 @@ test('a run fills in exactly the named file and never follows Git settings from 
   const top = fixture(), given = fixture();
   // The name is also a pattern that matches its neighbour, and the folder looks like a Git repository with a program to start.
   const source = given.file('take [v2].rgb', Buffer.alloc(54, 9)); given.file('take 2.rgb', Buffer.alloc(54, 8));
+  given.file('take Xv2].rgb', Buffer.alloc(54, 7));
   given.request.source = source; given.save();
   const planted = join(root, 'planted');
   mkdirSync(join(given.dir, 'objects')); mkdirSync(join(given.dir, 'refs'));
   given.file('HEAD', 'ref: refs/heads/main\n'); given.file('objects/keep', ''); given.file('refs/keep', '');
   given.file('config', `[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = "echo > '${planted.replaceAll('\\', '/')}'; false"\n`);
   const { checkout, pointers } = lfsWorktree('odd', ['*.rgb', 'given/previs.json'], { given, '.': top });
-  assert.deepEqual(pointers(), ['before.rgb', 'given/before.rgb', 'given/previs.json', 'given/take 2.rgb', 'given/take [v2].rgb']);
+  const neighbours = ['given/take 2.rgb', 'given/take Xv2].rgb'];
+  const initial = ['before.rgb', 'given/before.rgb', 'given/previs.json', ...neighbours, 'given/take [v2].rgb'];
+  assert.deepEqual(pointers(), initial);
 
   // The commands themselves: a person's --workflow starts nothing, and only the line in the workflow files fills in.
   const command = (...flags) => spawnSync(process.execPath, [fileURLToPath(new URL('run.mjs', import.meta.url)), 'film-previs', 'given', given.out, ...flags], { cwd: checkout, encoding: 'utf8', env: { ...process.env, NoDefaultCurrentDirectoryInExePath: undefined } });
   assert.match(command('--workflow').stderr, /previs\.json is a Git LFS pointer/);
   assert.ok(pointers().includes('given/previs.json'));
+  assert.deepEqual(pointers(), initial);
   for (const kind of ['film-previs', 'film-repair-check']) {
     assert.match(readFileSync(new URL(`../${kind}/${kind}.yaml`, import.meta.url), 'utf8'), /film-local\/run\.mjs .* --workflow --fill$/m);
   }
@@ -249,9 +253,9 @@ test('a run fills in exactly the named file and never follows Git settings from 
   if (process.platform === 'win32') cpSync(join(process.env.SystemRoot, 'System32', 'whoami.exe'), join(checkout, 'git.exe'));
   assert.equal(command('--workflow', '--fill').status, 0);
   assert.equal(existsSync(planted), false, 'a program that the packet names was started');
-  assert.deepEqual(pointers(), ['before.rgb', 'given/before.rgb', 'given/take 2.rgb']);
+  assert.deepEqual(pointers(), ['before.rgb', 'given/before.rgb', ...neighbours]);
   assert.equal(run('film-previs', '.', top.out, { root: checkout, requirePins: true, fill: true }).error, null);
-  assert.deepEqual(pointers(), ['given/before.rgb', 'given/take 2.rgb']);
+  assert.deepEqual(pointers(), ['given/before.rgb', ...neighbours]);
 
   // Content that this computer does not have: the message repeats the reason that Git LFS gives.
   const gone = hash(Buffer.alloc(54, 8));

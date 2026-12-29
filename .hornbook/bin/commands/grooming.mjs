@@ -4,13 +4,14 @@ import { fastLaneSettings, selectedLane, fastLaneDiff, fastLaneCriteriaProblem, 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { HANDOVER_TYPES } from '../lib/handover.mjs';
 import { maskValue } from '../lib/private-email.mjs';
-import { appendNote, NORMATIVE_FIELDS, NORMATIVE_SECTIONS, SECTIONS, canonical, normativeValues, openQuestions, parseTask, runBudget, sizeWord, taskCheckFinding, taskVersion, withExactWords } from '../lib/format.mjs';
+import { appendNote, NORMATIVE_FIELDS, NORMATIVE_SECTIONS, SECTIONS, canonical, normativeValues, openQuestions, parseTask, proposalRoleProblem, runBudget, sizeWord, taskCheckFinding, taskVersion, withExactWords } from '../lib/format.mjs';
 import { dirtyFiles, git } from '../lib/ledger.mjs';
 import { expectedChildren, loadRules, parallelSettings, pausedRuns, refuse, startHoldText } from '../lib/groom.mjs';
 import { addSection, isAsked, mergeCard, sectionInner, setSection } from '../lib/merge-card.mjs';
 import { lastGroomSplit } from '../lib/split.mjs';
-import { CLOSED, SEVERITIES, STAGE, SUMMARY_TYPES, adviceText, approvingVerdict, channelOption, countedReceipts, decider, liveBranch, makeActor, pumpConfirmSetting, quotesForm, rejectsAll, recordEvidenceProblem, snapshotFile, taskObservations, unknownSeverity, continuingVersions, versionContinues, versionValues } from '../lib/state.mjs';
+import { CLOSED, SEVERITIES, STAGE, SUMMARY_TYPES, adviceText, approvingVerdict, channelOption, countedReceipts, decider, effectiveRoles, implementersOf, liveBranch, makeActor, pumpConfirmSetting, quotesForm, rejectsAll, recordEvidenceProblem, snapshotFile, taskObservations, unknownSeverity, continuingVersions, versionContinues, versionValues } from '../lib/state.mjs';
 import { DIGEST, checkProposal, evidenceProblems, selectSubject, selectionOf } from '../lib/adjudicate.mjs';
 import { checkProposal as checkRecheckProposal, freshnessProblems, receiptFindings, resolveCommit, sources as recheckSources, target as recheckTarget } from '../lib/recheck.mjs';
 import { MAX_REQUEST_CHARS, acceptanceAnswers, acceptanceRequest, adjudicationAnswers, askAdjudication, acceptanceSources, callJev, codePassages, receiptCite, requestSize, scrub } from '../lib/jev.mjs';
@@ -70,6 +71,10 @@ function attestCoverage(model, id, fields, actor, earlier = [], type, dropped) {
     fields = { ...rest, ...([0, 1].includes(ancestry?.status) && { branch: ancestry.ok }) };
   }
   if (fields.coverage === undefined) return fields;
+  if (type === 'recheck' && fields.subject === 'task') {
+    throw new Error(`Use coverage only for a code review or code recheck. For a task recheck, omit coverage and retry on the amended task version. The coordinator or PO can link the original finding in Implementation Notes with hb task lesson "<Grill receipt>#<finding> <old version> to <amended version>" --task ${id} --as <your actor>. The note leaves the finding open.`);
+  }
+  if (type !== 'review' && !(type === 'recheck' && fields.subject === 'code')) throw new Error('coverage requires a code review or recheck');
   if (!Array.isArray(fields.coverage)) throw new Error('coverage must be a list');
   const valid = countedReceipts(model, id).valid;
   const sources = [...valid, ...earlier.filter((r) => r.task === id)];
@@ -148,11 +153,10 @@ function appendSection(raw, key, content) {
 
 // A groomed proposal's normative sections and fields, and nothing else: title, status, summary, notes and questions
 // stay the task's own.
-function applyProposal(raw, proposalText) {
-  const parsed = parseTask(proposalText);
-  let text = raw;
+function applyProposal(task, proposalText, parsed) {
+  let text = task.raw;
   for (const key of NORMATIVE_SECTIONS) text = setSection(text, key, sectionInner(proposalText, key) ?? '');
-  for (const key of NORMATIVE_FIELDS) text = setMetaField(text, key, parsed.meta[key]);
+  for (const key of NORMATIVE_FIELDS) if (parsed.meta[key] !== task.meta[key]) text = setMetaField(text, key, parsed.meta[key]);
   return text;
 }
 
@@ -244,13 +248,18 @@ const RECORD_EXAMPLES = {
 
 const RECORD_EXAMPLE_TYPES = Object.keys(RECORD_EXAMPLES).join(', ');
 
-// Why a hand-recorded grill, recheck or review would be lost on every gate, or null (DH-2701). It is checked here and not in
-// validateReceipt, which also decides whether an old receipt counts. A missing or malformed field is left to that check.
-function lostReview({ findings, verdict, coverage }) {
+const hasExplanation = (text) => typeof text === 'string' && text.trim() !== '';
+
+// Check new manual submissions here. validateReceipt also decides whether an old receipt counts.
+function lostReview(type, { findings, verdict, coverage }) {
   const list = Array.isArray(findings) ? findings.filter(Boolean) : [];
   const unknown = list.filter((f) => f.severity && unknownSeverity(f));
   const words = `${SEVERITIES.slice(0, -1).join(', ')} or ${SEVERITIES.at(-1)}`;
   if (unknown.length) return `${unknown.map((f) => `finding ${f.id} has severity ${JSON.stringify(f.severity)}`).join('; ')}; no gate counts any word but ${words}: write one of these`;
+  if (type !== 'recheck') {
+    const missing = list.find((f) => !hasExplanation(f.text));
+    if (missing) return `finding ${missing.id} needs a nonblank string in text`;
+  }
   if (approvingVerdict(verdict) || list.some((f) => f.severity === 'blocker') || (Array.isArray(coverage) && coverage.some((c) => c?.result === 'unresolved'))) return null;
   return `the verdict ${JSON.stringify(verdict)} would hold nothing back, because no finding is a blocker; mark what must change as a blocker, or write the verdict approve`;
 }
@@ -277,7 +286,7 @@ function wordsToPutIn(t, derived) {
 }
 
 // A resume carries the owner in force (ownerInForce), which only hb task resume may write.
-const OWN_COMMANDS = ['claim', 'heartbeat', 'release', 'po-decision', 'owner-decision', 'migrated', 'fast-lane', 'fast-lane-diff', 'path-change', 'role-change', 'interpretation', 'close', 'reopen', 'direct', 'goal-fit', 'fixes', 'resume', 'answer', 'handover', 'handover-summary', 'landing', 'groom-hold', 'start-hold', 'still-waits', 'land-yes', 'evidence', ...SUMMARY_TYPES.keys()];
+const OWN_COMMANDS = ['claim', 'heartbeat', 'release', 'po-decision', 'owner-decision', 'migrated', 'fast-lane', 'fast-lane-diff', 'path-change', 'role-change', 'interpretation', 'close', 'reopen', 'direct', 'goal-fit', 'fixes', 'resume', 'answer', ...HANDOVER_TYPES, 'landing', 'groom-hold', 'start-hold', 'still-waits', 'land-yes', 'evidence', ...SUMMARY_TYPES.keys()];
 
 export default {
 
@@ -295,7 +304,7 @@ export default {
     if (OWN_COMMANDS.includes(type)) throw new Error(`${type} has its own command${{ resume: `: hb task resume ${id} ${yours} --as <you>`, landing: `: hb task landed <id>... --on <branch> --commit <sha> ${yours} --as <coordinator>`, evidence: `: hb task evidence ${id} --file <path> --as <the coordinator, PO, owner or a delegate they recorded>`, 'role-change': `: edit the role fields in the task file and run hb task save ${id} --as <the coordinator, PO, owner or a delegate they recorded>` }[type] ?? ''}`);
     const actor = makeActor(opts, call.env);
     const fields = readJson(opts.file, 'file');
-    const lost = ['grill', 'recheck', 'review'].includes(type) ? lostReview(fields) : null;
+    const lost = ['grill', 'recheck', 'review'].includes(type) ? lostReview(type, fields) : null;
     if (lost) throw refuse(`${id} ${type}: ${lost}; nothing recorded`);
     let note = '';
     let filled = false;
@@ -320,10 +329,18 @@ export default {
         data.repairedTaskHeads = heads.filter((head) => git(call.project, ['merge-base', '--is-ancestor', head, data.reviewedHead], { allowFail: true }).ok);
         data.repairedIntegrationHeads = heads.filter((head) => git(call.project, ['merge-base', '--is-ancestor', head, data.integrated], { allowFail: true }).ok);
       }
-      if (data.coverage !== undefined && !(type === 'review' || (type === 'recheck' && data.subject === 'code'))) throw new Error('coverage requires a code review or recheck');
-      return { message: `${type} ${id}`, changes: [newReceipt(type, id, attestCoverage(model, id, data, actor, [], type), actor, opts.role ?? fields.role ?? 'reviewer')] };
+      const receipt = newReceipt(type, id, attestCoverage(model, id, data, actor, [], type), actor, opts.role ?? fields.role ?? 'reviewer');
+      return { message: `${type} ${id}`, changes: [receipt], result: receipt[0] };
     });
-    print(opts, { id, type, ledger: res.commit, ...(note && { note }) }, `recorded ${type} for ${id}${note && `${filled ? ':' : ', but'} ${note}`}`);
+    if (type === 'review') {
+      const { valid, legacy } = countedReceipts(res.after, id);
+      if (implementersOf(valid, legacy).has(actor.id)) {
+        out('stderr', `note: ${id}: saved the review by ${actor.id}. It cannot count as independent because ${actor.id} helped implement this change. A separate reviewer must review the same change and record it under their own identity.\n`);
+      }
+    }
+    const receipt = res.result;
+    print(opts, { id, type, ledger: res.commit, ...(note && { note }), receipt },
+      `recorded ${type} for ${id}${note && `${filled ? ':' : ', but'} ${note}`}\nreceipt: ${receipt}`);
     printNext(opts, [id], actor, res.after);
   },
 
@@ -407,7 +424,11 @@ export default {
       if (batch.proposal) {
         const t = task(model, batch.proposal.task);
         const content = batch.proposal.content.replace(/\r\n/g, '\n');
-        const final = taskVersion(parseTask(content));
+        const proposed = parseTask(content);
+        const final = taskVersion(proposed);
+        if (t.version !== final && t.version !== batch.proposal.expectVersion) throw new Error(`${t.id} changed since the run loaded it; proposal refused`);
+        const problem = proposalRoleProblem(t.meta, effectiveRoles(model, t), proposed.meta);
+        if (problem) throw refuse(`${t.id}: ${problem}; proposal refused`);
         // The card as the run loaded it; a proposal of an older hb has none and is recorded without the join.
         const { loaded } = batch.proposal;
         if (t.version === final) {
@@ -417,7 +438,7 @@ export default {
           if (batch.note) text = applyNote(applyQuestions(t.raw, content, loaded), batch.note);
           else if (first) text = mergeCard(loaded, t.raw, content);
           if (text !== t.raw) changes.push([t.file, text]);
-        } else if (t.version === batch.proposal.expectVersion) {
+        } else {
           // A groomed proposal changes the version of a task someone holds a claim on only when hb admitted the run with
           // --claimed from the task's coordinator or PO (the run message names who); otherwise the whole batch is refused.
           // It is never silent: one dated line in Implementation Notes names the claimant, who passed --claimed, both
@@ -430,15 +451,13 @@ export default {
           if (claimant) groomedWhileClaimed = `${t.id} was groomed while claimed by ${claimant}, on --claimed from ${by}: task version ${t.version.slice(0, 12)} to ${final.slice(0, 12)}, run ${batch.proposal.run ?? 'unknown'}`;
           const noted = (text) => (claimant ? appendNote(text, `- ${new Date(batchTime).toISOString().slice(0, 10)}: ${groomedWhileClaimed}`) : text);
           if (batch.note) {
-            const applied = applyProposal(t.raw, content);
+            const applied = applyProposal(t, content, proposed);
             if (taskVersion(parseTask(applied)) !== final) throw new Error(`${t.id}: applying the proposal would not reproduce version ${final}; proposal refused`);
             const text = noted(applyNote(applyQuestions(applied, content, loaded), batch.note));
             if (text !== t.raw) changes.push([t.file, text]);
           } else {
             changes.push([t.file, noted(loaded ? mergeCard(loaded, t.raw, content) : content)]);
           }
-        } else {
-          throw new Error(`${t.id} changed since the run loaded it; proposal refused`);
         }
       }
       // The facts a caller checked (batch.expect: task -> { version, batchBaseline, reviewedHead }) must still hold in this
@@ -456,7 +475,6 @@ export default {
         const previous = earlier.findLast((x) => sameNode(x, r)) ?? exists(r);
         if (previous && !retry(previous, r)) continue;
         const { type, task: id, actor: a, role, ...fields } = r;
-        if (fields.coverage !== undefined && !(type === 'review' || (type === 'recheck' && fields.subject === 'code'))) throw new Error('coverage requires a code review or recheck');
         const receipt = newReceipt(type, id, attestCoverage(model, id, fields, a, earlier, type, dropped), a, role, new Date(batchTime + earlier.length).toISOString());
         changes.push(receipt);
         earlier.push({ ...JSON.parse(receipt[1]), file: receipt[0] });
@@ -473,22 +491,35 @@ export default {
     const t = task(model, opts._[0]);
     const d = model.derived(t.id);
     const subject = selectSubject(d.stage, opts.subject);
-    const findings = selectionOf(d, subject).map(({ deferred, ...f }) => f);
+    const lookup = (receipt, id) => `Missing explanation. Look up #${id} in the local receipt ${model.commit}:${receipt}`;
+    // Adjudication binds text and hash even when the ledger advances between proposal and confirmation.
+    const findings = selectionOf(d, subject).map(({ deferred, ...f }) =>
+      hasExplanation(f.text) ? f : { ...f, displayText: lookup(f.receipt, f.finding) });
+    const adviceEntry = (receipt, { id, severity, text }) => ({
+      receipt, id, text: adviceText({ severity, text: hasExplanation(text) ? text : lookup(receipt, id) }),
+    });
     // Code advice: a counted code receipt's advice and every finding but its blockers, which never block (DH-1282); a
     // finding already listed (an accepted one owed repair) is not repeated.
     const listed = new Set(findings.map((f) => `${f.receipt}#${f.finding}`));
     const advice = subject === 'code'
       ? countedReceipts(model, t.id).valid.filter((r) => r.type === 'review' || (r.type === 'recheck' && r.subject === 'code'))
-        .flatMap((r) => [...(r.advice ?? []), ...(r.findings ?? []).filter((f) => f.severity !== 'blocker').map((f) => ({ ...f, text: adviceText(f) }))].map((f) => ({ receipt: r.file, id: f.id, text: f.text })))
+        .flatMap((r) => [
+          ...(r.advice ?? []).map(({ id, text }) => ({ receipt: r.file, id, text })),
+          ...(r.findings ?? []).filter((f) => f.severity !== 'blocker').map((f) => adviceEntry(r.file, f)),
+        ])
         .filter((f) => !listed.has(`${f.receipt}#${f.id}`))
-      : (d.advice ?? []).map(({ severity, ...f }) => f);
+      : (d.advice ?? []).map((f) => {
+        // The derived task advice already includes the severity notice. Check the original explanation first.
+        const source = unknownSeverity(f) && model.receipts.get(t.id).find((r) => r.file === f.receipt);
+        return adviceEntry(f.receipt, source ? source.findings.find((item) => item.id === f.id) : f);
+      });
     // Observations are listed with the task findings as information: they are not findings and need no disposition.
     const observations = subject === 'task' ? taskObservations(model, t.id) : [];
     const words = subject === 'task' ? wordsToPutIn(t, d) : [];
     // The list stands in double quotes, because PowerShell splits a bare a,b into two arguments.
     const exactWords = words.length ? { findings: words, command: `hb task edit ${t.id} --apply "${words.map((w) => `${w.receipt}#${w.finding}`).join(',')}" --as <actor>` } : null;
     print(opts, { id: t.id, stage: d.stage, condition: d.condition, subject, taskVersion: t.version, ledger: model.commit, findings, advice, observations, ...(subject === 'task' && { exactWords }) },
-      (x) => [[...x.findings.map((e) => e.severity.padEnd(8) + ' ' + e.receipt + '#' + e.finding + ' ' + e.text), ...x.advice.map((e) => 'advice   ' + e.receipt + '#' + e.id + ' ' + e.text)].join('\n') || 'no open material ' + subject + ' findings', ...(exactWords ? [`exact words ready to go in (${words.map((w) => w.finding).join(", ")}): ${exactWords.command}`] : []), ...observationLines(x.observations)].join('\n'));
+      (x) => [[...x.findings.map((e) => e.severity.padEnd(8) + ' ' + e.receipt + '#' + e.finding + ' ' + (e.displayText ?? e.text)), ...x.advice.map((e) => 'advice   ' + e.receipt + '#' + e.id + ' ' + e.text)].join('\n') || 'no open material ' + subject + ' findings', ...(exactWords ? [`exact words ready to go in (${words.map((w) => w.finding).join(", ")}): ${exactWords.command}`] : []), ...observationLines(x.observations)].join('\n'));
   },
 
   // Asks Jev for a second opinion on the open findings or on acceptance. It advises and writes nothing.
@@ -658,7 +689,7 @@ export default {
         if (opts.attest !== 'observable') throw refuse('use --attest observable after inspecting every criterion');
         // Every problem in one line, so one pass fixes the card: a choice made before the fields are filled is dropped
         // when they are, since filling them makes a new task version (DH-2149).
-        const empty = fastLaneEmptyFields(t);
+        const empty = fastLaneEmptyFields(t, status.roles);
         const problems = [fastLaneCriteriaProblem(t, settings.maxCriteria), empty.length && `required fields are empty: ${empty.join(', ')}`, fastLaneHarnessProblem(t, call.project)].filter(Boolean);
         if (problems.length) throw refuse(problems.join('; ') + (empty.length ? `; fill them, save the task with hb task save ${id}, then run this command again` : ''));
       }

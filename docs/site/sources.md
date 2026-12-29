@@ -1,6 +1,6 @@
 # Where each statement of the website comes from
 
-A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.841 (commit `1faf65fa`). The other files are in this repository, and `npm test` looks for the quoted words in them.
+A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.854 (commit `3a8451fd`). The other files are in this repository, and `npm test` looks for the quoted words in them.
 
 ## Opening
 
@@ -139,7 +139,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 |---|---|---|
 | Makes no film by itself | README.md | None of these checks submits a generation request, uploads your film to a video generator or chooses a take for you |
 | Brings no video service | README.md | Installing the harness connects no image or video service |
-| Reviewing agents read the request and look at pictures through your account | harness/video-creator/workflows/film-request-preflight/film-request-preflight.yaml | then the request load.json names and every source file it pins |
+| Reviewing agents read the request and look at pictures through your account | harness/video-creator/workflows/film-request-preflight/film-request-preflight.yaml | then the request load.json names. Read only sources whose exact pointer in load.json has state "match" |
 |  | harness/video-creator/workflows/film-output-review/film-output-review.yaml | open and look at every sheet image it lists |
 | Compares with the request and the plan; taste stays with people | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | only you can say whether it is the right story |
 | Measures loudness and silence; a person listens | harness/video-creator/workflows/design.md | silences |

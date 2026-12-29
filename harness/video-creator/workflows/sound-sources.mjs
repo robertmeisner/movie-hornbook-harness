@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Checks the source and licence record beside each sound (`<sound file>.source.json`) and an edit decision list
 // against them, and prints the credit list from the same records. Procedure: film-framework/procedures/sound-sources.md.
-//   node sound-sources.mjs check <folder> [--edl <csv>] [--uses <list>]
-//   node sound-sources.mjs credits <folder> [--edl <csv>] [--uses <list>]
+//   node sound-sources.mjs check <folder> [--edl <csv> [--silent]] [--uses <list>]
+//   node sound-sources.mjs credits <folder> [--edl <csv> [--silent]] [--uses <list>]
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,7 @@ const HEX = /^[0-9a-f]{64}$/i;
 const POINTER = /^version https:\/\/git-lfs\.github\.com\/spec\/v1\n(?:ext-[^\n]*\n)*oid sha256:([0-9a-f]{64})\nsize \d+\n/;
 // The source fields each kind needs; a bought sound's `purchase` must also name an existing file.
 const NEEDS = { downloaded: ['url', 'author'], bought: ['url', 'purchase'], generated: ['generator', 'plan'], recorded: ['recordedBy'] };
-const USAGE = 'usage: sound-sources.mjs check|credits <folder> [--edl <csv>] [--uses film,online,commercial,modification]';
+const USAGE = 'usage: sound-sources.mjs check|credits <folder> [--edl <csv> [--silent]] [--uses film,online,commercial,modification]';
 
 const filled = (v) => typeof v === 'string' && v.trim() !== '';
 const isSha = (v) => typeof v === 'string' && HEX.test(v);
@@ -145,14 +145,21 @@ function checkEdl(file, records, problems) {
   return rows;
 }
 
-export function check(folder, { edl, uses = USES } = {}) {
+export function check(folder, { edl, uses = USES, silent = false } = {}) {
   const root = realpathSync(path.resolve(folder));
   const problems = uses.filter((u) => !USES.includes(u)).map((u) => `--uses: "${u}" is not one of ${USES.join(', ')}`);
   const records = walk(root).map((f) => inspect(root, f, uses)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const x of records) settle(x, records);
   problems.push(...records.flatMap((x) => x.problems.map((p) => `${x.name}: ${p}`)));
-  if (!records.length) problems.push(`${folder}: no *.source.json record found (the walk skips .git and node_modules); check the project root`);
+  if (!records.length && !silent) problems.push(`${folder}: no *.source.json record found (the walk skips .git and node_modules); check the project root`);
   const rows = edl ? checkEdl(edl, records, problems) : [];
+  if (silent) {
+    if (!rows.length || rows.some((r) => !/^V\d+$/.test(r.track) || !r.id || !isSha(r.sha))) {
+      problems.push('--silent needs a nonempty picture-only --edl with edit IDs and source hashes');
+    }
+  } else if (edl && !problems.length && !rows.some((r) => /^A\d+$/.test(r.track))) {
+    problems.push('no audio rows: restore the missing tracks or specify --silent for an explicitly silent brief');
+  }
   return { records, rows, problems };
 }
 
@@ -160,18 +167,29 @@ export function check(folder, { edl, uses = USES } = {}) {
 export function credits(folder, options = {}) {
   const { records, rows, problems } = check(folder, options);
   if (problems.length) return { problems, lines: [] };
-  const used = options.edl ? rows.filter((r) => /^A\d+$/.test(r.track)).flatMap((r) => records.filter((x) => x.sha === r.sha)) : records;
+  const used = options.edl ? [] : records;
+  const seen = new Set();
+  function include(sha) {
+    if (seen.has(sha)) return;
+    seen.add(sha);
+    for (const x of records) {
+      if (x.sha !== sha) continue;
+      used.push(x);
+      if (x.record.derivedFrom) include(x.record.derivedFrom.toLowerCase());
+    }
+  }
+  if (options.edl) for (const row of rows) if (/^A\d+$/.test(row.track)) include(row.sha);
   return { problems, lines: [...new Set(used.map((x) => x.record.credit?.line?.trim()).filter(Boolean))].map((l) => `- ${l}`) };
 }
 
 // The command line; returns the exit code (0 with no problem, 1 with any).
 export function main(argv, out = console.log, err = console.error) {
   let values, positionals;
-  try { ({ values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { edl: { type: 'string' }, uses: { type: 'string' } } })); }
+  try { ({ values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { silent: { type: 'boolean' }, edl: { type: 'string' }, uses: { type: 'string' } } })); }
   catch (e) { err(`sound-sources: ${e.message}\n${USAGE}`); return 1; }
   const [command, folder, ...extra] = positionals;
   if (!['check', 'credits'].includes(command) || !folder || extra.length) { err(USAGE); return 1; }
-  const options = { edl: values.edl, uses: values.uses === undefined ? USES : values.uses.split(',').map((u) => u.trim()).filter(Boolean) };
+  const options = { silent: values.silent, edl: values.edl, uses: values.uses === undefined ? USES : values.uses.split(',').map((u) => u.trim()).filter(Boolean) };
   const empty = values.edl !== undefined && !filled(values.edl) ? '--edl' : !options.uses.length && '--uses';
   if (empty) { err(`sound-sources: ${empty} is empty\n${USAGE}`); return 1; }
   let result;

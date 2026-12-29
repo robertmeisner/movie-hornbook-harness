@@ -74,6 +74,26 @@ test('settings and transcript', { skip }, () => {
     assert.deepEqual(s.silences, []);
   } finally { fs.unlinkSync(path.join(cwd, 'film-sound.json')); }
 });
+test('linked sound settings cannot supply targets or change silence detection', { skip }, t => {
+  const defaults = planted();
+  write('other.json', { integratedLufs: -27, silenceSeconds: 3 });
+  const link = path.join(cwd, 'film-sound.json');
+  try {
+    fs.symlinkSync('other.json', link, 'file');
+  } catch (e) {
+    if (['EPERM', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP'].includes(e.code)) return t.skip('file links unavailable');
+    throw e;
+  }
+  try {
+    const r = measure('linked', 'tone.mov');
+    assert.equal(r.settings.status, 'failed');
+    assert.match(r.settings.error, /film-sound\.json/);
+    assert.deepEqual(r.targets, defaults.targets);
+    assert.deepEqual(r.silences, defaults.silences);
+    fs.unlinkSync(path.join(cwd, 'other.json'));
+    assert.equal(measure('dangling', 'tone.mov').settings.status, 'failed');
+  } finally { fs.unlinkSync(link); }
+});
 test('settings and transcript: bad local model', { skip }, t => {
   if (!/\bwhisper\b/.test(ok(run('ffmpeg', ['-hide_banner', '-filters'])))) return t.skip('ffmpeg lacks whisper');
   planted();

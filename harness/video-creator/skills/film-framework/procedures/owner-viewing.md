@@ -8,7 +8,7 @@ For a new film, or a new version of a film's story, the agent sends you a rough 
 
 This comes before final rendering, finished sound and independent review. A reviewer can check how well the film tells its story, but only you can say whether it is the right story.
 
-Showing is not asking. If you want no questions, the agent sends you the file itself, without a question. It does not wait for an answer: it goes on with work that your remarks would not undo. The first look replaces no approval, review or acceptance.
+Showing is not asking. If you want no questions, the agent sends you the file itself, without a question. It does not wait for an answer: it goes on with work that your remarks would not undo. The first look replaces no approval, review or acceptance. The agent shows you [personal claims](../../canon-and-script/personal-claims.md) privately and uses placeholders for pending lines.
 
 A repair of one shot, a script-only or board-only brief and any stop you asked for keep their own first result.
 
@@ -35,6 +35,8 @@ An approval must state what it covers. Agreeing to a storyboard does not authori
 
 The agent states what you can view now, what was checked, what is missing and what happens next. Planned duration stays labelled planned until an actual edit has been measured and viewed.
 
-Whatever a film's current plan (its planned length, dialogue and narrator choice), footage, voices, score and a final mix must exist and be checked before it can be called a finished film.
+A finished film needs checked footage and every sound in the agreed brief. Effects alone can be enough. Any audio needs cleared sources, a checked final mix and a full listen. For deliberate silence the agent cites the brief, checks the picture-only edit list and verifies that the viewed export has no audio stream. Missing narration, unexplained sounds or gaps and missing evidence keep the film unfinished.
+
+The agent checks storage and sharing rights before preparing review material. Restricted originals stay in approved storage. An allowed local comparison leaves any unavailable full review pending.
 
 Publication comes after the exact delivery is prepared, checked and independently reviewed, with the remaining blockers explained. Your publication instruction names the version and destination; account credentials stay with you.

@@ -25,10 +25,14 @@ hb run film-output-review reports/production/demo/title/attempt-02 --as claude:c
 
 If using frozen criteria, append their repository-relative path as the second word of the message.
 
+## Checking pinned evidence
+
+Before opening a request input, find its exact pointer in `load.json` under `pinned`. Open only the recorded path with state `match`. Never follow links. If the entry is absent or has any other state, leave the file unopened. Record the pointer and evidence gap in `findings` and `unwatched`, return `BLOCKED` and recommend `reject`. Continue checking the safe frames.
+
 ## Render
 
 1. **Brief.** Judge the original against the request's `brief`: what it shows, in what order and for how long. Matching frame hashes do not judge the content.
-2. **Type at native size.** The grid's sheet tiles are too small to read type. Open native samples under `grid/samples/` at full size and check that every caption, label and number is readable, spelled right and not cut off. For a file excerpt, compare every drawn line with the file pinned in `inputs` and check that each gap is marked.
+2. **Type at native size.** The grid's sheet tiles are too small to read type. Open native samples under `grid/samples/` at full size and check that every caption, label and number is readable, spelled right and not cut off. For a file excerpt, check that each gap is marked. Compare every drawn line with the source only if the corresponding `/inputs/<index>` pin matches.
 3. **Timing on the grid.** Check on the 0.5-second grid that each beat appears when the brief says, holds long enough to read and does not jump.
 4. **Reproduced.** Only `reproduced: true` in `frames.json` allows a PASS; otherwise the verdict is at most PASS_WITH_DISCLOSURES. With no rerender the value is `null`; a failed comparison gives `false` with reasons and any differing list indices. For `true`, both pins must match files at different paths, both lists must have the inclusive frame count and identical hashes in order, and the renderer strings must match exactly.
 
@@ -36,9 +40,9 @@ Use the renderer's own ID when available. For Canvas 2D without one, describe ea
 
 ## Recording
 
-1. **Private data on every distinct frame.** Open every image `frames.json` lists under `distinct`, each the first frame of a distinct frame hash, and list each in `framesViewed`. Look for names, e-mail addresses, keys or tokens, private paths, and notifications or pop-ups. Read the request's `text` file, the terminal output as text, when it has one, for the same. Any such item is a blocker. The data set named in `data` should be demo data.
+1. **Private data on every distinct frame.** Open every image `frames.json` lists under `distinct`, each the first frame of a distinct frame hash, and list each in `framesViewed`. Look for names, e-mail addresses, keys or tokens, private paths, and notifications or pop-ups. For a terminal shot, check the saved output for the same risks only when the `/text` pin matches. Missing terminal output is an evidence gap. Browser-only shots need no text file. Any such item is a blocker. The data set named in `data` should be demo data.
 2. **Software version.** Check that the version the software shows on screen (an about box, a title bar, a `--version` line) matches the `software` entry of the record. Where the screen shows none, say so under unwatched.
-3. **Real, not retyped or mocked.** Check that what is shown is the software working: no output pasted or retyped into a terminal, no mock-up of a window, no edited screenshot standing in for a step. The pinned capture `script` says what was run; the frames must show that. Compare who does each step on screen, and where, with the `brief`. A mismatch is a major finding, such as a real command typed by someone who would not type it. If the `brief` does not say who does a step, or the picture does not settle it, note that under unwatched.
+3. **Real, not retyped or mocked.** Check that what is shown is the software working: no output pasted or retyped into a terminal, no mock-up of a window, no edited screenshot standing in for a step. Compare the frames with the capture script only when the `/script` pin matches. Compare who does each step on screen, and where, with the `brief`. A mismatch is a major finding, such as a real command typed by someone who would not type it. If the `brief` does not say who does a step, or the picture does not settle it, note that under unwatched.
 4. **Time on the page.** Where the page shows elapsed time (a counter, a timer, "3 s ago"), compare how far it moves between two frames with the film's time between the same two frames. A difference that the request does not explain is a finding, such as "3 s ago" turning into "9 s ago" within half a second.
 
 Above 120 distinct frames the frames step stops: split the recording into shorter attempts, each reviewed on its own, or record at the delivered frame rate. Never drop frames from the check.

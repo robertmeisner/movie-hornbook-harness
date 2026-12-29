@@ -67,19 +67,26 @@ function answer(program, file, platform) {
   return { broken: error?.code ?? [`exit code ${status ?? signal}`, ...lines.slice(0, 1)].join(': ') };
 }
 
-// The first one that answers. One that is there and fails counts only when no other answers, or when a script would start it.
-export function find(program, { platform = process.platform, env = process.env } = {}) {
-  if (program === 'node') return { file: process.execPath, version: process.version, onPath: true };
-  const { names, byName, [platform]: places = [] } = PROGRAMS[program];
+// Enumerate existing files in search order without asking any program to start.
+export function* candidates(program, { platform = process.platform, env = process.env } = {}) {
+  const { names, [platform]: places = [] } = PROGRAMS[program];
   const listed = platform === 'win32' ? env.PATH?.replaceAll('"', '') : env.PATH; // Windows allows quotes around a folder
   const folders = (listed ?? '').split(path.delimiter).filter(Boolean);
   const files = [
     ...names.flatMap((name) => folders.map((folder) => ({ file: path.resolve(folder, platform === 'win32' ? name + '.exe' : name), onPath: true }))),
     ...places.flatMap((place) => roots[platform](env).filter(Boolean).flatMap((root) => expand(root, place.split('/')))).map((file) => ({ file, onPath: false })),
   ];
+  for (const candidate of files) {
+    if (isThere(candidate.file)) yield candidate;
+  }
+}
+
+// The first one that answers. One that is there and fails counts only when no other answers, or when a script would start it.
+export function find(program, { platform = process.platform, env = process.env } = {}) {
+  if (program === 'node') return { file: process.execPath, version: process.version, onPath: true };
+  const { byName } = PROGRAMS[program];
   let broken;
-  for (const { file, onPath } of files) {
-    if (!isThere(file)) continue;
+  for (const { file, onPath } of candidates(program, { platform, env })) {
     const tool = { file, onPath, ...answer(program, file, platform) };
     // A start by name goes on to the next folder in these two cases, but not on Windows.
     const passed = platform !== 'win32' && ['ENOENT', 'EACCES'].includes(tool.broken);

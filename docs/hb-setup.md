@@ -6,7 +6,7 @@ This repository is a Hornbook (hb) project of its own. This page says which Horn
 
 | Item | Value |
 |---|---|
-| Hornbook | tag `0.12.841`, pinned in the root `hornbook.json`; commit `1faf65faeb62f0274d990c84c8c47034ab1e3a39`, in `hornbook.lock.json`. It pins Archon `0.20.2` and RTK `1.4.0`. |
+| Hornbook | tag `0.12.854`, pinned in the root `hornbook.json`; commit `3a8451fd6de90badeed71d330a86823218072539`, in `hornbook.lock.json`. It pins Archon `0.20.2` and RTK `1.4.0`. |
 | Active release | Read the release ID in `.hornbook/active.json` and confirm it with `hb doctor`. A film project that uses the movie profile can have another one. |
 | hb program | a clone of `robertmeisner/hornbook` at the pinned tag: the folder `movie-hornbook-harness-hb` beside the maintainers' primary checkout. Run it as `node <that folder>/bin/hb.mjs`. |
 | Private remote | a bare Git repository: the folder `movie-hornbook-harness-hb-private.git` beside the maintainers' primary checkout. It holds the only up-to-date copy of the backlog. |
@@ -17,7 +17,7 @@ This repository is a Hornbook (hb) project of its own. This page says which Horn
 
 Everyone can read what a public repository holds. So plans and unfinished work go to a second Git remote, `hb-private`: the backlog on the branch `hb/backlog`, the task branches `hb/task/*` and the integration branch `main`. The setting `"workflowRemote": "hb-private"` in the root `hornbook.json` tells hb to work there. hb reads `origin` (GitHub) and never writes to it. Since 0.12.773 `hb sync` and `hb apply` also give `origin` a push address that leads nowhere, so a push to it by name fails; [the release steps](releasing.md) name the address instead. A finished version reaches GitHub as one commit that holds the files and none of the private history ([release steps](releasing.md)).
 
-hb's guide describes [such a remote and its setup](https://github.com/robertmeisner/hornbook/blob/0.12.841/docs/guide/getting-started.md#a-private-workflow-remote). hb takes the setting from the primary checkout's `hornbook.json`, also when it runs in a linked worktree.
+hb's guide describes [such a remote and its setup](https://github.com/robertmeisner/hornbook/blob/0.12.854/docs/guide/getting-started.md#a-private-workflow-remote). hb takes the setting from the primary checkout's `hornbook.json`, also when it runs in a linked worktree.
 
 The project depends on its private history. Do not delete the private repository, disable the guard or reset a branch to undo this setup.
 
@@ -30,7 +30,7 @@ A primary checkout that already has the remote but stands on another commit need
 Then make four checks:
 
 1. **The push guard is installed.** The folder that `git rev-parse --git-common-dir` prints holds a file `hooks/pre-push` whose text is the block in [The push guard](#the-push-guard), and `git config --get core.hooksPath` prints nothing. Outside Windows the file is also executable (`test -x`).
-2. **The remote is the one private repository.** `git remote get-url --push --all hb-private` prints one line: the path of the folder `movie-hornbook-harness-hb-private.git` beside the maintainers' primary checkout, and not of a copy of it or another folder of that name.
+2. **The remote is the one private repository.** `git remote get-url --all hb-private` and `git remote get-url --push --all hb-private` must each print the same single line: the path of the folder `movie-hornbook-harness-hb-private.git` beside the maintainers' primary checkout, and not of a copy of it or another folder of that name.
 3. **`MHH_PUBLISH_APPROVED` is not set** in the environment.
 4. **The route is private.** The primary checkout's `hornbook.json` contains `"workflowRemote": "hb-private"`, and the `remotes` line of `hb doctor` names `hb-private` as the private workflow route. If it reads `remotes unavailable: workflowRemote routing refused` or names only `origin`, bring the primary checkout onto the private `main` first.
 

@@ -53,6 +53,20 @@ export function rehearse(build) {
     const frames = readFileSync(join(cwd, 'harbour.rgb'))
     const size = 384 * 216 * 3
     assert.equal(frames.length, 144 * size)
+    // Shot B starts at 48 here and at 72 in the Rich assembly. The pull ends at local frame 36.
+    const { range } = JSON.parse(readFileSync(join(skill, 'lever.json')))
+    const [start, end] = range.map(seconds => seconds * request.fps)
+    assert.deepEqual([start, end], [72, 120])
+    const rich = frames.subarray(48 * size, 96 * size)
+    const beam = (film, frame) => film[frame * size + (22 * 384 + 350) * 3]
+    const sky = beam(frames, 79)
+    for (let frame = 80; frame <= 86; frame++) {
+      const assembled = frame + 24
+      const red = beam(rich, assembled - start)
+      assert.equal(red, beam(frames, frame))
+      assert.ok(frame <= 84 ? red === sky : red > 200,
+        `Beam at (350,22), frame ${frame} (Rich ${assembled}): red ${red}, unlit sky ${sky}`)
+    }
     assert.ok(frames.subarray(65 * size, 66 * size).equals(readFileSync(join(cwd, 'contact.rgb'))),
       'Direct frame 65 differs from playback')
     execFileSync(process.execPath, [join(workflows, 'film-local/run.mjs'), 'film-previs', '.', 'views'],

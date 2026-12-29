@@ -127,23 +127,27 @@ test('load: a render or recording with fields missing or in the wrong form is re
 
 const noLfs = spawnSync('git', ['lfs', 'version'], { windowsHide: true }).status !== 0 && 'Git LFS is not installed';
 test('load: the installed Git restores a pinned LFS file, not a git.exe of the film project', { skip: noLfs }, () => {
-  const r = repo('load-lfs', { 'att/capture.mjs': '// capture', '.gitattributes': '*.mjs filter=lfs diff=lfs merge=lfs -text\n' });
+  const r = repo('load-lfs', { 'same.mjs': 'root', 'att/same.mjs': 'nested', 'att/capture.mjs': '// capture', '.gitattributes': '*.mjs filter=lfs diff=lfs merge=lfs -text\n' });
   const git = (...args) => {
     const g = spawnSync('git', ['-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], { cwd: r.root, encoding: 'utf8', windowsHide: true });
     assert.equal(g.status, 0, g.stderr);
     return g.stdout;
   };
-  r.request(recordingRequest(r.pin));
+  r.request({ ...recordingRequest(r.pin), extra: r.pin('same.mjs') });
   git('init', '-q');
   git('lfs', 'install', '--local', '--skip-repo');
   git('add', '.');
   git('commit', '-q', '-m', 'Attempt');
   fs.writeFileSync(path.join(r.root, 'att/capture.mjs'), git('show', ':att/capture.mjs')); // the pointer, as in a copy without media
+  for (const name of ['same.mjs', 'att/same.mjs']) fs.writeFileSync(path.join(r.root, name), git('show', ':' + name));
+  const untouched = git('show', ':att/same.mjs');
   // Windows looks in this folder first. load.mjs must start the installed Git all the same.
   if (process.platform === 'win32') fs.copyFileSync(path.join(process.env.SystemRoot, 'System32', 'whoami.exe'), path.join(r.root, 'git.exe'));
   const out = tmp('load-lfs-out');
   ok(r.load(out));
-  assert.deepEqual(readJson(path.join(out, 'load.json')).restored, [{ path: 'att/capture.mjs', restored: true }]);
+  assert.deepEqual(readJson(path.join(out, 'load.json')).restored, [{ path: 'att/capture.mjs', restored: true }, { path: 'same.mjs', restored: true }]);
+  assert.equal(fs.readFileSync(path.join(r.root, 'same.mjs'), 'utf8'), 'root');
+  assert.equal(fs.readFileSync(path.join(r.root, 'att/same.mjs'), 'utf8'), untouched);
   assert.equal(fs.readFileSync(path.join(r.root, 'att/capture.mjs'), 'utf8'), '// capture');
 });
 
@@ -382,6 +386,36 @@ function reviewDir(label, { kind, frames } = {}) {
 }
 const review = (over = {}, all = []) => ({ verdict: 'PASS', imagesViewed: true, framesViewed: all, criteria: [], findings: [], denseChecks: [], unwatched: [], unheard: [], listening: '', jev: [], selection: { recommend: 'select', reason: 'x' }, ...over });
 const save = (dir, value) => node([SAVE, dir, 'review'], { input: JSON.stringify(value) });
+
+test('linked terminal text and render inputs cannot support selection', { skip: !ffmpeg }, t => {
+  const recording = recordingRun('safe-video');
+  const render = renderRun('safe-lists', { second: framemd5(24) });
+  for (const [run, pointer] of [[recording, '/text'], [render, '/inputs/0']]) {
+    const pin = { path: 'att/linked.txt', sha256: 'a'.repeat(64) };
+    try {
+      fs.symlinkSync(path.join(base, 'outside.txt'), path.join(run.root, pin.path), 'file');
+    } catch (e) {
+      if (['EPERM', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP'].includes(e.code)) return t.skip('file links unavailable');
+      throw e;
+    }
+    const request = readJson(path.join(run.root, 'att/run/request.json'));
+    if (run === recording) request.text = pin;
+    else request.inputs = [pin];
+    run.request(request);
+    const { dir, all } = reviewDir('linked-pin');
+    fs.unlinkSync(path.join(dir, 'load.json'));
+    ok(run.load(dir));
+    const load = readJson(path.join(dir, 'load.json'));
+    assert.deepEqual(load.pinned.find(p => p.pointer === pointer), { ...pin, pointer, bytes: null, state: 'unsafe-path' });
+    ok(node([FRAMES, dir], { cwd: run.root }));
+    const frames = readJson(path.join(dir, 'frames.json'));
+    if (run === recording) all.push(...frames.distinct.map(d => d.path));
+    else assert.equal(frames.reproduced, true);
+    refused(save(dir, review({}, all)), /unsafe-path/);
+    refused(save(dir, review({ verdict: 'BLOCKED' }, all)), /select/);
+    ok(save(dir, review({ verdict: 'BLOCKED', unwatched: [pointer], selection: { recommend: 'reject', reason: 'unsafe-path' } }, all)));
+  }
+});
 
 test('save: a render passes only when frames.json shows it reproduced', () => {
   for (const frames of [{ kind: 'render', reproduced: null, reason: 'no rerender' }, { kind: 'render', reproduced: false, reason: 'renderer differs', differing: [] }, undefined]) {

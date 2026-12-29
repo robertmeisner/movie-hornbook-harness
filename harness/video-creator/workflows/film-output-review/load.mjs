@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { artifact, inside, insidePath } from './paths.mjs';
 
 const [outDir, message = ''] = process.argv.slice(2);
 const die = (m) => { console.error(`load: ${m}`); process.exit(1); };
@@ -14,17 +15,12 @@ if (!outDir) die('usage: node load.mjs <artifactsDir> <message>');
 const root = process.cwd();
 const words = message.trim().split(/\s+/).filter(Boolean);
 if (!words.length) die('the run message must name a folder in the repository, for example reports/production/<batch>/<clip>/attempt-02');
-const inside = (rel, label) => {
-  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) die(`${label} must be a relative path inside the repository: ${rel}`);
-  const abs = path.resolve(root, rel);
-  if (!abs.startsWith(root + path.sep)) die(`${label} is outside the repository: ${rel}`);
-  return abs;
-};
+const checked = rel => inside(rel) ?? die('unsafe path or link outside the repository: ' + rel);
 const folder = words[0].replace(/\\/g, '/').replace(/\/$/, '');
-const folderAbs = inside(folder, 'folder');
+const folderAbs = insidePath(folder) ?? die('unsafe path or link outside the repository: ' + folder);
 if (!fs.existsSync(folderAbs) || !fs.statSync(folderAbs).isDirectory()) die(`folder not found: ${folder}`);
 const criteria = words[1] ? words[1].replace(/\\/g, '/') : null;
-if (criteria && !fs.existsSync(inside(criteria, 'criteria file'))) die(`criteria file not found: ${criteria}`);
+if (criteria && !fs.statSync(checked(criteria), { throwIfNoEntry: false })?.isFile()) die('criteria file not found: ' + criteria);
 
 const POINTER = 'version https://git-lfs.github.com/spec/v1';
 const isPointer = (abs) => {
@@ -34,18 +30,23 @@ const isPointer = (abs) => {
 process.env.NoDefaultCurrentDirectoryInExePath = '1'; // else Windows starts a git.exe of the film project before the installed one
 const git = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
 const restore = (rels) => {
-  const pointers = rels.filter((r) => fs.existsSync(path.join(root, r)) && isPointer(path.join(root, r)));
+  const pointers = rels.filter(r => fs.existsSync(checked(r)) && isPointer(checked(r)));
   if (!pointers.length) return [];
+  // LFS treats a bare basename as a match at any depth, and pull splits on commas.
+  const literal = r => {
+    const name = path.relative(root, checked(r)).replace(/\\/g, '/');
+    if (/[,*?\[\]\r\n]/.test(name) || /^[!#]/.test(name) || name.trim() !== name) die('ambiguous LFS path: ' + r);
+    return '/' + name;
+  };
   // Restore only the named files: first from the local LFS store, then by a fetch limited to them.
-  git('lfs', 'checkout', '--', ...pointers);
-  const still = pointers.filter((r) => isPointer(path.join(root, r)));
-  if (still.length) git('lfs', 'pull', `--include=${still.join(',')}`, '--exclude=');
-  return pointers.map((r) => ({ path: r, restored: !isPointer(path.join(root, r)) }));
+  git('lfs', 'checkout', '--', ...pointers.map(literal));
+  const still = pointers.filter(r => isPointer(checked(r)));
+  if (still.length) git('lfs', 'pull', '--include=' + still.map(literal).join(','), '--exclude=');
+  return pointers.map(r => ({ path: r, restored: !isPointer(checked(r)) }));
 };
 const sha = (abs) => crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
 
-const requestRel = fs.existsSync(path.join(folderAbs, 'run', 'request.json')) ? `${folder}/run/request.json`
-  : fs.existsSync(path.join(folderAbs, 'request.json')) ? `${folder}/request.json` : null;
+const requestRel = [folder + '/run/request.json', folder + '/request.json'].find(r => fs.existsSync(checked(r)));
 if (!requestRel) die(`no request.json in ${folder}/run/ or ${folder}/`);
 let request;
 try { request = JSON.parse(fs.readFileSync(path.join(root, requestRel), 'utf8')); } catch (e) { die(`${requestRel} is not valid JSON: ${e.message}`); }
@@ -104,16 +105,18 @@ const pinned = [];
 (function walk(v, at) {
   if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}/${i}`));
   else if (v && typeof v === 'object') {
-    if (typeof v.path === 'string' && typeof v.sha256 === 'string' && /^[a-f0-9]{64}$/.test(v.sha256)) pinned.push({ pointer: at, path: v.path.replace(/\\/g, '/'), sha256: v.sha256, bytes: v.bytes ?? null });
+    if (typeof v.path === 'string' && typeof v.sha256 === 'string' && /^[a-f0-9]{64}$/.test(v.sha256)) pinned.push({ pointer: at, path: v.path.replaceAll(path.sep, '/'), sha256: v.sha256, bytes: v.bytes ?? null });
     for (const [k, x] of Object.entries(v)) walk(x, `${at}/${k}`);
   }
 })(request, '');
 
-const unique = [...new Set([...pinned.map((p) => p.path), ...original, ...(criteria ? [criteria] : [])])].filter((r) => !path.isAbsolute(r) && !r.split('/').includes('..'));
+const JEV_MARKER = '.archon/workflows/hornbook/.shared/jev.json';
+const marker = checked(JEV_MARKER);
+const unique = [...new Set([...pinned.map(p => p.path).filter(r => inside(r)), ...original, ...(criteria ? [criteria] : [])])];
 const restored = restore(unique);
 const files = pinned.map((p) => {
-  const abs = path.join(root, p.path);
-  if (path.isAbsolute(p.path) || p.path.split('/').includes('..')) return { ...p, state: 'unsafe-path' };
+  const abs = inside(p.path);
+  if (!abs) return { ...p, state: 'unsafe-path' };
   if (!fs.existsSync(abs)) return { ...p, state: 'missing' };
   if (isPointer(abs)) return { ...p, state: 'lfs-pointer' };
   const actual = sha(abs);
@@ -122,10 +125,9 @@ const files = pinned.map((p) => {
 const originals = original.map((r) => ({ path: r, bytes: fs.statSync(path.join(root, r)).size, sha256: isPointer(path.join(root, r)) ? null : sha(path.join(root, r)), lfsPointer: isPointer(path.join(root, r)) }));
 const summary = Object.fromEntries(['match', 'mismatch', 'missing', 'lfs-pointer', 'unsafe-path'].map((s) => [s, files.filter((f) => f.state === s).length]));
 // hb writes this marker only when the project sets "jev": true; without it no step may call Jev.
-const JEV_MARKER = '.archon/workflows/hornbook/.shared/jev.json';
 let jevEnabled = false;
-try { jevEnabled = JSON.parse(fs.readFileSync(path.join(root, JEV_MARKER), 'utf8')).enabled === true; } catch { jevEnabled = false; }
+try { jevEnabled = JSON.parse(fs.readFileSync(marker, 'utf8')).enabled === true; } catch { jevEnabled = false; }
 const record = { kind, folder, request: requestRel, requestSha256: sha(path.join(root, requestRel)), criteria, originals, pinned: files, restored, summary, jev: { enabled: jevEnabled, marker: JEV_MARKER }, loadedAt: new Date().toISOString() };
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'load.json'), JSON.stringify(record, null, 2) + '\n');
+fs.writeFileSync(artifact(outDir, 'load.json'), JSON.stringify(record, null, 2) + '\n');
 console.log(JSON.stringify({ kind, folder, request: requestRel, originals: originals.length, pinned: files.length, summary, jev: jevEnabled }));

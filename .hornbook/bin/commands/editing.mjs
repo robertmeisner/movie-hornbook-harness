@@ -8,16 +8,17 @@ import { privateEmails } from '../lib/private-email.mjs';
 import { REPAIR_MARKER, fixesHow, fixesRefusal, foundWhen, repairLine } from '../lib/fixes.mjs';
 import { CHECKLIST, EFFORTS, TASK_SIZES, appendNote, canonical, cardSize, markerGaps, normalizeText, normativeValues, parseTask, renderSkeleton, SECTIONS, setField, taskFileName, taskVersion, validHead, withExactWords } from '../lib/format.mjs';
 import { RECOVERY, assertCheckoutRoute, assertNotElsewhere, checkoutHead, fetchLedger, git } from '../lib/ledger.mjs';
-import { byOrdinal, expectedChildren, parallelSettings, outsideRepository, pathHolders, pathOverlap, refuse, withAdditive } from '../lib/groom.mjs';
+import { byOrdinal, expectedChildren, parallelSettings, outsideRepository, pathHolders, pathOverlap, patternReservation, refuse, withAdditive } from '../lib/groom.mjs';
 import { childReceipts, childTask, draftNames, hash32, roundEvidence, rewritePlaceholders, splitHash } from '../lib/split.mjs';
 import { CLOSED, ROLE_FIELDS, STAGE, countedReceipts, effectiveRoles, makeActor, matchesResponsibility, ownerOf, roleDefaults, snapshotFile, versionSnapshot, withOwner } from '../lib/state.mjs';
 import { MAX_REQUEST_CHARS, callJev, improvementAnswers, improvementRequest, judgeCause, oneLine, requestSize, scrub, timeoutFrom } from '../lib/jev.mjs';
 import { applyView, decisionOf, recordOf } from '../lib/acceptance.mjs';
 import { statePath, stateRel, currentWorkflow } from '../lib/names.mjs';
 import { guardWorkflowWrite } from '../lib/remotes.mjs';
-import { assertRemoteBranch, assertTaskTarget, blankTaskTarget, cache, call, chatLimits, chatWords, coordinatorFor, creationBranches, emailRefusal, fileIdea, followRedaction, goalFitHow, guardWrite, holderOf, improvementDuplicate, lessonPlan, load, newIdea, newReceipt, openTasks, out, ownerHolder, ownerWrite, print, printNext, readJson, roleFor, setMetaField, sharedNotes, TARGET_FIELDS, task, write } from '../task.mjs';
+import { assertRemoteBranch, assertTaskTarget, blankTaskTarget, cache, call, chatLimits, chatWords, coordinatorFor, creationBranches, defaultBranch, emailRefusal, fileIdea, followRedaction, goalFitHow, guardWrite, holderOf, improvementDuplicate, LEDGER_COMMIT, lessonPlan, load, newIdea, newReceipt, openTasks, out, ownerHolder, ownerWrite, print, printNext, readJson, roleFor, setMetaField, sharedNotes, TARGET_FIELDS, task, write } from '../task.mjs';
 import { joinEdit, sectionInner, setSection } from '../lib/merge-card.mjs';
 import { unknownGoals } from '../lib/goals.mjs';
+import { roleSourceFile } from '../lib/role-sources.mjs';
 
 // Compare ownership case-insensitively on Windows without changing the ledger's historical claim rules.
 // The value a split child takes for a role its parent handed over, or null when none is independently authorized.
@@ -245,6 +246,42 @@ function notePlainWords(id, card) {
   }
 }
 
+// The successful attempt already has the saved cards and settings, even if the checkout fell behind.
+function printCreated(opts, model, data, applied) {
+  const ids = data.ids ?? [data.id];
+  const configured = defaultBranch(model);
+  const source = opts.sourceTask === undefined ? null : task(model, opts.sourceTask);
+  const targets = ids.map((id) => {
+    const { meta } = task(model, id);
+    const target = (field) => {
+      const value = meta[field];
+      if (!source) return { value, origin: 'default' };
+      if (value === source.meta[field]) return { value, origin: 'source' };
+      return { value, origin: 'retired', retiredValue: source.meta[field] };
+    };
+    return { id, defaultBranch: configured, sourceTask: source?.id, baseline: target('baseline'), integration: target('integration') };
+  });
+  print(opts, { ...data, targets }, () => {
+    const lines = [`created ${ids.join(', ')}`];
+    if (data.id && !opts.out) {
+      lines.push(`file: backlog/${task(model, data.id).file}`);
+      const roles = Object.entries(applied).map(([role, value]) => `${role} ${value}`);
+      if (roles.length) lines.push(`roles from the project's defaults: ${roles.join(', ')}`);
+    }
+    for (const row of targets) {
+      for (const field of TARGET_FIELDS) {
+        const { value, origin, retiredValue } = row[field];
+        const label = field === 'baseline' ? 'grooming baseline' : 'integration branch';
+        const from = origin === 'default' ? 'project default' : origin === 'source' ? `from ${row.sourceTask}`
+          : `project default replaces retired ${retiredValue} from ${row.sourceTask}`;
+        const line = `${row.id} ${label}: ${value} (${from})`;
+        lines.push(value === configured ? line : `warning: ${line}, project default is ${configured}`);
+      }
+    }
+    return lines.join('\n');
+  });
+}
+
 export default {
 
   new(opts) {
@@ -287,11 +324,12 @@ export default {
           const card = parseTask(text);
           // A complete card needs no save before its review, so filing records its drafter; `filed` keeps it an idea.
           const complete = card.sections.scope && card.sections.acceptance.length;
-          return [[`tasks/${taskFileName(meta.id, meta.title)}`, text], ...(complete ? [newReceipt('draft', meta.id, { taskVersion: taskVersion(card), filed: true }, actor, 'drafter')] : [])];
+          return [[`tasks/${taskFileName(meta.id, meta.title)}`, text], roleSourceFile(meta, opts),
+            ...(complete ? [newReceipt('draft', meta.id, { taskVersion: taskVersion(card), filed: true }, actor, 'drafter')] : [])];
         });
         return { message: `New ${result.join(', ')}${words}`, result, changes };
       });
-      return print(opts, { ids: res.result }, `created ${res.result.join(', ')}`);
+      return printCreated(opts, res.after, { ids: res.result });
     }
     const title = opts._.join(' ');
     if (!title) throw new Error('usage: new <title> --as <actor>');
@@ -314,16 +352,11 @@ export default {
         ordinal: opts.ordinal ? Number(opts.ordinal) : Math.max(0, ...ordinals) + 1, po: opts.po ?? defaults.po ?? '', owner: opts.owner ?? defaults.owner ?? '', coordinator: opts.coordinator ?? defaults.coordinator ?? '', implementer: opts.implementer ?? defaults.implementer ?? '', ...creationBranches(model, opts.sourceTask), environment: '', paths: [], permissions: '' };
       if (!opts.noFetch) assertRemoteBranch(meta.integration, opts.sourceTask);
       if (opts.priority !== undefined) meta.priority = opts.priority;
-      return { message: `New ${id}${words}`, result: id, changes: [[`tasks/${taskFileName(id, title)}`, renderSkeleton(meta, { description })]] };
+      return { message: `New ${id}${words}`, result: id, changes: [
+        [`tasks/${taskFileName(id, title)}`, renderSkeleton(meta, { description })], roleSourceFile(meta, opts),
+      ] };
     });
-    print(opts, { id: res.result, ledger: res.commit }, `created ${res.result}`);
-    // Text only: where the file is and which roles the project's defaults filled in.
-    if (!opts.json && !opts.out) {
-      const file = res.after?.tasks.get(res.result)?.file;
-      if (file) out('stdout', `file: backlog/${file}\n`);
-      const roles = Object.entries(applied).map(([role, value]) => `${role} ${value}`);
-      if (roles.length) out('stdout', `roles from the project's defaults: ${roles.join(', ')}\n`);
-    }
+    printCreated(opts, res.after, { id: res.result, ledger: res.commit }, applied);
     printNext(opts, [res.result], actor, res.after);
   },
 
@@ -717,7 +750,7 @@ export default {
     const head = checkoutHead(call.project, dir);
     const snap = cache().snapshot(head);
     const saved = new Map([[rel, typedText]]);
-    let taken = [];
+    let taken = [], savedPaths;
     const tellTaken = () => { if (taken.length) out('stderr', `note: ${id}: taken over from the ledger: ${taken.join(', ')}\n`); };
     const prepare = (model) => {
       const current = model.tasks.get(id);
@@ -739,6 +772,7 @@ export default {
       // A card nobody edited keeps its bytes; every other one is stored with a head that each YAML reader accepts.
       if (ledger !== content) content = validHead(content);
       if (current && ledger === content && current.file === rel) {
+        savedPaths = current.meta.paths;
         // An unchanged file gets only the copies the ledger does not hold yet: its status, and its ticks and record where
         // the receipts differ (an older release may have left them). The view runs in write(), so a changed tick is noted.
         const stage = model.derived(id).stage;
@@ -750,6 +784,7 @@ export default {
       const changes = [[rel, content]];
       if (current && current.file !== rel) { changes.push([current.file, null]); saved.set(current.file, null); }
       const parsed = parseTask(content);
+      savedPaths = parsed.meta.paths;
       for (const field of TARGET_FIELDS) {
         const value = parsed.meta[field];
         if (blankTaskTarget(value)) continue;
@@ -828,6 +863,10 @@ export default {
     let res;
     try { res = write(opts, actor, prepare, saved, fetched); } catch (e) { if (e.dryRun) tellTaken(); throw e; }
     tellTaken();
+    for (const raw of Array.isArray(savedPaths) ? savedPaths : []) {
+      const note = patternReservation(raw);
+      if (note) out('stderr', `note: ${id}: ${note}\n`);
+    }
     if (res.viewed.has(id)) out('stderr', `note: ${id}: the ticks and Final Summary record were set from the owner's acceptance in the ledger, not as saved\n`);
     print(opts, { id, version: res.result ?? null, ledger: res.commit, unchanged: !!res.unchanged }, res.unchanged ? `${id} unchanged` : `saved ${id}`);
     if (!res.unchanged) printNext(opts, [id], actor, res.after ?? undefined);
@@ -885,12 +924,17 @@ export default {
     if (process.platform === 'win32' && keys.some((p) => p.split('/').some((part) => /[:]|[ .]$/.test(part)))) throw new Error('path-ownership cannot resolve ambiguous Windows file names');
     const commit = fetchLedger(call.project, call.route);
     if (!commit) throw new Error('path-ownership cannot read the current ledger');
-    const model = load({ ...opts, ref: commit });
+    const model = load({ ...opts, [LEDGER_COMMIT]: commit });
     if (model.errors.length) throw new Error(`path-ownership cannot determine all claims: ${model.errors.join('; ')}`);
     task(model, id);
     const holders = pathHolders(model);
     const own = model.derived(id);
-    if (!holders.some((h) => h.id === id) && !(own.stage === 'VERIFY' && own.claim)) throw new Error(`path-ownership cannot find an active path claim for ${id}`);
+    const eligible = !own.claim && ['IDEA', 'REFINING', 'READY'].includes(own.stage);
+    if (opts.prospective) {
+      if (!eligible) throw new Error('--prospective needs an unclaimed task at IDEA, REFINING or READY');
+    } else if (!holders.some((h) => h.id === id) && !(own.stage === 'VERIFY' && own.claim)) {
+      throw new Error(`path-ownership cannot find an active path claim for ${id}${eligible ? '. Add --prospective to preview planned paths' : ''}`);
+    }
     const { exclusive } = parallelSettings(model.hb);
     const root = fs.realpathSync(call.project);
     const inside = (list) => list.filter((p) => !outsideRepository(root, p));
@@ -899,14 +943,22 @@ export default {
     for (const p of [...keys, ...compared.flatMap((h) => h.paths), ...exclusive]) checkOwnershipPath(call.project, p);
     const rows = keys.map((p) => {
       const matches = compared.filter((h) => h.id !== id).flatMap((h) => {
-        const overlap = ownershipOverlap([p], h.paths, exclusive);
-        return overlap.blocking.length ? [{ task: h.id, status: 'blocked' }] : overlap.shared.length ? [{ task: h.id, status: 'shared' }] : [];
+        // A preview names each matching entry in its original spelling. Claimed reads group by holder.
+        const groups = opts.prospective ? h.paths.map((path) => [path]) : [h.paths];
+        return groups.flatMap((entries) => {
+          const { blocking, shared } = ownershipOverlap([p], entries, exclusive);
+          if (!blocking.length && !shared.length) return [];
+          return [{ task: h.id, status: blocking.length ? 'blocked' : 'shared', ...(opts.prospective && { path: entries[0] }) }];
+        });
       });
       const status = matches.some((h) => h.status === 'blocked') ? 'blocked' : matches.length ? 'shared' : 'clear';
       return { path: p || '.', status, holders: matches, reason: null };
     });
-    print(opts, { ledger: model.commit, task: id, advisory: true, paths: rows, outside }, () => [
-      ...rows.map((r) => `${r.path}: ${r.status}${r.reason ? ` (${r.reason})` : ''}${r.holders.length ? ` ${r.holders.map((h) => `${h.task}:${h.status}`).join(', ')}` : ''}`),
+    const preview = opts.prospective && { prospective: true, stage: own.stage };
+    const holder = (h) => `${h.task}:${h.status}${preview ? ' ' + h.path : ''}`;
+    print(opts, { ledger: model.commit, task: id, advisory: true, ...preview, paths: rows, outside }, () => [
+      ...(preview ? [`Advisory preview for ${id} (${own.stage}) at ${model.commit}`] : []),
+      ...rows.map((r) => `${r.path}: ${r.status}${r.reason ? ` (${r.reason})` : ''}${r.holders.length ? ` ${r.holders.map(holder).join(', ')}` : ''}`),
       ...outside.map((p) => `note: ${p} is outside the repository and is not compared`),
     ].join('\n'));
   },

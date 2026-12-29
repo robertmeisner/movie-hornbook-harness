@@ -14,11 +14,39 @@ A proven interrupted attempt is retained under `post-fix/<round>.interrupted-<un
 
 ### Weighing findings
 
+For a manual `hb task record APP-1 grill` or `hb task record APP-1 review`, give each finding an explanation in `text`. For example, use `{"id":"F1","severity":"blocker","text":"The table omits the June totals."}`. If any `text` is missing, blank or something other than a string, hb names the finding and saves no receipt. Correct the file and submit it again. A `body` field cannot supply the explanation.
+
+**Passing a review to the coordinator.** Every successful `hb task record` write gives you the path of your own file in the backlog ledger, even when another reviewer finishes at the same time. Copy the path after `receipt:` on the line before the next step.
+
+```text
+recorded review for APP-1
+receipt: receipts/APP-1/20261228T095323249Z-review-c9a4a021.json
+```
+
+With `--json`, read the same path from `"receipt": "receipts/APP-1/20261228T095323249Z-review-c9a4a021.json"`. Give the coordinator the path and the finding ID. To accept `F1`, the coordinator can use them in separate fields in the file for `hb task record APP-1 adjudication --file decision.json --as <coordinator>`.
+
+```json
+{
+  "subject": "code",
+  "dispositions": [{
+    "receipt": "receipts/APP-1/20261228T095323249Z-review-c9a4a021.json",
+    "finding": "F1",
+    "disposition": "accepted"
+  }]
+}
+```
+
+**Reading an older finding.** In a local project checkout, run `hb task findings APP-1 --subject task --json` for the card or use `--subject code` for the delivered work. For a blocker or advice item without usable text, the plain answer points to the local receipt and finding ID. The severity and its effect on the task stay the same.
+
+1. In JSON, show `findings[].displayText` when present, otherwise `findings[].text`. The original selection's `text` and `hash` still bind the decision. For advice, read `advice[].text`.
+2. Match the item's `receipt` to a row in `hb task history APP-1 --json`. History summarizes the receipt.
+3. Run `git show "<ledger>:<receipt>"` in the same checkout. Substitute the full `ledger` commit from **findings** and the receipt path, leaving off the `#F1` suffix. Look for ID `F1` inside the original record. This works even if the private workflow ledger has since advanced.
+
 For [private workflow routing](tasks.md#private-workflow-remote), the task component selects the task head and checks integration reachability using the configured private route. Use the refs printed by `hb task next-step` for an independent review. The managed recheck and adjudication procedures below require a release that supports those workflows on the selected route.
 
 Every blocker finding from a Grill, a task recheck, a code review or a code recheck needs a decision from the coordinator before the task can move on. A workflow can prepare that decision, but only the coordinator makes it, except that `hb pump` run by the task's coordinator under `pumpConfirm` confirms a weighing that accepts every new blocker of a repair recheck (see [A repair recheck that finds a blocker](pump-recheck-repair.md)). A blocker in a task's text needs no decision once its reviewer's exact words are put in with `hb task edit --apply` (see [Put a reviewer's exact words into a card](tasks.md#put-a-reviewers-exact-words-into-a-card)). Should, nit and advice findings never need one: they stay on their receipt, and `hb task findings <id> --subject code` lists those of the counted code reviews and rechecks as advice, with receipt and ID, for the coordinator, who may keep one with `hb task lesson` or file a follow-up. A fault that is older than the change under review never holds that change up: the reviewer records it as such advice, its text beginning `older than this change:`, and the coordinator files it as a task of its own when it is worth doing. A groom lists the earlier should findings of the task's grills and task rechecks that nobody decided for its reviewers to recheck: one leaves the advice list once a later round's reviewer names it resolved, but it never keeps a round open and never enters the round-0 `synthesis.json`. On a task groomed by hand, a later counted Grill or task recheck recorded by hand for the current version, by a reviewer independent of its authors, clears the earlier should findings it names by full reference in `rechecked` and does not report again; it never clears a blocker, and naming nothing clears nothing.
 
-A finding's severity is one of three words: `blocker`, `should` or `nit`. `hb task record` refuses a Grill, recheck or review that uses any other word, such as `major` or `Blocker`, names the finding and records nothing; write one of the three words and record it again. It also refuses a verdict other than `approve` (in any letter case) when nothing in the file holds the task back, that is, no finding is a blocker and `coverage` reports no earlier finding as `unresolved`: mark what must change as a blocker, or approve. A file without a verdict is recorded. An older finding with another word still counts as it did and holds nothing back: `hb task findings` lists it as advice, with its word and the remark that no gate counts it, and the PO can [answer](#answering-a-finding-with-a-dated-note) one on the task text.
+A finding's severity is one of three words: `blocker`, `should` or `nit`. `hb task record` refuses a Grill, recheck or review that uses any other word, such as `major` or `Blocker`, names the finding and records nothing; write one of the three words and record it again. It also refuses a verdict other than `approve` (in any letter case) when nothing in the file holds the task back, that is, no finding is a blocker and `coverage` reports no earlier finding as `unresolved`: mark what must change as a blocker, or approve. A valid file can omit the verdict. An older finding with another word still counts as it did and holds nothing back: `hb task findings` lists it as advice, with its word and the remark that no gate counts it, and the PO can [answer](#answering-a-finding-with-a-dated-note) one on the task text.
 
 For a task you deliver, at IMPLEMENTING, REVIEW or VERIFY, `hb deliver` prepares it. A call that starts with open findings, made by the task's coordinator or a delegate it recorded, launches `hornbook-adjudicate` for the subject the stop names (code findings when any is open, otherwise task findings), waits for it and returns `confirmation-required`: the run id, each finding's proposed disposition and reason, the proposal's sha256 and the one command that confirms it. The weighing is a launch like the build, so under the default `auto` setting it checks capacity; under `declared` the call needs `--admission` (one typed admission covers that launch). It writes nothing to the ledger:
 
@@ -94,6 +122,24 @@ The run captures one target before Archon starts: the task's current version for
 A code recheck compares against the latest proven full review, so a repair does not start the loop over when the reviewer finds something new in code an earlier independent review already read in full. When the reviewer reads the whole change from the task's batch baseline to the head, merges included, it answers `wholeChangeRead: true`, and the confirmed receipt records `reviewedRange: { base, head, merges }` as proof. The next code recheck captures the latest eligible proof as `covered` in `selection.json` (only a hornbook-recheck confirmation counts: not an in-run review, a hand-recorded recheck, one by an implementer, one from another batch baseline or merge list, one whose head is not an ancestor of the target, or a receipt recorded before this rule), or records that none exists and reviews the whole change as before. With a `covered` head, a new blocker must come from the change since it (`git diff <covered.head> <head>`), from a merge the proof did not cover (a conflict resolution included), or be irreversible data or security loss reachable from an input; any other new defect in covered code is kept as a should finding. A defect a merge only inherited from an integration parent is outside the review. The reviewer still reads the whole change and answers every selected finding, unless only integration-branch merges, or the merge a landing made of the task branch (by `hb lane prep` or `hornbook-integrate`), follow the last independent review or code recheck and no finding is selected: then it reads each merge's own resolution (`git show --remerge-diff <merge>`), `selection.json` carries `mergeScope: { from, merges }`, and the recheck answers `wholeChangeRead: false` and records no `reviewedRange` while still covering the head. The final gate and confirmation keep the proof the run captured: they refuse it when it no longer counts or the batch baseline changed, and a newer proof recorded meanwhile neither refuses nor replaces it. When the merged branch lands after the run captured its target, so that only the merges would now be asked for, a finished review that was asked for the whole change and read it still counts at confirmation, and its receipt records `reviewedRange`; a review of the merges alone never counts for a change that must be read whole. A batch baseline or merge list that cannot be read stops the run before it starts. The workflow never writes the ledger. Inspect the proposal with `hb run --check <run-id> --as claude:me` and confirm its sha256 with `--digest <sha256>`, as [Weighing findings](#weighing-findings) describes; confirmation records one recheck receipt naming the run and reviewer. If the target or a source finding moved before confirmation, nothing is recorded; run it again.
 
 If the recheck workflow is broken, record that in the task and fix the workflow through a task. Do not replace it with a host subagent or another provider: that would bypass the model configuration it exists to apply.
+
+#### Link a corrected requirement to its Grill
+
+Use the [managed recheck](#rechecking-a-repaired-version) for a task that needs another review. The independent reviewer checks the amended task and the coordinator inspects and confirms the proposal. Only a code review or code recheck uses `coverage`.
+
+If `hb task record` or `hb task record-batch` refuses a task recheck with `coverage`, nothing was written. For an authorized retry, omit the entire `coverage` field from the task recheck. Keep `subject` set to `task` and use the amended `taskVersion` the independent reviewer actually checked. A reviewer recording by hand uses their own identity. For a batch, the authorized recorder must preserve the real run, node and reviewer identity.
+
+The coordinator or PO can keep a separate trace in Implementation Notes. Replace the placeholders below with the actual receipt path, finding ID, full task versions and your own actor.
+
+1. Find the original Grill receipt and finding ID in `hb task findings DH-1 --subject task`. Use `hb task history --task DH-1 --json` to locate the Grill if it has left the open list.
+2. Run `hb task show DH-1 --json`. Its top-level `version` is the amended version. Use its `ledger` commit in `git show "<ledger>:<receipt>"` and read the Grill's `taskVersion` for the old version. Check the finding ID in that receipt.
+3. Add a plain lesson without `--answers`.
+
+   ```sh
+   hb task lesson "<receipt>#<finding> <old version> to <amended version>" --task DH-1 --as <your actor>
+   ```
+
+The note leaves the task version and findings unchanged. It supplies no coverage, disposition or recheck. In an independent hand Grill or task recheck, `rechecked` lists full references such as `<receipt>#S2` for findings the reviewer checked and found resolved. This clears only the named `should` advice that the reviewer did not report again. Naming a blocker by hand leaves it open for [adjudication](#weighing-findings) or the other [ways to settle a task finding](../workflows.md#hornbook-groom-refine-a-task).
 
 ### Answering a finding with a dated note
 

@@ -8,21 +8,22 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { selectExpression } from './select.mjs';
+import { artifact, inside } from './paths.mjs';
 import { labelFile, writes, NO_FONT } from './font.mjs';
 
 const [outDir] = process.argv.slice(2);
 const die = (m) => { console.error(`grid: ${m}`); process.exit(1); };
 if (!outDir) die('usage: node grid.mjs <artifactsDir>');
-const load = JSON.parse(fs.readFileSync(path.join(outDir, 'load.json'), 'utf8'));
+const load = JSON.parse(fs.readFileSync(artifact(outDir, 'load.json'), 'utf8'));
 const VIDEO = /\.(mp4|mov|webm)$/i;
 const STILL = /\.(png|jpe?g)$/i;
 const original = load.originals.find((o) => VIDEO.test(o.path)) ?? load.originals.find((o) => STILL.test(o.path));
 if (!original) die('load.json names no returned video or still original (original.mp4, .mov, .webm, .png, .jpg or .jpeg); an audio original needs a listening review');
 if (original.lfsPointer) die(`${original.path} is still an LFS pointer; the load step could not restore it`);
 const still = !VIDEO.test(original.path);
-const source = path.resolve(original.path);
+const source = inside(original.path) ?? die('unsafe original path or link');
 // Absolute, so every path in manifest.json names the same file whatever the reader's working folder.
-const dest = path.resolve(outDir, 'grid');
+const dest = artifact(outDir, 'grid');
 if (fs.existsSync(dest)) die(`${dest} already exists`);
 for (const sub of ['', 'samples', 'labels', 'tiles', 'sheets']) fs.mkdirSync(path.join(dest, sub), { recursive: true });
 
@@ -47,7 +48,7 @@ if (!stream) die(still ? 'the original has no image stream' : 'the original has 
 if (still) {
   // An animated image is not a still: only a png or jpeg image stream is treated as one frame.
   if (!['png', 'mjpeg'].includes(stream.codec_name)) die(`${original.path} decodes as ${stream.codec_name}, not a still png or jpeg image`);
-  run('ffmpeg', ['-hide_banner', '-v', 'error', '-nostdin', '-i', source, '-frames:v', '1', 'samples/native-0001.png']);
+  run('ffmpeg', ['-hide_banner', '-v', 'error', '-nostdin', '-i', source, '-map', '0:v:0', '-frames:v', '1', 'samples/native-0001.png']);
   fs.copyFileSync(f('samples', 'native-0001.png'), f('first-native.png'));
   fs.copyFileSync(f('samples', 'native-0001.png'), f('last-native.png'));
   const frame = (p) => ({ index: 0, pts: null, time: null, sample: f('samples', 'native-0001.png'), path: p, sha256: sha(p) });
@@ -78,7 +79,7 @@ for (let half = 0; frames[0].time + half / 2 <= frames.at(-1).time; half++) {
 }
 const selected = [...new Set([0, ...grid.map((x) => x.index), frames.length - 1])].sort((a, b) => a - b);
 if (selected.length >= 1000) die('more than 999 sampled frames; extract in chunks');
-run('ffmpeg', ['-hide_banner', '-v', 'error', '-nostdin', '-i', source, '-vf', `select=${selectExpression(selected)}`, '-fps_mode', 'passthrough', 'samples/native-%04d.png']);
+run('ffmpeg', ['-hide_banner', '-v', 'error', '-nostdin', '-i', source, '-map', '0:v:0', '-vf', `select=${selectExpression(selected)}`, '-fps_mode', 'passthrough', 'samples/native-%04d.png']);
 const sampled = fs.readdirSync(f('samples')).filter((n) => /^native-\d+\.png$/.test(n)).sort();
 if (sampled.length !== selected.length) die(`expected ${selected.length} sampled frames, found ${sampled.length}`);
 const paths = new Map(selected.map((n, i) => [n, f('samples', sampled[i])]));

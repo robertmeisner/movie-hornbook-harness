@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { find, main } from './film-tools.mjs';
+import { candidates, find, main } from './film-tools.mjs';
 
 const ROOT = mkdtempSync(path.join(process.env.HB_TEST_TMP || tmpdir(), 'film tools '));
 after(() => rmSync(ROOT, { recursive: true, force: true }));
@@ -109,18 +109,51 @@ test('the list says what is not on PATH, and what the film scripts then need', (
   assert.match(out.at(-1), /call ffmpeg and ffprobe by name/);
 });
 
-test('the command works through a linked folder and names real files on this computer', () => {
+test('the linked command lists known files even when a later probe would choose a different Python', () => {
   const linked = path.join(ROOT, 'linked');
   symlinkSync(path.dirname(fileURLToPath(import.meta.url)), linked, process.platform === 'win32' ? 'junction' : 'dir');
-  const run = (...args) => spawnSync(process.execPath, [path.join(linked, 'film-tools.mjs'), ...args], { encoding: 'utf8', windowsHide: true });
+  const folder = path.join(ROOT, 'known tools');
+  const exe = (name) => path.join(folder, process.platform === 'win32' ? name + '.exe' : name);
+  const env = { PATH: folder, SystemRoot: process.env.SystemRoot };
+  const first = install(exe('python3'), false);
+  const fallback = install(exe('python'));
+  const blender = install(exe('blender'));
+  const browser = install(exe('chromium'));
+  const lfs = install(exe('git-lfs'));
+  // Node rejects -version, the argument FFmpeg and ffprobe receive.
+  const ffmpeg = install(exe('ffmpeg'));
+  const ffprobe = install(exe('ffprobe'));
+  const run = (...args) => spawnSync(process.execPath, [path.join(linked, 'film-tools.mjs'), ...args], { env, encoding: 'utf8', windowsHide: true });
   const list = run();
   assert.equal(list.status, 0, list.stderr);
   const lines = list.stdout.trim().split('\n').map((line) => line.trim());
   assert.equal(lines[0], `node: ${process.version}, ${process.execPath}`);
-  for (const name of ['ffmpeg', 'ffprobe', 'blender', 'browser', 'python', 'git-lfs']) {
-    const line = lines.find((text) => text.startsWith(name + ': ')), tool = find(name);
-    assert.ok(tool ? lstatSync(tool.file) && line.includes(tool.file) : line === `${name}: not found`, line);
+  // Reproduce two different answers without waiting for a real tool to time out.
+  rmSync(first);
+  install(first);
+  assert.equal(find('python', { env }).file, first);
+  for (const [name, file] of Object.entries({ ffmpeg, ffprobe, blender, browser, python: fallback, 'git-lfs': lfs })) {
+    assert.ok(lstatSync(file));
+    const line = lines.find((text) => text.startsWith(name + ': '));
+    assert.ok(line?.endsWith(', ' + file), line ?? name);
+    if (name === 'ffmpeg' || name === 'ffprobe') assert.match(line, /: does not start \(.+\), /);
+    else if (name !== 'browser' || process.platform !== 'win32') assert.equal(line, name + ': ' + process.version + ', ' + file);
   }
   assert.equal(run('node').stdout.trim(), process.execPath);
   assert.equal(run('kettle').status, 1);
+});
+
+test('one host listing names existing candidates or reports missing tools', () => {
+  const { code, out } = command({});
+  assert.equal(code, 0);
+  assert.equal(out[0], `node: ${process.version}, ${process.execPath}`);
+  for (const name of ['ffmpeg', 'ffprobe', 'blender', 'browser', 'python', 'git-lfs']) {
+    const line = out.find((text) => text.startsWith(name + ': '));
+    const files = [...candidates(name)];
+    if (!files.length) assert.equal(line, name + ': not found');
+    else {
+      const match = files.find(({ file, onPath }) => line?.endsWith(', ' + file + (onPath ? '' : ' (not on PATH)')));
+      assert.ok(match && lstatSync(match.file), line ?? name);
+    }
+  }
 });

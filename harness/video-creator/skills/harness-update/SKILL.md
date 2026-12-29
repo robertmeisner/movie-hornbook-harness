@@ -9,7 +9,7 @@ The film project's agents follow these four rules; the project's own `AGENTS.md`
 
 ## Inputs
 
-The project's `hornbook.json` (`extends`), `hornbook.lock.json`, the version of the hb the project runs, the harness README's "Updating" section of the version to take (its "Hornbook version" line names the hb that version was checked with), and, for rule 4, the issue that names the harness change.
+The project's `hornbook.json` (`extends`), `hornbook.lock.json`, root `workflow-models.yaml` when used, the version of the hb the project runs, the harness README's "Updating" section of the version to take (its "Hornbook version" line names the hb that version was checked with), and, for rule 4, the issue that names the harness change.
 
 ## The four rules
 
@@ -20,13 +20,20 @@ The project's `hornbook.json` (`extends`), `hornbook.lock.json`, the version of 
 
 ## Procedure
 
-**Before changing hb, the lock or `extends`**, record the active provider, model, effort, selected profile, account route and effective limits. Check project overrides, model mappings and rendered workflow settings. Read the active release's `release.json` and `archon/hornbook/.shared/limits.json`. Record no credentials. If the current settings are unclear, stop and resolve them before upgrading.
+**Before changing hb, the lock or `extends`**, save the healthy active release ID from `hb doctor` and confirm it against `.hornbook/active.json` (use the project's actual state folder). Read `releases/<id>` under that folder without writing there. Adding even a note can invalidate the rollback payload. Keep the comparison sheet in a separate private scratch folder outside the project, state and build directories. Record the active build, then repeat for the proposed build and after activation. See `guide/models.md`, "Choosing the model for each step" and "Spend limits".
+
+- Record the `models:` source and check `release.json` under `archon` for `modelSource`, defaults and `models`. Check the project's inputs too. A root `workflow-models.yaml` beside `hornbook.json` takes precedence over an inherited or local `modelSet`. It is never inherited from a base. If the active release or project expects the file and it is missing or unreadable, stop and recover the reviewed source before preview. A film that never used it can proceed with its named set or, without either, the manifest defaults. Confirm that fallback before treating absent mapping metadata as normal.
+- For each ordinary workflow, including film workflows and `hornbook-task`, read `archon/hornbook/<workflow>/<workflow>.yaml`. Record provider, model and effort per AI step, taking the workflow values wherever the step inherits them. Check against the ordinary mapping. Record task effort overrides separately from build settings.
+- Independently record the allowed profile order, selection, failover and account routes by role only. For each allowed profile, compare its own mapping and effective bindings in `provider-profiles.json` with `provider-profiles/<profile>/<workflow>.yaml` the same way. A matching profile cannot clear an ordinary difference. Record effective limits from `archon/hornbook/.shared/limits.json` and any step caps. Stop on unclear state, missing expected outputs or unexplained differences, including added or lost steps.
 
 - Keep explicit project choices. In the update task, preserve inherited values that would change by filling only missing keys in the project's `archon` and `limits` before resolving the new version. Respect provider profiles and per-step mappings. Never replace them with a blanket model setting. Get owner approval for a different provider, account, model, effort or budget.
 - For example, a 0.3.14 project with only `runUsd: 8` keeps 8. Add its previously inherited `stepUsd: 5` and `dayUsd: 25` before updating. An inherited step limit above 8 breaks the build. Use actual effective values for other projects. If the team uses `hb-archon`, keep it by enabling `components.authoring.enabled` in the project.
-- After reviewing the proposed lock and before activation, run `hb build --json` in a disposable copy with the proposed manifest, lock and local components at their expected paths and no previous `.hornbook/build`. Compare the returned `dir` with the snapshot, including rendered film workflows and limits. Do not bump the real project version for this preview. Resolve unexpected differences before proceeding. Recheck after activation. Never use a paid run to test settings.
+- Rehearse steps 1–3 with a separate trusted builder checkout and disposable project copies outside the real repository. For a private route, run `git init` in **each** empty copy, including the final build copy. Keep `workflowRemote` unchanged in the root manifest and run hb from that Git root. Never copy `.git`, credentials, account folders, installed state or media. Copy only reviewed inputs, starting with the unchanged manifest and lock, local components at their expected paths and the exact root `workflow-models.yaml` when used. Keep account references only.
+- After reviewing the proposed lock in step 3, check the mapping file against the original again and run `hb build --json` in a fresh copy with those proposed inputs and no previous `.hornbook/build`. Compare the returned `dir` with the snapshot above. Stop before activation on any unexplained change, even if the build succeeded. Do not bump, install, run a workflow or change the real project during preview. Only after comparison transfer the reviewed changes through the task and follow the activation steps.
 
-1. **See what is newer.** `hb outdated` lists, for the harness base, the newest stable tag inside the line `extends` names (what `hb update` takes) and the newest one outside it, which only an edit of `extends` takes. Guide: `guide/updating.md`, "Keeping the harness up to date" (paragraph "Checking for newer releases").
+1. **See what is newer.** Run `hb outdated` in the unchanged disposable copy with the existing hb store that holds complete snapshots of all locked Git bases. It checks upstream tags but cannot fetch missing bases. If a snapshot is missing, stop and use a populated store before continuing. It lists the newest stable tag inside the line `extends` names (what `hb update` takes) and the newest one outside it, which only an edit of `extends` takes. See `guide/updating.md`, "Checking for newer releases".
+
+   After discovery, open a separate shell for steps 2 and 3. Make any edits to preserve inherited settings only in the disposable project at this point. Set `HB_HOME` and `ARCHON_HOME` to fresh scratch directories outside the project copies (the layout in `guide/rehearse-upgrade.md`). Use the same scratch homes through the proposed build, then close that shell before returning to the real project.
 2. **Update hb.** Check the "Updating" section of the harness README, in the version to take, for the exact tag and commit. If a tag changed, stop unless that section names exactly this change and you can verify the replacement. Only then go on, and preserve the old checkout and lock. Clone the verified tag into a new folder and compare `git -C <new-folder> rev-parse HEAD` with that trusted commit. Use the verified replacement on all participating hosts. Skip the ordinary fetch below. Never force a tag or edit a generated lock by hand.
 
    For a normal update with unchanged tags, move the dedicated clone to the tag the new harness version was checked with, or a newer compatible one:
@@ -38,10 +45,61 @@ The project's `hornbook.json` (`extends`), `hornbook.lock.json`, the version of 
    ```
 
    Never install hb globally for this. Guide: `guide/getting-started.md`, "A clone of hb for one project", step 3; `guide/updating.md`, "Keeping the harness up to date" (paragraph "First hb compares versions"). On a private workflow remote, every clone that takes part moves first (the first paragraph of that section).
-3. **Update the harness in a backlog task.** On the task's branch, edit `extends` when the version line changes, then run `hb update` as the preview. For a base migration use the full command without a component ID and check the movie and inherited Hornbook commits together. A component-only update can keep the earlier base. Review the pins that `hb update` writes to `hornbook.lock.json` and the `changes` line for each moved pin. Commit just `hornbook.json` and `hornbook.lock.json` together. Leave activation until after integration. Guide: `guide/customising.md`, "Building a domain harness", step 7; `guide/updating.md`, "A release task in a consumer project".
-4. **Activate after the task lands, taking exactly the reviewed pins.** On the integration branch, level with origin, run `hb release --bump patch --as <host:name>`, which activates with `hb upgrade --locked`. On a private workflow remote, where `hb release` is refused, run `hb upgrade --locked --bump patch --as <host:name>`, commit the setup it stages as one `Activate <release id>` commit and push it with the `git push <alias> <branch>` command it prints, to the private branch only. The guide's short route, outside a release task, is `hb update`, review, then `hb upgrade --locked`, committing `hornbook.json` and `hornbook.lock.json` together. Never a plain `hb upgrade` after the preview: it resolves again and may take a tag published after it. Guide: `guide/updating.md`, "A release task in a consumer project"; `guide/customising.md`, "Building a domain harness", step 7.
-5. **Re-orient and check.** Every agent session runs `hb start --as <host>:<name>` and reads the files it lists before its next write. Run the project's checks. When hb refuses or a check fails, `hb rollback` returns to the previous release; the harness README's "Updating" section says what to do when hb names a harness file the project changed. Guide: `guide/updating.md`, "Keeping the harness up to date" (paragraph "Then, after an update or a lost context, the agent re-orients", and the "Undo" note).
+3. **Update the harness in a backlog task.** In the disposable project, edit `extends` when the version line changes, then run `hb update` as the preview. For a base migration use the full command without a component ID and check the movie and inherited Hornbook commits together. A component-only update can keep the earlier base. Review the pins that `hb update` writes to `hornbook.lock.json` and the `changes` line for each moved pin. After the comparison passes, commit just the reviewed hornbook.json and hornbook.lock.json together on the task's branch. Leave activation until after integration. Guide: `guide/customising.md`, "Building a domain harness", step 7; `guide/updating.md`, "A release task in a consumer project".
+4. **Activate after the task lands, taking exactly the reviewed pins.** Reconfirm the recorded baseline and reviewed inputs first. On the integration branch level with origin, run `hb release --bump patch --as <host:name>`, which activates with `hb upgrade --locked`. On a private workflow remote, use its integration branch and `hb upgrade --locked --bump patch --as <host:name>` instead. It stages setup but runs no release checks, after commands or branch refresh. After step 5 passes, commit that setup as one `Activate <release id>` commit and use the printed `git push <alias> <branch>` on the private branch only. Never use a plain `hb upgrade` after preview. It resolves again and may take a later tag. See `guide/updating.md`, "A release task in a consumer project".
+5. **Re-orient and check.** After a switch every agent session runs `hb start --as <host>:<name>` and reads the files it lists before its next write. Verify the active ID with `hb doctor`, repeat the comparison against the reviewed preview and run the project's checks. On failure follow the decision below before proceeding.
+
+## If an update stops
+
+Read the command report and `guide/updating.md`, "Keeping the harness up to date", especially "When `hb release` fails" and "Undo". Pause further work. If shutdown is unresolved, verify the command and its children have stopped before changing files, retrying or recovering. Then inspect `hb doctor`, the active ID, `git status`, `git diff`, `git diff --cached` and the latest commit against the saved baseline and reported candidate. If the state is unknown, stop. For a pending activation follow the doctor's interrupted-activation instructions and inspect again.
+
+- **Refused before switching.** Leave the healthy baseline in place. Resolve the cause and repeat preview. For an edited installed file consult the harness README's "Updating" section.
+- **Restored automatically.** A pre-commit release failure can restore the old release and records. Verify the saved ID, settings and tree. Do not roll back again. Follow the report's version guidance before retrying.
+- **Commit made, push failed.** Keep the commit and active release. Resolve divergence and finish the reported push on the correct route, then address any skipped after commands and refreshes. Never push private setup to origin or repeat activation to fix a push.
+- **New release still active and unhealthy.** This includes failed checks after a private upgrade or a blocked pre-commit rollback. Confirm shutdown, clear any hold and verify the failed candidate is still active. Only then, if recovery is needed and the saved release is compatible, have the coordinator run `hb rollback --to <saved-release>` with the recorded pre-update ID. If the payload is absent follow "Restoring a missing rollback payload" first. Roll forward if the old release cannot read the ledger.
+
+After manual recovery repeat step 5 for the saved baseline, inspect staged and unstaged changes and reconcile the manifest, mapping and lock separately. They can still select the failed version. Follow the printed "Setup files to save" instructions and review the index before committing and pushing the restored setup on the project's route. Stop on failed recovery and preserve the report.
 
 ## Outputs and checks
 
 A landed task holding the reviewed `hornbook.json` and `hornbook.lock.json`, the activated release named by `hb doctor`, the project's checks passing on it, and, for rule 4, the waiting film task with the issue's link. Do not claim the update done before activation and the checks.
+
+## Offline comparison exercise
+
+Use the isolated homes above, an empty disposable folder and the trusted hb builder (tested with 0.12.841). This build-only fixture replaces external components with local inputs or omits them. Never activate it. Copy the harness source folder `harness/video-creator/workflows` as `film` and create `skills/ponytail/SKILL.md` with YAML front matter between `---` lines containing `name: ponytail` and `description: Use when rehearsing a build.` on separate lines, then the body `Preview only.`. Use this synthetic `hornbook.json` and leave the dummy account folder absent.
+
+```json
+{
+  "name": "preview", "version": "0.1.0", "extends": "hb:default", "checks": "none",
+  "archon": { "provider": "codex", "model": "example", "effort": "high" },
+  "providerProfiles": {
+    "allowed": ["sample"],
+    "profiles": { "sample": {
+      "mapping": { "default": "codex/example high" },
+      "accounts": { "codex": { "codexHome": "~/unused-preview-home" } }
+    } }
+  },
+  "components": {
+    "rtk": null, "ponytail": null, "egm": null, "archon": null, "pi": null,
+    "workflows": { "shared": {} },
+    "sample": { "kind": "skills", "source": { "type": "local", "path": "skills" } },
+    "film": { "source": { "type": "local", "path": "film" }, "kind": "workflows" }
+  }
+}
+```
+
+Run `hb update` there once. Make two fresh copies of the inputs with that same lock. Only in the first, add this root `workflow-models.yaml`.
+
+```yaml
+default: codex/example high
+hornbook-task.implement: codex/example medium
+```
+
+Run `hb build --json` in each copy. Expect no lock changes. Read both returned directories as above.
+
+| Input | Ordinary source | Ordinary implement | sample implement |
+| --- | --- | --- | --- |
+| With file | workflow-models.yaml | codex/example medium | codex/example high |
+| Without file | manifest defaults | codex/example high | codex/example high |
+
+Check the workflow-level effort in both task renders. The ordinary step can inherit all three settings when the file is absent. The second build is valid for a film that never used the file. As a rehearsal for the first film it fails the source check before building, even though forcing the comparison here shows a matching profile.

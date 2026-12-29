@@ -58,6 +58,11 @@ export function beforeTag(event, tag, listTag) {
 export function readmeSteps(readme) {
   const find = pattern => readme.match(pattern)?.[1] ?? assert.fail('README.md no longer holds ' + pattern)
   const typed = command => find(new RegExp('`(' + command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')`'))
+  const route = (name, push) => {
+    const commands = [`git remote get-url --all ${name}`, `git remote get-url --push --all ${name}`].map(typed)
+    for (const command of commands) assert.ok(readme.indexOf(command) < readme.indexOf(typed(push)), 'Check addresses before ' + push)
+    return commands
+  }
   return {
     clone: find(/^(git clone --branch \S+ \S+ hornbook-for-film)$/m),
     head: find(/^(git -C hornbook-for-film rev-parse HEAD)$/m),
@@ -65,7 +70,16 @@ export function readmeSteps(readme) {
     profile: find(/"extends": "(git:robertmeisner\/movie-hornbook-harness@[^"]+)"/),
     hb: typed('node ../hornbook-for-film/bin/hb.mjs'),
     start: ['git config --global user.name "Your Name"', 'git config --global user.email "<your noreply address>"',
-      'git init -b main', 'git commit --allow-empty -m "Start"', 'hb init --local-remote --as codex:director'].map(typed),
+      'git init -b main'].map(typed),
+    first: typed('git commit --only --allow-empty -m "Start"'),
+    shelve: typed('git stash push -m "Before Movie Harness"'),
+    restore: typed('git stash apply --index'),
+    local: ['git init --bare -b main ../film-private.git', 'git -C ../film-private.git rev-parse --absolute-git-dir',
+      'git remote add origin "PRIVATE_PATH"'].map(typed),
+    origin: route('origin', 'git push -u origin main'),
+    privateRoute: route('hb-private', 'git push -u hb-private main'),
+    publish: typed('git push -u origin main'),
+    init: typed('hb init --as codex:director'),
     replace: find(/^3\. In `hornbook\.json`, replace `(hb:default)` with the movie profile value above/m),
     disk: typed('"disk": { "runGB": 5 }'),
     apply: typed('hb apply --as codex:director'),
@@ -73,6 +87,12 @@ export function readmeSteps(readme) {
     save: ['git commit -m "Set up Movie Harness"', 'git push origin HEAD:main'].map(typed),
     check: find(/^5\. Run `(hb doctor)` to check the setup/m),
     result: typed('drift none')
+  }
+}
+
+export function checkRoute(run, commands, expected) {
+  for (const command of commands) {
+    assert.equal(run(command).replace(/\r?\n$/, ''), expected, 'unexpected destination for ' + command)
   }
 }
 
@@ -95,6 +115,18 @@ function followReadme(cwd, env, release) {
   type(steps.clone, cwd)
   assert.equal(type(steps.head, cwd).trim(), steps.commit)
   steps.start.forEach(command => type(command))
+  type(steps.first)
+  writeFileSync(join(film, 'notes'), 'private')
+  type('git add notes')
+  type(steps.shelve)
+  type(steps.local[0])
+  const destination = type(steps.local[1]).trim()
+  type(steps.local[2].replace('PRIVATE_PATH', destination))
+  checkRoute(type, steps.origin, destination)
+  type(steps.publish)
+  const remote = 'git -C ../film-private.git ls-tree --name-only main '
+  assert.equal(type(remote.trim()), '')
+  type(steps.init)
   const settings = join(film, 'hornbook.json')
   const before = readFileSync(settings, 'utf8')
   assert.ok(before.includes(JSON.stringify(steps.replace)), 'hb init no longer writes ' + steps.replace)
@@ -103,6 +135,7 @@ function followReadme(cwd, env, release) {
   let applied
   // The page says to run the same command again when a download breaks off.
   for (let left = 3; !applied; left--) {
+    checkRoute(type, steps.origin, destination)
     try { applied = type(steps.apply) } catch (error) {
       if (left === 1 || error.code === 'ETIMEDOUT') throw error
       console.log('::warning::hb apply failed and is run again. Its message stands above.')
@@ -110,13 +143,19 @@ function followReadme(cwd, env, release) {
   }
   const saving = applied.split(/\r?\n/).filter(line => /^\s+git (add|rm) /.test(line))
   assert.ok(applied.includes(steps.setup) && saving.length, 'hb apply names no setup files to save')
-  for (const command of [...saving.map(line => line.trim()), ...steps.save]) type(command)
+  for (const line of saving) type(line.trim())
+  type(steps.save[0])
+  assert.equal(type('git ls-tree HEAD -- notes'), '')
+  checkRoute(type, steps.origin, destination)
+  type(steps.save[1])
+  assert.equal(type(remote + 'notes'), '')
+  for (const path of ['hornbook.json', 'hornbook.lock.json']) assert.equal(type(remote + path).trim(), path)
   assert.equal(type('git status --porcelain'), '')
   assert.ok(type(steps.check).includes(steps.result), 'hb doctor does not say ' + steps.result)
   const { bases } = json(join(film, 'hornbook.lock.json'))
   assert.deepEqual([bases[steps.profile].tag, bases[steps.profile].commit], [release.tag, release.commit])
   for (const folder of ['.agents/skills/film-framework', '.archon/workflows/hornbook', '.hornbook/releases']) {
-    assert.ok(type('git ls-tree --name-only origin/main ' + folder + '/'), folder + ' was not pushed')
+    assert.ok(type(remote + folder + '/'), folder + ' was not pushed')
   }
   // The one workflow that needs no AI account. It shows that hb starts, runs and checks workflows on this system.
   try {
@@ -130,6 +169,9 @@ function followReadme(cwd, env, release) {
     }
     throw error
   }
+  type(steps.restore)
+  assert.equal(type('git diff --cached --name-only').trim(), 'notes')
+  assert.equal(type('git show :notes'), 'private')
   console.log('Set up a film as README.md says, with', steps.profile, 'at', release.tag, 'and ran a workflow without AI')
 }
 

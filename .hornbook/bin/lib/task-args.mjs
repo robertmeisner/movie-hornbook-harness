@@ -8,7 +8,7 @@ export function parseTaskArgs(argv, older) {
   return opts._[0] === 'goals' ? parse(argv, { answer: [], addTo: [] }, older) : opts;
 }
 
-const SWITCHES = new Set(['json', 'noFetch', 'adopt', 'regrill', 'decline', 'dryRun', 'judge', 'short', 'help', 'full', 'noPush', 'clear', 'closed', 'all', 'related', 'drift', 'unlessHeld', 'yes', 'sameTree']);
+const SWITCHES = new Set(['json', 'noFetch', 'adopt', 'regrill', 'decline', 'dryRun', 'judge', 'short', 'help', 'full', 'noPush', 'clear', 'closed', 'all', 'related', 'drift', 'unlessHeld', 'yes', 'sameTree', 'prospective']);
 
 // The options as they were typed, for checkTaskArgs; a symbol, so code that lists the keys of opts does not meet it.
 const TYPED = Symbol('typed');
@@ -27,7 +27,9 @@ function parse(argv, lists, older = false) {
     // A switch given a value is left unset: checkTaskArgs refuses it, and no reader takes --dry-run=false for a dry run.
     if (SWITCHES.has(key)) { if (eq < 0) opts[key] = true; continue; }
     const value = eq < 0 ? argv[++i] : a.slice(eq + 1);
+    if (key === 'confirm' && opts._[0] === 'handover' && (!value || value.startsWith('--'))) throw new Error('handover open needs a token after --confirm. Preview again with --dry-run');
     if (value === undefined) { checkTaskArgs(opts); throw new Error(`${name} needs a value`); }
+    if (eq < 0 && typeof value === 'string' && value.startsWith('--')) opts[TYPED].at(-1).missingValue = true;
     if (Array.isArray(opts[key])) opts[key].push(value); else opts[key] = value;
   }
   return opts;
@@ -40,13 +42,14 @@ const DECIDED = 'person words summary source';
 const READS = {
   // setup
   docs: [1, 'commit'], init: [0, 'prefix initialPrefix adopt'], 'role-default': [ANY, `clear channel ${DECIDED}`],
+  retarget: [ANY, 'from to expectLedger confirm reason'],
   set: [2, 'channel minRelease'], redact: [0, 'strings yes'], verify: [0, ''], rejoin: [0, 'trustedSource trustedDestination integration confirm'],
   // no word limit: the import line hb brief prints holds a literal ... for further --stage pairs
   migrate: [ANY, 'manifest stage claim po owner coordinator integration date'],
   // editing
   new: [ANY, 'batch sourceTask priority po owner coordinator implementer description ordinal channel'], split: [1, 'run'],
   improvement: [0, 'title body cause run sourceTask judge'], intake: [0, 'events'], lesson: [ANY, 'task sourceTask answers'],
-  answer: [1, `question decision ${DECIDED}`], 'goal-fit': [ANY, ''], fixes: [ANY, ''], save: [1, 'channel'], edit: [1, 'file apply expectVersion'], paths: [ANY, ''], 'path-ownership': [ANY, ''],
+  answer: [1, `question decision ${DECIDED}`], 'goal-fit': [ANY, ''], fixes: [ANY, ''], save: [1, 'channel'], edit: [1, 'file apply expectVersion'], paths: [ANY, ''], 'path-ownership': [ANY, 'prospective'],
   // grooming and review
   record: [2, 'file example role'], 'record-batch': [0, 'file'], findings: [1, 'subject'], 'jev-check': [1, 'for subject image'],
   adjudicate: [1, 'run subject proposal digest artifacts'], 'fast-lane': [1, 'full attest'], 'fast-lane-diff': [1, 'attest digest reason'],
@@ -61,7 +64,7 @@ const READS = {
   'integration-fence': [0, 'base attempt'], 'integration-check': [1, 'base head batch'], evidence: [1, 'file show'],
   // closing
   close: [ANY, 'kind reason of'], reopen: [ANY, 'channel'], accept: [1, `batch expectVersion expectVerify expectIntegrated channel scope residuals ${DECIDED}`],
-  'backfill-acceptance': [0, ''], reject: [1, `to reason channel ${DECIDED}`], handover: [ANY, 'authorization'],
+  'backfill-acceptance': [0, ''], reject: [1, `to reason channel ${DECIDED}`], handover: [ANY, 'authorization confirm'],
   'appoint-coordinator': [1, 'delegate channel'], delegate: [1, `role delegate channel ${DECIDED}`],
   // reading
   reads: [0, ''], brief: [0, 'short'], start: [0, ''], 'next-step': [ANY, ''], list: [0, 'closed all status'], sizes: [0, 'counts'], report: [0, 'since'],
@@ -99,6 +102,7 @@ export function checkTaskArgs(opts) {
       refuse(`${name} has no option ${o.name}; it takes ${keys.length ? `${flags(keys)} and, as every command, ` : ''}${flags(EVERY.filter((key) => !keys.includes(key)))}; a text that begins with dashes goes after a separate --`);
     }
     if (o.valued && SWITCHES.has(o.key)) refuse(`${o.name} is a switch and takes no value`);
+    if (cmd === 'retarget' && o.missingValue) refuse(`${o.name} needs a value before the next option`);
   }
   const words = opts._.slice(group ? 2 : 1);
   if (words.length > most) refuse(`${name} takes ${['no word', 'one word', 'two words'][most]} after its name, so it does not read ${words.slice(most).join(' ')}${wayOn(name, most, words)}`);
@@ -120,6 +124,7 @@ function writes(args, older) {
   try { opts = parseTaskArgs(args, older); } catch { return false; }
   const [cmd, sub] = opts._;
   if (opts.help || opts.dryRun) return false;
+  if (cmd === 'retarget') return !older && opts.confirm !== undefined;
   if (cmd === 'rejoin') return opts.confirm !== undefined;
   if (cmd === 'init') return !opts.adopt || opts.prefix !== undefined;
   if (cmd === 'refresh') return !opts.noPush;

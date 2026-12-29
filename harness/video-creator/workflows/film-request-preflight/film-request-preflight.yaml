@@ -25,7 +25,7 @@ nodes:
   # command npm run --silent film:preflight with the request path in the environment variable FILM_REQUEST; the script must
   # run offline and make no provider call.
   - id: preflight
-    # hb:about Runs the project's own rule-based check of the request, when the project has one. It runs the npm script film:preflight with the request path in the environment variable FILM_REQUEST and writes the result to preflight.json; that script has to work offline and call no provider, and a project without it is recorded as declaring none.
+    # hb:about If load.json flags an unsafe-path input, records a failed preflight without running the project script. Otherwise runs the project's own rule-based check when declared. It runs the npm script film:preflight with the request path in the environment variable FILM_REQUEST and writes the result to preflight.json; that script has to work offline and call no provider, and a project without it is recorded as declaring none.
     # hb:lane Prepare
     depends_on: [load]
     bash: |
@@ -34,7 +34,7 @@ nodes:
 
   # Independent Grill: is the request a correct, bounded compilation of its sources?
   - id: grill
-    # hb:about An independent reviewer asks whether the request is a correct, bounded compilation of its sources. It starts with no earlier context, reads the request and every source file it pins, and returns READY, CHANGES or BLOCKED with its findings, what it checked and what it could not verify. It is told to edit no file and to call no generation or upload service.
+    # hb:about An independent reviewer asks whether the request is a correct, bounded compilation of its sources. It starts with no earlier context, reads the request and sources with matching pins, and returns READY, CHANGES or BLOCKED with its findings, what it checked and what it could not verify. It is told to edit no file and to call no generation or upload service.
     # hb:lane Grill
     depends_on: [preflight]
     context: fresh
@@ -63,7 +63,7 @@ nodes:
     prompt: |
       You have no earlier context and you did not prepare this request. You grill it; the coordinator decides and the owner authorizes any call.
 
-      Read $ARTIFACTS_DIR/load.json and $ARTIFACTS_DIR/preflight.json, then the request load.json names and every source file it pins. A pinned file whose state is not "match", or a failed project preflight, is at least a major finding.
+      Read $ARTIFACTS_DIR/load.json and $ARTIFACTS_DIR/preflight.json, then the request load.json names. Read only sources whose exact pointer in load.json has state "match", using the recorded path. Never follow links. Leave other sources unopened and list the missing evidence in notChecked. A pinned file whose state is not "match", or a failed project preflight, is at least a major finding.
 
       Apply the installed skills: .agents/skills/prompt-engineering/SKILL.md, .agents/skills/storyboard-and-continuity/SKILL.md and .agents/skills/film-framework/procedures/generation-input-influence.md (on Claude, the same paths under .claude/skills/). Check that:
       - every spoken line matches the source text exactly and is bound to its actor and approved voice sample;
@@ -117,14 +117,14 @@ nodes:
     prompt: |
       You have no earlier context. You did not prepare this request and you did not grill it. You give the pre-submit release review of the exact request; you release nothing yourself.
 
-      Read $ARTIFACTS_DIR/load.json, $ARTIFACTS_DIR/preflight.json, $ARTIFACTS_DIR/grill.json and the request. Use the release-delivery and asset-production skills installed under .agents/skills/ (on Claude, .claude/skills/). Check that:
+      Read $ARTIFACTS_DIR/load.json, $ARTIFACTS_DIR/preflight.json, $ARTIFACTS_DIR/grill.json and the request. Open a pinned input only at the path recorded for its exact pointer in load.json in state "match". Never follow links. Report missing evidence without opening it and return HOLD. Use the release-delivery and asset-production skills installed under .agents/skills/ (on Claude, .claude/skills/). Check that:
       - the request names the owner's recorded authority for this exact call, and the call stays inside its cap, attempt count and retry limit; set authority to exactly the authority record's path relative to the repository root, with no other text, or to "none found";
       - every image and audio input is the exact pinned file with a matching SHA-256;
       - no credential, token, key, cookie or private URL appears in the request or prompt;
       - the voices and exact dialogue match the Grill-checked request;
       - any story-critical sightline agrees across the request and its references, with no unresolved essential view. Otherwise HOLD;
       - the Grill's blocker and major findings are resolved in this exact request.
-      HOLD whenever authority is missing or unclear, a pinned file does not match, or a Grill blocker or major finding is open. The save step refuses a RELEASE unless it carries no blocker or major finding, authority is a relative path that names an existing file inside the repository (free text, "none found", a folder, an absolute path or a missing file is refused), grill.json has verdict READY, preflight.json shows the project preflight ok or not declared, and every pinned file in load.json is in state "match"; HOLD then applies. RELEASE still grants nothing: the owner's recorded authority does. Do not edit any file, call any generation or upload service, or run the project's executor.
+      HOLD on a package.json error, an invalid film:preflight declaration or a failed validator. HOLD whenever authority is missing or unclear, a pinned file does not match, or a Grill blocker or major finding is open. The save step refuses a RELEASE unless it carries no blocker or major finding, authority is a relative path that names an existing file inside the repository (free text, "none found", a folder, an absolute path or a missing file is refused), grill.json has verdict READY, preflight.json shows the project preflight ok or not declared, and every pinned file in load.json is in state "match"; HOLD then applies. RELEASE still grants nothing: the owner's recorded authority does. Do not edit any file, call any generation or upload service, or run the project's executor.
 
   - id: save-release
     # hb:about Saves the release review after checking it against the run's own records. It refuses a RELEASE unless the review has no blocker or major finding, the authority it names is an existing file in the repository, the saved Grill is READY, the project preflight is ok or not declared and every pinned file matches; a HOLD needs only the right shape. It writes release.json and never overwrites it.

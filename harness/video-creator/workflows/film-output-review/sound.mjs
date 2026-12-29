@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { inside } from './paths.mjs';
 
 const dir = process.argv[2];
 if (!dir) throw new Error('usage: node sound.mjs <artifactsDir>');
@@ -34,8 +35,12 @@ function measure() {
   const filter = graph => ff(...audio, '-af', graph, '-f', 'null', '-').stderr.toString();
   const settings = { toleranceLu: 1, silenceDb: -50, silenceSeconds: .5 };
   attempt('settings', () => {
-    if (!fs.existsSync('film-sound.json')) return;
-    const config = read('film-sound.json');
+    const file = inside('film-sound.json');
+    if (!file) throw new Error('Unsafe link at film-sound.json');
+    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    if (!stat) return;
+    if (!stat.isFile()) throw new Error('Expected a regular film-sound.json file');
+    const config = read(file);
     if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Expected a settings object');
     for (const [key, value] of Object.entries(config)) {
       if (!Number.isFinite(value) || (key === 'toleranceLu' && value < 0) || (key === 'silenceSeconds' && value <= 0)) throw new Error(`Invalid ${key}`);

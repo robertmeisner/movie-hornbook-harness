@@ -1,9 +1,10 @@
 import test from 'node:test'
+import { execSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { beforeTag, readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
+import { checkRoute, beforeTag, readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
 
 test('the public film check follows a stable 0.12 release and verifies its commit', () => {
   const sha = 'a'.repeat(40)
@@ -41,12 +42,76 @@ test('the film check refuses the wrong release or builder before running the sam
 
 test('the check of a published version takes its steps from README.md', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
-  const steps = Object.values(readmeSteps(readme)).flat()
+  const guide = readmeSteps(readme)
+  const manifest = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url)))
+  const project = manifest('hornbook.json')
+  const movie = manifest('profiles/movie/hornbook.json')
+  assert.equal(movie.version, project.version)
+  assert.equal(manifest('package.json').version, project.version)
+  assert.equal(movie.extends, 'git:robertmeisner/hornbook@0.12//profiles/default')
+  const base = manifest('hornbook.lock.json').bases[project.extends]
+  assert.equal(guide.commit, base.commit)
+  assert.equal(guide.clone.split(' ')[3], base.version)
+  const steps = Object.values(guide).flat()
   for (const command of ['git -C hornbook-for-film rev-parse HEAD', 'node ../hornbook-for-film/bin/hb.mjs',
     'git config --global user.email "<your noreply address>"', 'hb:default', '"disk": { "runGB": 5 }', 'Setup files to save', 'drift none']) assert.ok(steps.includes(command), command)
   for (const step of steps) {
     assert.throws(() => readmeSteps(readme.replaceAll(step, 'something else')), /README\.md no longer holds/, step)
   }
+})
+
+test('README pushes only setup to the intended private repository', t => {
+  const steps = readmeSteps(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))
+  const cwd = mkdtempSync(join(tmpdir(), 'hb-film-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const env = { HOME: cwd, USERPROFILE: cwd, GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: join(cwd, 'empty'), GIT_ALLOW_PROTOCOL: 'file' }
+  for (const key of ['PATH', 'SystemRoot', 'ComSpec', 'PATHEXT', 'WINDIR', 'ProgramFiles', 'TMP', 'TEMP']) {
+    if (process.env[key]) env[key] = process.env[key]
+  }
+  const run = command => execSync(command, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  run('git init -b main')
+  run('git config user.name Tester')
+  run('git config user.email test@example.invalid')
+  run('git config maintenance.auto false')
+  run('git config gc.auto 0')
+  run('git init --bare -b main private.git')
+  run('git init --bare -b main wrong.git')
+  run('git remote add origin private.git')
+  writeFileSync(join(cwd, 'notes'), 'private')
+  run('git add notes')
+  run(steps.first)
+  assert.equal(run('git ls-tree --name-only HEAD'), '')
+  assert.equal(run('git show :notes'), 'private')
+  assert.equal(run('git log -1 --format=%an'), 'Tester')
+  run(steps.shelve)
+  writeFileSync(join(cwd, 'hornbook.json'), '{}')
+  run('git add hornbook.json')
+  run(steps.save[0])
+  assert.equal(run('git ls-tree --name-only HEAD'), 'hornbook.json')
+  run('git config url.wrong.git.pushInsteadOf private.git')
+  assert.throws(() => checkRoute(run, steps.origin, 'private.git'), /unexpected destination/)
+  assert.equal(run('git -C private.git for-each-ref'), '')
+  run('git config --unset url.wrong.git.pushInsteadOf')
+  run('git remote set-url --add --push origin private.git')
+  run('git remote set-url --add --push origin wrong.git')
+  assert.throws(() => checkRoute(run, steps.origin, 'private.git'), /unexpected destination/)
+  run('git config --unset-all remote.origin.pushurl')
+  run('git remote add hb-private fetch-alias')
+  run('git remote set-url --push hb-private private.git')
+  run('git config url.wrong.git.insteadOf fetch-alias')
+  assert.equal(run(steps.privateRoute[1]), 'private.git')
+  assert.throws(() => checkRoute(run, steps.privateRoute, 'private.git'), /unexpected destination/)
+  run('git config --unset url.wrong.git.insteadOf')
+  run('git remote set-url hb-private private.git')
+  checkRoute(run, steps.privateRoute, 'private.git')
+  checkRoute(run, steps.origin, 'private.git')
+  run(steps.save[1])
+  assert.equal(run('git -C private.git ls-tree --name-only main'), 'hornbook.json')
+  assert.equal(run('git -C wrong.git for-each-ref'), '')
+  run(steps.restore)
+  assert.equal(run('git diff --cached --name-only'), 'notes')
+  assert.equal(run('git show :notes'), 'private')
 })
 
 test('a version without a public tag is tested from a local copy, but never after its release', () => {

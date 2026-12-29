@@ -7,21 +7,29 @@ Owner publication authorization: <decision and exact destination/version, or non
 
 ## Package
 
+Before staging media or lists: <access, storage and sharing permissions by item and destination>
+Restricted originals: <approved storage, permitted local comparison and limits, required review still pending if unavailable>
 Viewing artifact: <path>
+Approved sound brief: <revision and required cues, effects only or explicit silence>
+Edit list and export: <cue matches, source checks, credits, stream probe and full viewing evidence. Block unexplained sounds or gaps>
 Manifest/dependency ancestry: <path>
 Measured runtime/format/audio: <actual commands and results, or unmeasured>
 Planned runtime: <separate plan evidence>
 Review/visual approval: <independent verdict and owner decision>
 Rights/provenance qualification: <asset-specific evidence>
 
+Require every planned cue and check all actual audio. Mark an absent category inapplicable only against the approved brief. Omit mix and listening only for explicit silence with a verified picture-only list and video export with zero audio streams.
+
 | Required component | Actual accepted IDs/evidence | Status/blocker |
 |---|---|---|
 | Finished footage | <IDs or missing> | <status> |
-| Voices/dialogue performance | <IDs or missing> | <status> |
+| Effects, ambience and native sound | <IDs or missing> | <status> |
+| Narration and dialogue performance | <IDs or missing> | <status> |
 | Separate score | <IDs or missing> | <status> |
 | Visual approval | <decision or pending> | <status> |
 | Production rights | <evidence or pending> | <status> |
-| Final mix and full viewing | <evidence or not run> | <status> |
+| Final mix, full listening and audio acceptance | <evidence or not run> | <status> |
+| Full viewing | <exact revision and observations> | <status> |
 | Automatic checks | <exact results> | <status> |
 | Independent review | <verdict and revision> | <status> |
 

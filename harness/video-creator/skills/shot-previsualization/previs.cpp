@@ -163,8 +163,9 @@ void foreground(Camera c,int f,double pull) {
 
 void frame(int f) {
     Camera c=camera(f);
-    double pull=ease(((f-intro)*48.0/action-17)/19);
-    harbour(c,f,ease((pull-0.89)/0.11));
+    double progress=((f-intro)*48.0/action-17)/19;
+    double pull=ease(progress);
+    harbour(c,f,progress>1 ? 1.0 : 0.0);
     foreground(c,f,pull);
 }
 

@@ -31,12 +31,19 @@ Save the licence text or terms as a file in the project the day you read them (a
 
 ## Checking and the cut
 
-Check the film project's root, the folder that holds both the sounds and their purchase or authorization records; the walk skips `.git` and `node_modules`, says how many records it read and refuses a folder with none. From the project root:
+Check the film project's root, the folder that holds both the sounds and their purchase or authorization records; the walk skips `.git` and `node_modules`, says how many records it read and refuses an empty inventory. Before assembly, compare the approved brief cue by cue with the list. Include narration, effects, ambience, music and any retained native audio. A missing required cue blocks the cut even when every listed sound passes. From the project root:
 
-- `node .archon/workflows/hornbook/sound-sources.mjs check . [--edl <edit-decision-list.csv>] [--uses <list>]` exits 0 when every record passes, and 1 naming each record or row and its reason.
-- `node .archon/workflows/hornbook/sound-sources.mjs credits . [--edl <edit-decision-list.csv>] [--uses <list>]` runs the same check, then prints one Markdown line per distinct credit line: with `--edl` only the records the cut uses, in list order; otherwise every record by path. The film's credits come from this list.
+- `node .archon/workflows/hornbook/sound-sources.mjs check . [--edl <edit-decision-list.csv> [--silent]] [--uses <list>]` exits 0 when every record passes, and 1 naming each record or row and its reason.
+- `node .archon/workflows/hornbook/sound-sources.mjs credits . [--edl <edit-decision-list.csv> [--silent]] [--uses <list>]` runs the same check, then prints one Markdown line per distinct credit line: with `--edl` each used sound in list order followed by its parents back to the original. Keep any distinct intermediate attribution in its own record. Matching lines appear once. Without `--edl`, credits cover every record by path. The film's credits come from this list.
 
 In the [edit decision list](../templates/edit-decision-list.csv) a `track` is `V` or `A` and a number, in upper case (`V1`, `A1`). Every `A` row needs a passing record whose `file.sha256` equals the row's `source_sha256`; any other track name, such as `music` or `a1`, is refused. A cell that begins with a quote must also end with one (a quote inside it is doubled); otherwise the list is refused with the line number. A sound whose record does not pass stays out of the cut: fix the record, or replace the sound.
+
+## Match the export to the brief
+
+- **Deliberate silence.** Cite the approved brief and revision that explicitly call for silence. Only then add `--silent` to both commands with a nonempty picture-only list (each V row needs an edit ID and source SHA-256). This allows zero records and prints no sound credits. All existing records still have to pass. Without that option a cut needs A rows. A missing brief, missing list, empty inventory or muted preview proves nothing about intent.
+- **Effects only.** Check and credit the effects as usual. For example, a wind cue needs its own A row and licensed record, a finished mix and a listening record. No voice or score is needed unless the brief calls for it. If narration is required too, wind alone fails.
+
+The commands check records and rows. They cannot read the brief, hear a mix or inspect an export. For each exact export record its hash and run `ffprobe -v error -show_streams -of json <export>`. Save the result and watch the whole film. A picture-only finish needs verified video and **zero audio streams**. A muted stream still counts. For any audio, reconcile every stream and audible event against the list and the brief, verify source rights and credits, measure the final mix and have a person listen throughout and record timing, intelligibility, joins and acceptance. Explain intentional pauses by time. Missing evidence, failed probes, unexplained gaps, extra sounds, absent required tracks or unlicensed audio block finish. Correct the list or export and repeat the checks.
 
 ## Asset manifest and authority
 

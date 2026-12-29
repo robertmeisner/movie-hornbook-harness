@@ -105,6 +105,9 @@ test('a creative handoff can reach the same goal, edit choice and first viewing 
     'film-framework/roles/independent-reviewer.md',
     'film-framework/templates/review.md', 'film-framework/procedures/video-output-review.md'])
     follow(route, guide + '#test-a-first-watch')
+  for (const route of ['canon-and-script/SKILL.md', 'film-framework/procedures/owner-viewing.md',
+    'film-framework/procedures/video-output-review.md', 'release-delivery/SKILL.md'])
+    follow(route, 'canon-and-script/personal-claims.md')
 })
 
 test('whoever writes the lines first decides what the viewer has to know and then tests the words', () => {

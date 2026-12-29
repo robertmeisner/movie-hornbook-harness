@@ -11,7 +11,7 @@ import { maskValue, privateEmails } from './lib/private-email.mjs';
 import { appendNote, SECTIONS, parseTask, renderTask, setField, sha256, stamp, stringifyYaml, taskFileName, taskSize, BUILD_MODEL } from './lib/format.mjs';
 import { BRANCH, RECOVERY, assertCheckoutFree, assertCheckoutRoute, casWrite, checkoutHead, clearRefs, dirtyFiles, fetchFailure, fetchLedger, git, ledgerPath, pointReader, readLedger, redactionOf, refs, setGitEnv, setRefNotice, staleRefs, syncCheckout, tip } from './lib/ledger.mjs';
 import { commonDir, isId, lastFetch, openCache, readAnswers } from './lib/cache.mjs';
-import { byOrdinal, expectedChildren, leaseOf, parallelSettings, pausedRuns, proposeSet, refuse } from './lib/groom.mjs';
+import { byOrdinal, expectedChildren, leaseOf, parallelSettings, pausedRuns, proposeSet, refuse, runningTasks } from './lib/groom.mjs';
 import { admissionSetting, asker, buildModel, countedReceipts, delegated, effectiveRoles, handoverResumeOwner, holdsRole, keepQuotesSetting, projectOwner, roleHolder, deriveTask, ended, guardInput, liveBranch, makeActor, noOwner, ownerOf, quotesForm, quotesProblem, snapshotFile, stageGuard, storedType, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
 import { CHANNEL_SUMMARY, nextStep } from './lib/next-step.mjs';
 import { afterLandingWait, openCheck } from './lib/after-landing-wait.mjs';
@@ -29,6 +29,7 @@ import deliveryCommands from './commands/delivery.mjs';
 import closingCommands from './commands/closing.mjs';
 import readingCommands from './commands/reading.mjs';
 import rejoinCommands from './commands/rejoin.mjs';
+import retargetCommands from './commands/retarget.mjs';
 import logCommands from './commands/log.mjs';
 export { briefOf, delivered, numstatCounts } from './commands/reading.mjs';
 export { handedOverRoleValue, ownershipOverlap } from './commands/editing.mjs';
@@ -195,6 +196,7 @@ function wrap(model, commit, opts, { memo = new Map(), refs: listed = refs(call.
   const now = opts.now ?? new Date().toISOString();
   model.commit = commit;
   model.now = now;
+  model.actorKind = opts.kind;
   model.route = call.route;
   if (model.hb) model.hb[BUILD_MODEL] = defaultBuilder();
   // The project's real root: the claim check classifies a task's paths as inside or outside it (DH-1723).
@@ -734,6 +736,22 @@ export function mainCheckout() {
 // tasks reads the journal once.
 export const pausedRunsOf = (model) => (model.pausedRuns ??= pausedRuns(mainCheckout()));
 
+// Both next --parallel and DONE advice count live runs from the main checkout, never from the environment.
+export function parallelProposal(model, actor, n, places) {
+  return proposeSet(model, actor, n, { ...parallelSettings(model.hb), running: runningTasks(mainCheckout()), places });
+}
+
+// One proposal for all DONE tasks in this read. A failed or incomplete read cannot establish an empty queue.
+function nextBuild(model, actor) {
+  if (model.doneProposal && model.doneProposal.actor === actor) return model.doneProposal.id;
+  let id;
+  try {
+    if (!model.taskErrors.length) id = parallelProposal(model, actor, 1).tasks[0]?.id ?? null;
+  } catch { /* Advice is optional, including after a successful acceptance. */ }
+  model.doneProposal = { actor, id };
+  return id;
+}
+
 // The facts nextStep reads for one task and one actor; a null actor holds no role.
 export function stepView(model, id, actor) {
   const t = task(model, id);
@@ -766,10 +784,10 @@ export function stepView(model, id, actor) {
   const peers = landable(d) && lead
     ? openTasks(model).filter((o) => o.id !== id && !model.children.has(o.id) && (liveBranch(model.hb, o.meta.integration) || 'main') === integration
       && (coordinatorFor(model, o, actor.id) || roleFor(model, o, 'po', actor.id)) && landable(model.derived(o.id))).map((o) => o.id) : [];
-  let nextReady = null;
   const pausedRunIds = ['IDEA', 'REFINING'].includes(d.stage) ? pausedRunsOf(model).get(id) ?? [] : [];
-  if (d.stage === 'DONE') try { nextReady = proposeSet(model, null, 1, parallelSettings(model.hb)).tasks[0]?.id ?? null; } catch { /* the proposal is advice only */ }
+  const nextReady = d.stage === 'DONE' && !model.children.has(id) ? nextBuild(model, actor) : null;
   return {
+    actorKind: model.actorKind,
     id, stage: d.stage, paused: d.condition === 'PAUSED', children: model.children.get(id) ?? [], actor: actor?.id ?? null, roles, via, lead, canResume, handoverOwner,
     po: projection.po.holder, owner, coordinator: projection.coordinator.holder, appointmentOwner: actor && appointedFor(model, t, actor.id) ? owner : null, implementer: projection.implementer.holder, builderByHandover: !!projection.implementer.via[actor?.id], claimant: d.claim?.actor.id ?? null,
     // No role default and no task naming a po, owner or coordinator: the first setup has not happened (role-default's test).
@@ -888,7 +906,7 @@ export function assertRemoteBranch(branch, source) {
 
 // The commands live in commands/<group>.mjs by what they do (DH-2298). The table keeps the order they had when they
 // lived here; a command a group adds later goes after them.
-const COMMAND_GROUPS = [setupCommands, editingCommands, groomingCommands, deliveryCommands, closingCommands, readingCommands, logCommands, rejoinCommands];
+const COMMAND_GROUPS = [setupCommands, editingCommands, groomingCommands, deliveryCommands, closingCommands, readingCommands, logCommands, rejoinCommands, retargetCommands];
 const ORDER = `docs init role-default new split improvement intake lesson answer goal-fit fixes save edit record
 record-batch findings jev-check adjudicate fast-lane fast-lane-diff interpret recheck-target
 confirm-recheck ready claim next brief start next-step set goals optimise decision heartbeat release
@@ -1008,6 +1026,9 @@ export function sharedNotes(id, shared) {
 }
 
 const HELP = `usage: task.mjs <command> [args]
+  retarget <id>... --from OLD --to NEW --expect-ledger REV --as ACTOR [--json] [--confirm DIGEST --reason R]
+                                       preview idle leaves at the full ledger commit from hb task list --json; confirm as each
+                                       moving task's PO or delegate. Ideas stay ideas. Other moves need fresh review and READY.
   rejoin --trusted-source REMOTE --trusted-destination REMOTE --integration BRANCH --as ACTOR [--confirm DIGEST]
   docs refresh [--commit ref]          refresh the browser documents
   init [--prefix DH] [--initial-prefix DH] [--adopt]
@@ -1055,7 +1076,10 @@ const HELP = `usage: task.mjs <command> [args]
   help [<command>]                     this text, or one command's lines and an example
   role-default <role> human:<name> --channel "<their words>" --as human:<name>
                                        a person's name goes into a role default only with that person's words
-  path-ownership <id> <path...> [--json]  current advisory path ownership; a file, a folder such as src/ or ./src, or '.' for the root; no reservation or authority
+  path-ownership <id> <path...> [--prospective] [--json]
+                                       check a file, a folder such as src/ or ./src, or '.' for the root against current claims
+                                       for unclaimed IDEA, REFINING or READY work, add --prospective for an advisory preview
+                                       with the task, stage, ledger commit and matching held paths. Neither form reserves files or authorizes edits.
   paths <id> <path...> [--json]        replace only the paths of a groomed, READY or claimed task (coordinator or PO);
                                        one path-change receipt lets its grills, rechecks, READY approvals and claim keep counting
   evidence <id> --file <path> [--file <path>...] | evidence <id> [--json] | evidence <id> --show <sha256>
@@ -1063,7 +1087,7 @@ const HELP = `usage: task.mjs <command> [args]
                                        1 MiB a call; no credential, absolute path or e-mail address) and print each reference
                                        evidence/<id>/<sha256> for a decision's --channel; list them, or print one file's bytes;
                                        evidence is text only: hb deliverables protect keeps a picture
-  groom [<id>] | who | history [--actor A] [--task T] | verify
+  groom [<id>] | who | history [<id> | --task <id>] [--actor A] | verify
   sizes [--json]                       read only: estimated and delivered size of each DONE task, from the last fetched ledger
                                        --counts <file> keeps the delivered counts of each verified range in <file> and diffs
                                        only the ranges not kept there; it writes that file and refreshes hb's cache folder,
@@ -1077,11 +1101,16 @@ const HELP = `usage: task.mjs <command> [args]
                                        the ledger commit its first read resolved, except report, which reads the current
                                        tip; --no-fetch adds it to each
   record <id> <type> --file f.json     grill, recheck, adjudication, review, verify, run, draft, ...
+                                       on success, copy the ledger path after "receipt:" or read the receipt field with --json
+                                       for grill and review, give each finding a nonblank string in text. A body alone is refused.
   record --example <type>              print a --file payload for one of the eleven record types; no ledger or actor needed
                                        (--out <file> writes it; a type with its own command is refused)
   record-batch --file batch.json       several receipts in one commit, idempotent per run and node; expect: {task: {version, batchBaseline, reviewedHead}} refuses the batch if those moved
-  findings <id> [--subject task|code]  open material findings an adjudication weighs, and the command that puts in the exact words
-                                       reviewers gave for the task text (read only)
+  findings <id> [--subject task|code] [--json]
+                                       open material findings, advice and the command to apply exact words to the task (read only)
+                                       for missing explanations, read displayText before text in JSON. Advice uses text.
+                                       Match the receipt in hb task history <id> --json. Open the local receipt with
+                                       git show "<ledger>:<receipt>" using the findings revision and path without #ID.
   integration-check <id> --base SHA --head SHA [--json]
                                        would a verify of base..head pass the ACCEPTANCE range rules (read only)
   integration-check --batch JSON --json
@@ -1204,9 +1233,16 @@ const HELP = `usage: task.mjs <command> [args]
   pause <id> --reason R
     a pause is lifted only by a person; on a task whose po and owner are agents, its coordinator records the human owner's decision from the chat with hb task resume <id> --person human:<name> --words "..." (keepQuotes false: --summary "...") --source "..."
   resume <id> --channel C | scope-change <id> --reason R [--regrill]
-  handover <task...|*> --authorization FILE --as <appointed-agent>  record explicit human words/source for existing tasks atomically
-                                       FILE is JSON: owner, delegate, roles, tasks, source and words (the owner's exact words) or,
-                                       with keepQuotes false, summary (your account of the decision) in place of words
+  handover <task...|'*'> --authorization FILE --as <appointed-agent>
+                                       '*' includes DONE and CLOSED. Explicit IDs and '*' need no confirmation.
+  handover open --authorization FILE --as <appointed-agent> --dry-run [--json]
+  handover open --authorization FILE --as <appointed-agent> --confirm TOKEN
+                                       Only open takes --confirm. Use open alone and "tasks": ["open"] in FILE.
+                                       Review unfinished tasks including pauses, retained claims and role changes.
+                                       For a nonempty preview replace --dry-run with --confirm TOKEN. If stale, preview again.
+                                       open gives no all-task powers and changes no defaults. Upgrade readers before relying on it.
+                                       For every form FILE is JSON with human owner, agent delegate, roles, tasks, source
+                                       and words (the owner's exact words) or, with keepQuotes false, summary of the decision.
   appoint-coordinator <task|*> --delegate <actor> --channel <appointment>  record a human owner's appointment
   delegate <task|*> --role po|owner|coordinator --delegate <actor> --channel C | override <id> --dependency D --reason R
   migrate <file.md> --stage ID=STATUS ... [--claim ID=actor,branch,baseline] --po A --coordinator A [--owner A] [--integration B]
@@ -1224,11 +1260,12 @@ Every write needs --as <host:name> (or HB_ACTOR); optional --session, --model.
   goals review --answer <id>=<yes|partly|no>:<evidence> ... [--add-to <id>=<task>] ... --as <actor>
                                        record one answer per question in goal-reviews.jsonl, then file each partly or no answer:
                                        a lesson on the --add-to task, else one improvement idea per question; exits 1 if one is not filed
-  --dry-run   on any write: print the files, receipts, refs and stage changes it would make; write nothing
+  --dry-run   preview without writing. Usually shows files, receipts, refs and stages. handover open shows roles and claims instead.
   An option or a word a command does not read is refused; --name=value works, and a text that begins with dashes goes after --`;
 
 // One example for each backlog command a session uses most; help <command> prints it under the command's lines.
 const EXAMPLES = {
+  retarget: 'hb task retarget APP-3 APP-4 --from main --to release/next --expect-ledger REV --as claude:coord --json\nconfirm: hb task retarget APP-3 APP-4 --from main --to release/next --expect-ledger REV --as human:pat --confirm DIGEST --reason "Phase one"',
   start: 'hb task start --as claude:coordinator',
   'next-step': 'hb task next-step APP-3 --as codex:worker-1',
   redact: 'hb task redact --strings private-strings.txt --as claude:coordinator',
@@ -1256,7 +1293,8 @@ const EXAMPLES = {
   landed: 'hb task landed APP-3 APP-4 --on main --commit <40-character commit id> --pr https://github.com/acme/app/pull/12 --channel "chat 2026-11-17: both merged by pull request" --as claude:coordinator',
   intake: 'hb task intake --events events.json --as claude:coordinator --json',
   lesson: 'hb task lesson "the groom run timed out on a 30k task" --task APP-3 --as claude:coordinator',
-  'path-ownership': 'hb task path-ownership APP-3 src/export.mjs --json',
+  'path-ownership': 'hb task path-ownership APP-3 art/a.csv book/p.txt --prospective --json',
+  findings: 'hb task findings APP-3 --subject task --json',
   evidence: 'hb task evidence APP-3 --file rerun.log --as claude:coordinator (then cite evidence/APP-3/<sha256> in --channel)',
 };
 
@@ -1314,6 +1352,7 @@ function prepare(args, sync) {
   assertStoreSeparate(call.project, call.env.HB_HOME ?? os.homedir());
   const config = workflowConfig(call.project, git);
   call.manifestError = config.manifestError;
+  call.primary = config.primary;
   call.routeMismatch = !!config.routeMismatch;
   // A pinned origin snapshot may be read with GIT_DIR from a folder without .git, as hb clean did before DH-1906.
   const pinnedSnapshot = config.alias === 'origin' && cmd === 'list' && opts.ref && !commonDir(call.project);

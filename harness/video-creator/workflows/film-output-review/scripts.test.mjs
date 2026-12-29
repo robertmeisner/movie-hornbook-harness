@@ -96,8 +96,28 @@ test('save: a PASS needs an empty unheard list and every pin matching', () => {
   for (const state of ['mismatch', 'missing', 'lfs-pointer', 'unsafe-path']) {
     const b = reviewDir(`pass-pin-${state}`, { pins: ['match', state] });
     refused(save(b.dir, 'review', review({}, b.all)), new RegExp(`in/1.png is ${state}`));
-    saved(save(b.dir, 'review', review({ verdict: 'PASS_WITH_DISCLOSURES' }, b.all)));
+    refused(save(b.dir, 'review', review({ verdict: 'PASS_WITH_DISCLOSURES' }, b.all)), /select/);
+    saved(save(b.dir, 'review', review({ verdict: 'PASS_WITH_DISCLOSURES', selection: { recommend: 'reject', reason: state } }, b.all)));
   }
+});
+
+test('save: selection requires a readable pin list even with disclosures', () => {
+  const { dir, all } = reviewDir('selection', { pins: [] });
+  const load = path.join(dir, 'load.json');
+  const record = path.join(dir, 'review.json');
+  const value = review({ verdict: 'PASS_WITH_DISCLOSURES' }, all);
+  const check = () => node([SAVE, dir, 'review', '--check']);
+  saved(save(dir, 'review', value));
+  saved(check());
+  fs.unlinkSync(load);
+  refused(check(), /load\.json.*pinned/);
+  fs.unlinkSync(record);
+  for (const data of [null, '{', '{}', '{"pinned":{}}']) {
+    if (data !== null) fs.writeFileSync(load, data);
+    refused(save(dir, 'review', value), /load\.json.*pinned/);
+    assert.equal(fs.existsSync(record), false);
+  }
+  saved(save(dir, 'review', review({ verdict: 'BLOCKED', selection: { recommend: 'reject', reason: 'invalid load' } })));
 });
 
 test('save: framesViewed must cover every sheet and the first and last frames', () => {
@@ -119,10 +139,15 @@ test('save: framesViewed must cover every sheet and the first and last frames', 
 test('save: denseChecks frames must exist', () => {
   const a = reviewDir('dense');
   const frame = path.join(a.dir, 'dense', 'cut-0001.png');
+  fs.symlinkSync(records, path.join(a.dir, 'linked'), 'junction');
   refused(save(a.dir, 'review', review({ denseChecks: [{ range: '3.0-3.5', paths: [frame], checked: 'cut' }] }, a.all)), /do not exist/);
   refused(save(a.dir, 'review', review({ denseChecks: [{ range: '3.0-3.5', paths: [], checked: 'cut' }] }, a.all)), /each denseChecks entry/);
   fs.mkdirSync(path.dirname(frame), { recursive: true });
   fs.writeFileSync(frame, 'png');
+  for (const citation of [a.dir + '/linked/../dense/cut-0001.png', 'linked/' + AUTHORITY]) {
+    refused(save(a.dir, 'review', review({ denseChecks: [{ range: '3.0-3.5', paths: [citation], checked: 'cut' }] }, a.all)), /unsafe|link/);
+  }
+  refused(save(a.dir, 'review', review({ verdict: 'BLOCKED', framesViewed: ['linked/' + AUTHORITY] })), /unsafe artifact/);
   saved(save(a.dir, 'review', review({ denseChecks: [{ range: '3.0-3.5', paths: [frame, 'dense/cut-0001.png'], checked: 'hand contact at the cut' }] }, a.all)));
 });
 
@@ -132,10 +157,17 @@ test('save: Jev answers only where Jev is enabled, each about one native sample'
   refused(save(off.dir, 'review', review({ jev: [j(off.g('samples', 'native-0001.png'))] }, off.all)), /has not enabled Jev/);
   saved(save(off.dir, 'review', review({}, off.all)));
   const on = reviewDir('jev-on');
+  fs.symlinkSync(records, path.join(on.dir, 'alias'), 'junction');
+  const direct = path.join(on.dir, 'jev/r.json');
+  writeJson(direct, {});
+  for (const request of [on.dir + '/alias/../jev/r.json', on.dir + '\\alias\\..\\jev\\r.json', '../other-run/r.json', 'alias/' + AUTHORITY, 'jev/missing.json']) {
+    const judgment = { ...j('grid/samples/native-0007.png'), request };
+    refused(save(on.dir, 'review', review({ jev: [judgment] }, on.all)), /unsafe artifact|Jev request/);
+  }
   refused(save(on.dir, 'review', review({ jev: [j(on.g('tiles', 'tile-0001.png'))] }, on.all)), /never a tile or sheet/);
   refused(save(on.dir, 'review', review({ jev: [j(on.g('sheets', 'sheet-001.png'))] }, on.all)), /never a tile or sheet/);
   refused(save(on.dir, 'review', review({ jev: [j(path.join(on.dir, 'jev', 'small.png'))] }, on.all)), /never a tile or sheet/);
-  saved(save(on.dir, 'review', review({ jev: [j(on.g('samples', 'native-0007.png')), j('grid/samples/native-0008.png')] }, on.all)));
+  saved(save(on.dir, 'review', review({ jev: [{ ...j(on.g('samples', 'native-0007.png')), request: direct }, j('grid/samples/native-0008.png')] }, on.all)));
 });
 
 test('save: a saved record is never overwritten, and --check applies the same rules', () => {
@@ -224,6 +256,7 @@ test('save: a PASS for an original with sound needs an existing attributed liste
   saved(save(b.dir, 'review', review({ listening: LISTENING }, b.all), { cwd: records }));
   // No audio stream: no listening record is needed.
   const c = reviewDir('listening-silent');
+  refused(save(c.dir, 'review', review({ verdict: 'PASS_WITH_DISCLOSURES', listening: '../other-film/listening.json' }, c.all), { cwd: records }), /listening/);
   saved(save(c.dir, 'review', review({}, c.all), { cwd: records }));
   // No probe: whether there is sound is unknown, so PASS is refused and PASS_WITH_DISCLOSURES remains.
   const d = reviewDir('listening-no-probe', { probe: null });
@@ -260,7 +293,95 @@ test('review prompt: dense frames go into a folder created first and are listed 
   const copy = path.join(b.dir, 'jev', 'native-0004-1568.png');
   const j = (image) => ({ question: 'q', image, answer: 'true', probability: '0.9', request: 'jev/native-0004-request.json' });
   refused(save(b.dir, 'review', review({ jev: [j(copy)] }, b.all)), /even when a downscaled copy under jev\/ was sent/);
+  writeJson(path.join(b.dir, j(sample).request), {});
   saved(save(b.dir, 'review', review({ jev: [j(sample)] }, b.all)));
+});
+
+test('save: stored citations name exactly the checked records, including on read-only recheck', () => {
+  const cwd = tmp('citations');
+  const other = tmp('other-records');
+  fs.symlinkSync(other, path.join(cwd, ' reports'), 'junction');
+  const { dir, all } = reviewDir('heard', { audio: true });
+  for (const [kind, field, out, value] of [
+    ['release', 'authority', releaseDir('owner'), release()],
+    ['review', 'listening', dir, review({}, all)],
+  ]) {
+    const rel = `reports/./clip/${field} record.json`;
+    writeJson(path.join(cwd, rel), { field });
+    writeJson(path.join(other, rel.slice('reports/'.length)), { other: true });
+    const check = () => node([SAVE, out, kind, '--check'], { cwd });
+    const file = path.join(out, kind + '.json');
+    saved(save(out, kind, { ...value, [field]: ' ' + rel.replaceAll('/', '\\') + ' ' }, { cwd }));
+    const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(stored[field], rel);
+    saved(check());
+    writeJson(file, { ...stored, [field]: ' ' + rel });
+    const before = sha(file);
+    refused(check(), new RegExp(field));
+    assert.equal(sha(file), before);
+    fs.unlinkSync(file);
+    refused(save(out, kind, { ...value, [field]: rel + '/.' }, { cwd }), new RegExp(field));
+  }
+});
+
+test('save: literal backslashes cannot redirect POSIX evidence on save or recheck', { skip: path.sep !== '/' }, () => {
+  const { dir, all } = reviewDir('literal');
+  const image = 'grid/samples/native-0001.png';
+  const request = 'jev/request.json';
+  const dense = 'dense/frame.png';
+  const viewed = 'grid/first-native.png';
+  const literal = p => p.replace('/', '\\');
+  for (const p of [dense, viewed, image, request]) {
+    writeJson(path.join(dir, p), {});
+    const link = path.join(dir, literal(p));
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.symlinkSync(path.join(records, AUTHORITY), link);
+  }
+  const judgment = { image, request, question: 'q', answer: 'true', probability: '0.9' };
+  const file = path.join(dir, 'review.json');
+  for (const bad of [
+    { denseChecks: [{ range: '0-1', paths: [literal(dense)], checked: 'cut' }] },
+    { framesViewed: [...all.slice(0, 2), literal(viewed), all[3]] },
+    { jev: [{ ...judgment, request: literal(request) }] },
+    { jev: [{ ...judgment, image: literal(image) }] },
+  ]) {
+    const value = review(bad, all);
+    refused(save(dir, 'review', value), /unsafe artifact/);
+    writeJson(file, value);
+    refused(node([SAVE, dir, 'review', '--check']), /unsafe artifact/);
+    fs.unlinkSync(file);
+  }
+});
+
+test('save: directory suffixes cannot stand for viewed, dense or Jev files', () => {
+  const { dir, all, g } = reviewDir('suffix');
+  const image = g('samples', 'native-0001.png');
+  const request = 'jev/request.json';
+  for (const file of [...all, image, path.join(dir, request)]) writeJson(file, {});
+  const judgment = { image, request, question: 'q', answer: 'true', probability: '0.9' };
+  const dense = p => [{ range: '0-1', paths: [p], checked: 'cut' }];
+  for (const bad of [
+    { framesViewed: [all[0] + '/.', ...all.slice(1)] },
+    { denseChecks: dense(image + '\\.') },
+    { jev: [{ ...judgment, request: request + '\\' }] },
+    { jev: [{ ...judgment, image: image + '/' }] },
+  ]) refused(save(dir, 'review', review(bad, all)), /unsafe artifact/);
+  saved(save(dir, 'review', review({ jev: [judgment], denseChecks: dense(image) }, all)));
+});
+
+test('load: directory suffixes are valid for packet folders only', () => {
+  const cwd = scratchRepo('suffix');
+  const out = tmp('suffix-out');
+  const file = 'docs/input.txt';
+  fs.writeFileSync(path.join(cwd, file), 'input');
+  const sha256 = sha(path.join(cwd, file));
+  const inputs = ['/', '/.', '\\', '\\.'].map(suffix => ({ path: file + suffix, sha256 }));
+  writeJson(path.join(cwd, 'att/run/request.json'), { inputs });
+  refused(node([LOAD, out, 'att/ ' + file + '\\.'], { cwd }), /unsafe|criteria/);
+  saved(node([LOAD, out, 'att/. ' + file], { cwd }));
+  const { pinned } = JSON.parse(fs.readFileSync(path.join(out, 'load.json'), 'utf8'));
+  assert.deepEqual(pinned.map(p => p.state), inputs.map(() => 'unsafe-path'));
+  for (const pin of pinned) assert.equal(pin.actualSha256, undefined);
 });
 
 // ---- load.mjs ----
@@ -332,6 +453,7 @@ test('grid: a still original is one frame, its first and last, with no time grid
     assert.equal(m.first.sha256, sha(path.join(out, 'grid', 'samples', 'native-0001.png')));
     assert.deepEqual(fs.readdirSync(path.join(out, 'grid', 'tiles')), []);
     const g = (...s) => path.join(out, 'grid', ...s).replace(/\\/g, '/');
+    writeJson(path.join(out, 'jev/r.json'), {});
     refused(save(out, 'review', review({ framesViewed: [m.first.path] })), /framesViewed does not list/);
     saved(save(out, 'review', review({ framesViewed: [m.first.path, m.last.path], jev: [{ question: 'q', image: g('samples', 'native-0001.png'), answer: 'true', probability: '0.9', request: 'jev/r.json' }] })));
   }
@@ -425,14 +547,154 @@ test('preflight: the request path reaches the project script only through FILM_R
 
 test('preflight: a failing script is recorded, and a project without the script is not declared', { skip: !npm && 'npm is not on PATH' }, () => {
   const root = preflightProject('preflight-fail', 'fail');
+  const file = path.join(root, 'package.json');
+  fs.writeFileSync(file, '\uFEFF' + fs.readFileSync(file, 'utf8'));
   const out = tmp('preflight-fail-out');
   assert.equal(node([LOAD, out, 'fail'], { cwd: root }).status, 0);
   assert.equal(node([PREFLIGHT, out], { cwd: root }).status, 0);
   const rec = JSON.parse(fs.readFileSync(path.join(out, 'preflight.json'), 'utf8'));
   assert.deepEqual([rec.declared, rec.ok, rec.exitCode], [true, false, 3]);
+  writeJson(file, { scripts: {} });
+  saved(node([PREFLIGHT, out], { cwd: root }));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(out, 'preflight.json'))).declared, false);
   const bare = scratchRepo('preflight-undeclared');
   const out2 = tmp('preflight-undeclared-out');
   assert.equal(node([LOAD, out2, 'att'], { cwd: bare }).status, 0);
   assert.equal(node([PREFLIGHT, out2], { cwd: bare }).status, 0);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out2, 'preflight.json'), 'utf8')), { declared: false, request: 'att/run/request.json' });
+});
+test('load: literal backslashes cannot redirect a POSIX validator to a linked pin', { skip: path.sep !== '/' }, () => {
+  const cwd = scratchRepo('literal-pin');
+  const out = tmp('literal-out');
+  const file = path.join(cwd, 'docs/input.txt');
+  fs.writeFileSync(file, 'input');
+  const pin = { path: 'docs\\input.txt', sha256: sha(file) };
+  fs.symlinkSync(path.join(records, AUTHORITY), path.join(cwd, pin.path));
+  writeJson(path.join(cwd, 'att/run/request.json'), { pin });
+  writeJson(path.join(cwd, 'package.json'), { scripts: { 'film:preflight': 'node validator.cjs' } });
+  fs.writeFileSync(path.join(cwd, 'validator.cjs'), "require('node:fs').writeFileSync('called', 'yes')");
+  saved(node([LOAD, out, 'att'], { cwd }));
+  saved(node([PREFLIGHT, out], { cwd }));
+  assert.equal(fs.existsSync(path.join(cwd, 'called')), false, 'validator ran with a literal backslash pin');
+  const load = JSON.parse(fs.readFileSync(path.join(out, 'load.json')));
+  assert.equal(load.pinned[0].state, 'unsafe-path');
+  assert.equal(load.pinned[0].actualSha256, undefined);
+  assert.deepEqual(load.restored, []);
+  assert.match(JSON.parse(fs.readFileSync(path.join(out, 'preflight.json'))).error, /unsafe-path/);
+});
+
+test('load: linked packet, controller, original, criterion, marker and pins stay inside the project', () => {
+  const other = scratchRepo('other');
+  writeJson(path.join(other, 'evidence.json'), {});
+  writeJson(path.join(other, 'workflows/hornbook/.shared/jev.json'), { enabled: true });
+  const root = scratchRepo('links', { pin: { path: 'linked/evidence.json', sha256: 'a'.repeat(64) } });
+  const link = (target, rel) => fs.symlinkSync(path.join(other, target), path.join(root, rel), 'junction');
+  link('.', 'linked');
+  link('att', 'packet');
+  link('att/run', 'docs/run');
+  const load = message => node([LOAD, tmp('out'), message], { cwd: root });
+  for (const message of ['packet', 'docs', 'att linked/evidence.json']) refused(load(message), /outside|unsafe|link/i);
+  const out = tmp('pin');
+  saved(node([LOAD, out, './att/'], { cwd: root }));
+  const [pin] = JSON.parse(fs.readFileSync(path.join(out, 'load.json'))).pinned;
+  assert.equal(pin.state, 'unsafe-path');
+  assert.equal(pin.actualSha256, undefined);
+  writeJson(path.join(root, 'package.json'), { scripts: { 'film:preflight': 'node validator.cjs' } });
+  fs.writeFileSync(path.join(root, 'validator.cjs'), "require('node:fs').writeFileSync('called', 'yes')");
+  saved(node([PREFLIGHT, out], { cwd: root }));
+  assert.equal(fs.existsSync(path.join(root, 'called')), false, 'validator ran with an unsafe pin');
+  const result = JSON.parse(fs.readFileSync(path.join(out, 'preflight.json')));
+  assert.deepEqual([result.declared, result.ok], [true, false]);
+  assert.match(result.error, /unsafe-path/);
+  link('.', '.archon');
+  refused(load('att'), /outside|unsafe|link/i);
+  fs.unlinkSync(path.join(root, '.archon'));
+  link('.', 'att/run/original.mp4');
+  refused(load('att'), /outside|unsafe|link/i);
+});
+
+test('file links cannot supply a request, original, validator or cited evidence', t => {
+  const root = scratchRepo('file-links');
+  const target = path.join(tmp('other'), 'record.json');
+  writeJson(target, {});
+  const link = rel => fs.symlinkSync(target, path.join(root, rel), 'file');
+  try { link('record.json'); } catch (e) {
+    if (e.code === 'EPERM') return t.skip('file symlink privilege unavailable');
+    throw e;
+  }
+  refused(save(releaseDir('link'), 'release', release({ authority: 'record.json' }), { cwd: root }), /authority/);
+  const a = reviewDir('link', { audio: true });
+  refused(save(a.dir, 'review', review({ listening: 'record.json' }, a.all), { cwd: root }), /listening/);
+  link('docs/request.json');
+  refused(node([LOAD, tmp('out'), 'docs'], { cwd: root }), /outside|unsafe|link/i);
+  link('att/run/original.png');
+  refused(node([LOAD, tmp('out'), 'att'], { cwd: root }), /outside|unsafe|link/i);
+  link('package.json');
+  checkBadManifest(root);
+});
+
+test('save: linked parents cannot supply owner or listening records', () => {
+  const root = tmp('linked-records');
+  fs.symlinkSync(records, path.join(root, 'alias'), 'junction');
+  refused(save(releaseDir('link'), 'release', release({ authority: 'alias/' + AUTHORITY }), { cwd: root }), /authority/);
+  const a = reviewDir('link', { audio: true });
+  refused(save(a.dir, 'review', review({ listening: 'alias/reports/clip/attempt-02/listening.json' }, a.all), { cwd: root }), /listening/);
+  refused(save(a.dir, 'review', review({ verdict: 'PASS_WITH_DISCLOSURES', listening: 'alias/reports/clip/attempt-02/listening.json' }, a.all), { cwd: root }), /listening/);
+});
+
+test('load: ambiguous LFS paths never reach checkout or pull', () => {
+  const root = scratchRepo('patterns');
+  const spy = path.join(root, 'spy.mjs');
+  fs.writeFileSync(spy, `import child from 'node:child_process';
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+child.spawnSync = (bin, args) => fs.appendFileSync('calls', JSON.stringify([bin, ...args]));
+syncBuiltinESMExports();`);
+  for (const name of ['a,b', 'a[bc]', 'a]', '!a', ' a']) {
+    fs.writeFileSync(path.join(root, name), 'version https://git-lfs.github.com/spec/v1\n');
+    writeJson(path.join(root, 'att/run/request.json'), { pin: { path: name, sha256: 'a'.repeat(64) } });
+    const result = node(['--import', pathToFileURL(spy).href, LOAD, tmp('out'), 'att'], { cwd: root });
+    assert.equal(fs.existsSync(path.join(root, 'calls')), false, name);
+    refused(result, /LFS/);
+  }
+});
+
+test('grid: first, middle and last pixels come from v:0 despite a larger default track', { skip: !ffmpeg }, () => {
+  const root = scratchRepo('tracks');
+  ff(['-f', 'lavfi', '-i', 'color=red:s=64x36:r=2:d=1.5', '-f', 'lavfi', '-i', 'color=blue:s=128x72:r=2:d=1.5',
+    '-map', '0:v', '-map', '1:v', '-disposition:v:0', '0', '-disposition:v:1', 'default', 'att/run/original.mp4'], root);
+  const out = tmp('tracks-out');
+  saved(node([LOAD, out, 'att'], { cwd: root }));
+  saved(node([GRID, out], { cwd: root }));
+  const m = JSON.parse(fs.readFileSync(path.join(out, 'grid/manifest.json')));
+  assert.deepEqual(m.grid.map(g => g.index), [0, 1, 2]);
+  for (const image of [m.first.path, m.grid[1].sourceImage, m.last.path]) {
+    const p = spawnSync('ffmpeg', ['-v', 'error', '-i', image, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], { windowsHide: true });
+    assert.equal(p.status, 0, String(p.stderr));
+    assert.ok(p.stdout[0] > 240 && p.stdout[2] < 15, 'expected red v:0 pixels');
+    assert.equal(p.stdout.length, 64 * 36 * 3);
+  }
+});
+
+function checkBadManifest(root) {
+  const out = releaseDir('bad-manifest', { preflight: null });
+  writeJson(path.join(out, 'load.json'), { request: 'att/run/request.json', pinned: [] });
+  saved(node([PREFLIGHT, out], { cwd: root }));
+  const rec = JSON.parse(fs.readFileSync(path.join(out, 'preflight.json')));
+  refused(saveRelease(out, release()), /preflight/);
+  assert.equal(rec.ok, false);
+  assert.match(rec.error, /package.json/);
+}
+
+test('preflight: malformed, unreadable and invalid declarations block release', () => {
+  const root = scratchRepo('manifest');
+  const file = path.join(root, 'package.json');
+  const badKey = Buffer.from('{"scr\xffpts":{"film:preflight":"node argv.cjs"}}', 'latin1');
+  for (const text of [badKey, '{', 'null', '[]', '{"scripts":null}', '{"scripts":{"film:preflight":false}}', '{"scripts":{"film:preflight":"  "}}']) {
+    fs.writeFileSync(file, text);
+    checkBadManifest(root);
+  }
+  fs.unlinkSync(file);
+  fs.mkdirSync(file);
+  checkBadManifest(root);
 });

@@ -190,6 +190,33 @@ test('refused: a folder with no records', () => {
   const result = run('check', dir);
   assert.equal(result.code, 1);
   assert.match(result.err.join('\n'), /no \*\.source\.json record/);
+  assert.equal(run('check', dir, '--silent').code, 1);
+  const list = edl(dir, 'cut.csv', []);
+  assert.equal(run('check', dir, '--edl', list, '--silent').code, 1);
+  edl(dir, 'cut.csv', [['picture', 'V1', sha('picture')]]);
+  for (const command of ['check', 'credits']) {
+    assert.equal(run(command, dir, '--edl', list).code, 1);
+    assert.equal(run(command, dir, '--edl', list, '--silent').code, 0);
+  }
+  assert.deepEqual(run('credits', dir, '--edl', list, '--silent').out, []);
+  sound(dir, 'unused', 'recorded', (r) => { r.allows.film = false; });
+  assert.match(run('check', dir, '--edl', list, '--silent').err.join('\n'), /allows.film is false/);
+});
+
+test('edl: effects alone need a record, cannot stand for narration or count as silence', () => {
+  const dir = folder('effects');
+  const rows = [['picture', 'V1', sha('picture')], ['wind', 'A1', sha('wind audio bytes')]];
+  const list = edl(dir, 'cut.csv', rows);
+  const checkCut = (...args) => run('check', dir, '--edl', list, ...args);
+  assert.match(checkCut().err.join('\n'), /row wind: no passing/);
+  sound(dir, 'wind', 'recorded');
+  assert.equal(checkCut().code, 0);
+  assert.equal(checkCut('--silent').code, 1);
+  edl(dir, 'cut.csv', [...rows, ['narration', 'A2', sha('voice')]]);
+  assert.match(checkCut().err.join('\n'), /row narration: no passing/);
+  edl(dir, 'cut.csv', rows.slice(0, 1));
+  assert.equal(checkCut().code, 1);
+  assert.equal(checkCut('--silent').code, 0);
 });
 
 test('edl: an A1 row with a passing record and a V1 row without one pass', () => {
@@ -261,6 +288,26 @@ test('credits: each used credit line once, in edit decision list order, from the
   assert.deepEqual(credits(dir, { edl: list }), { problems: [], lines: used });
   assert.deepEqual(run('credits', dir, '--edl', list), { code: 0, out: used, err: [] });
   assert.deepEqual(credits(dir).lines, ['- door by bought author', '- hum by generated author', '- rain by downloaded author', '- voice by recorded author']);
+});
+
+test('credits: two trims retain distinct upstream lines once and require a permitted original', () => {
+  const dir = folder('trims');
+  const original = sound(dir, 'wind', 'recorded');
+  const first = sound(dir, 'short', 'recorded', (r) => { r.derivedFrom = original.file.sha256; });
+  const last = sound(dir, 'final', 'recorded', (r) => { r.derivedFrom = first.file.sha256; });
+  const list = edl(dir, 'cut.csv', [['shot', 'V1', sha('shot')], ['effect', 'A1', last.file.sha256]]);
+  const print = () => run('credits', dir, '--edl', list, '--uses', 'film');
+  const lines = [last, first, original].map((r) => `- ${r.credit.line}`);
+  assert.deepEqual(print(), { code: 0, out: lines, err: [] });
+  last.credit = first.credit;
+  write(dir, 'sounds/final.wav.source.json', JSON.stringify(last));
+  assert.deepEqual(print().out, lines.slice(1));
+  original.allows.modification = false;
+  write(dir, 'sounds/wind.wav.source.json', JSON.stringify(original));
+  const refused = print();
+  assert.deepEqual(refused.out, []);
+  assert.match(refused.err.join('\n'), /does not allow modification/);
+  assert.match(refused.err.join('\n'), /final.wav.source.json: derivedFrom .* no passing record/);
 });
 
 test('credits: a folder that does not pass the check prints no credit', () => {
