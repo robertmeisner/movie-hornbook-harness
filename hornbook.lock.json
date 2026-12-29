@@ -1,7 +1,7 @@
 {
   "lockVersion": 1,
   "name": "movie-hornbook-harness",
-  "fingerprint": "83c7ce3e0424d290867767df7d960d45c7588af42755dedaa76283d3d3ae3f10",
+  "fingerprint": "a5d4707b8ca43cda0817ca42dc45a24b3c59ac405b3cc11b36b21ec7e0c617f2",
   "components": {
     "archon": {
       "kind": "tool",
@@ -192,9 +192,9 @@
         "type": "local",
         "path": "../../components/backlog"
       },
-      "version": "local-defe775b12ae",
+      "version": "local-fa59930499d2",
       "snapshot": "content",
-      "treeSha256": "defe775b12ae2b10dbe9a2de21b84cc4ad0115f57f3fb01f8767f1b8b652d2a5",
+      "treeSha256": "fa59930499d2324bc85aa177c85c5385620070b2e84fd352d9fec12f783b6f39",
       "license": "project"
     },
     "delivery": {
@@ -232,10 +232,10 @@
     }
   },
   "bases": {
-    "git:robertmeisner/hornbook@0.12.854//profiles/default": {
-      "version": "0.12.854",
-      "tag": "v0.12.854",
-      "commit": "3a8451fd6de90badeed71d330a86823218072539"
+    "git:robertmeisner/hornbook@0.12.855//profiles/default": {
+      "version": "0.12.855",
+      "tag": "v0.12.855",
+      "commit": "f5180156548472b24a47fc3e0853f7f0f28501bf"
     }
   }
 }

@@ -14,21 +14,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    Generate the lock with the pinned `hb build --json` in an isolated Git copy
    of the updated source. Compare its `harness.lock.json` with the generated
    `hornbook.lock.json` and check the base against step 2. Bring back only
-   the generated project lock. The coordinator activates the version on private
-   `main` after the task lands. Start with a clean index, verify both fetch and
-   push addresses as in `docs/hb-setup.md`, run `hb apply --as <actor>`, run every
-   staging command hb prints, in order, commit only what they stage, and push
-   the commit to the private remote only (`git push hb-private main`). hb's
-   guide activates a new version with
-   `hb upgrade --bump <part>`, which sets the number in `hornbook.json`
-   only; this repository carries it in three files that must agree, so it
-   sets them by hand and uses `hb apply`.
-   If a download stops, fix the cause and repeat `hb apply --as <actor>`.
-   If backlog initialization fails after activation, preserve the listed
-   setup files, repair the route and retry apply. Confirm the active ID and
-   backlog with `hb doctor` before proceeding. Never run init to recover.
+   the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance, record the exact integrated private commit, clean
-   0.3.35 build, both domain validations and all nine film rules below.
+   0.3.36 build, both domain validations and all nine film rules below.
    Run `npm test`. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as
@@ -38,7 +26,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb tools` and `hb validate` need no more than these.
    From its root,
    with empty task-owned `HB_HOME` and `ARCHON_HOME`, run `hb build --json` using
-   Hornbook `0.12.854` at `3a8451fd6de90badeed71d330a86823218072539`. Use no
+   Hornbook `0.12.855` at `f5180156548472b24a47fc3e0853f7f0f28501bf`. Use no
    scratch lock or warm cache. If Windows snapshot paths require long-path
    support, set `core.longpaths=true` through process-local Git environment
    configuration, leaving existing entries and Git configuration intact.
@@ -50,9 +38,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb validate --domain .` and `hb validate --domain profiles/movie` with
    the same hb. Both must report `"ok": true`, including the `version tag`
    step. The domain check prints under `bases` the Hornbook tag that the `@0.12`
-   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.854`, repeat the profile's
+   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.855`, repeat the profile's
    domain check on a scratch copy whose profile range is
-   pinned to `@0.12.854`. The pinned result decides, and the record names
+   pinned to `@0.12.855`. The pinned result decides, and the record names
    both tags.
 
    Check what the assistant receives at startup, in a scratch project that
@@ -71,7 +59,31 @@ This page is for the maintainers of this repository. Film projects do not need i
    determines how much will actually fit. For a real film that already
    has local rules, run `node test/check-movie-policy.mjs "<dir>"` to check
    the existing build without writing anything or imposing a release reserve.
-3. After task acceptance, the coordinator records the Windows, Linux and
+   Repeat step 2 if the integrated commit changes.
+3. After acceptance, [preview unfinished work](hb-setup.md#preview-unfinished-work)
+   on refreshed private `main` with the reviewed lock before running `hb apply`.
+   Record a complete comparison and settle any differences first.
+
+   The coordinator activates the version on private `main`.
+   Start with a clean index, verify both fetch and
+   push addresses as in `docs/hb-setup.md`, run `hb apply --as <actor>`, run every
+   staging command hb prints, in order, commit only what they stage, and push
+   the commit to the private remote only (`git push hb-private main`). hb's
+   guide activates a new version with
+   `hb upgrade --bump <part>`, which sets the number in `hornbook.json`
+   only; this repository carries it in three files that must agree, so it
+   sets them by hand and uses `hb apply`.
+   If a download stops, fix the cause and repeat `hb apply --as <actor>`.
+   If backlog initialization fails after activation, preserve the listed
+   setup files, repair the route and retry apply. Confirm the active ID and
+   backlog with `hb doctor` before proceeding. Never run init to recover.
+
+   Record the exact activation commit. Repeat step 2 on that commit,
+   including the clean build, tests, both domain checks and film policy checks.
+   Check fresh installations on that same commit before publishing its tree.
+   Use this verified activation commit as `<accepted>` below.
+
+   The coordinator records the Windows, Ubuntu and
    macOS public setup results on the release commit as a separate gate
    before tagging. Record publication and post-release checks separately.
    Check the [release identity](#the-release-identity) for both the commit and the annotated tag. Publish the release. The coordinator does this, without asking again,

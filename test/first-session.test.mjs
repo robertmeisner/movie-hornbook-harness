@@ -101,6 +101,7 @@ test('a creative handoff can reach the same goal, edit choice and first viewing 
     'film-framework/roles/project-manager.md']) follow(route, guide + '#set-a-useful-goal')
   for (const route of ['edit-and-conform/SKILL.md', 'edit-and-conform/rough-cut.md',
     'film-framework/roles/editor.md']) follow(route, guide + '#choose-between-cuts')
+  follow(guide, guide + '#compare-two-cuts-blind')
   for (const route of ['independent-review/SKILL.md', 'software-recording/SKILL.md',
     'film-framework/roles/independent-reviewer.md',
     'film-framework/templates/review.md', 'film-framework/procedures/video-output-review.md'])
@@ -118,6 +119,7 @@ test('whoever writes the lines first decides what the viewer has to know and the
   for (const route of ['canon-and-script/SKILL.md', 'coded-graphics/explainer.md', 'explainer-storytelling/SKILL.md',
     'film-framework/roles/screenwriter.md'])
     follow(route, guide + '#test-the-words-before-the-pictures')
+  follow('audio-production/SKILL.md', 'canon-and-script/SKILL.md#check-the-narration')
 })
 
 test('a first rehearsal reaches the rule for how much its viewer has to see', () => {

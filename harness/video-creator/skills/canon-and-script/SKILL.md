@@ -1,6 +1,6 @@
 ---
 name: canon-and-script
-description: Write or revise film scripts with cited canon, exact dialogue and explicit action causality. Use when describing the world of a film, a film screenplay or its dialogue is written or revised, or a canon conflict must be settled. Not for the treatment or visual bible; use creative-development. Not for speech windows, sound events or score; use audio-production.
+description: Write or revise film scripts with cited canon, exact dialogue and explicit action causality. Use when describing the world of a film, when drafting or revising narration, when a film screenplay or its dialogue is written or revised, or when a canon conflict must be settled. Not for the treatment or visual bible; use creative-development. Not for speech windows, sound events or score; use audio-production.
 ---
 
 # Canon and script
@@ -16,10 +16,21 @@ Accepted treatment, film-specific visual bible, canon snapshot from the project'
 1. Build a short canon lock with source path/locator and authority for names, relationships, chronology and world rules. A conversation or generated image is not authority to change source canon.
 2. Before the first line of dialogue or narration, [decide what the viewer has to know](../film-framework/procedures/viewer-attention.md#decide-what-the-viewer-has-to-know) and when they get it. Use the table of the treatment if there is one.
 3. Write the scene's dramatic purpose and action in observable beats. State permission before the permitted action, preparation before testing, and travel before arrival.
-4. Lock exact dialogue text, speaker and intended speech windows. Apply the film's dialogue and narrator decisions and follow the cast rules the project names for its canon authority. Never infer a ban on all dialogue from a narrower rule: that the ghost in the lighthouse never speaks does not silence the keeper. At the first full draft, [check personal claims](personal-claims.md) before illustrating lines or recording or generating voice.
+4. Before locking new or revised lines, [check the narration](#check-the-narration). Lock exact dialogue text, speaker and intended speech windows. Apply the film's dialogue and narrator decisions and follow the cast rules the project names for its canon authority. Never infer a ban on all dialogue from a narrower rule: that the ghost in the lighthouse never speaks does not silence the keeper. At the first full draft, [check personal claims](personal-claims.md) before illustrating lines or recording or generating voice.
 5. Check structural descriptions: a part that carries the load, a brace, a guide rail or line and a cover or decoration have different jobs. A missing visible preparation needs an explicit prepared-ellipsis note, the completed state it implies and a cited accepted basis.
 6. Split into provider-sized generation clips without rewriting the dramatic edit to match an arbitrary clip length. Respect the selected provider profile's dated clip limit.
 7. Identify speech timings as planned until an actual performance is measured. Record conflicts with both passages; propose a decision if the story or canon would change.
+
+## Check the narration
+
+Imagine the speaker telling one person what happened. Use full sentences by default, varying their length and rhythm. In the speaker's own words, link what happened to why it mattered or how it felt.
+
+- Choppy draft. “Missed the last bus. Had to walk home. Halfway up the hill. Heard a bell. Dad. On his bike.”
+- Same story. “I missed the last bus, so I had to walk home. Halfway up the hill, I heard a bell. It was Dad on his bike.”
+
+Before recording and after each rewrite, read the passage aloud at the intended pace across lines and cuts. Where can you breathe? Does the rhythm carry the thought clearly across the cut? Can you finish in the time available without rushing? If you only have text, label your timing and delivery as predictions. If the delivery sounds mechanical, tell the writer where the rhythm breaks and ask for a revision.
+
+Keep “Duck!” short when there's no time to explain. Respect interruptions, an approved sparse style and scenes meant to stay silent. Never add a narrator, alter locked words, quotations or personal claims, or force speech to fit. Flag conflicts for the authorized owner to decide.
 
 ## Read the dialogue as one script
 

@@ -52,6 +52,8 @@ Use a supplied runtime constraint when there is one. Otherwise let the action se
 
 ## Choose between cuts
 
+When you have two versions, [compare two cuts blind](#compare-two-cuts-blind) to find out what each gives the viewer and what to change first.
+
 For a passage you doubt, try taking it out on paper or in a reversible edit. What would the viewer lose? Keep a breath, look, laugh or change of mood that earns its time. Trim a repeated explanation. If the scene gives too little, restore the useful detail before adding spectacle. When the payoff is a feeling, rhythm or atmosphere, follow how it develops. A mystery, an explicit answer and a fast cut are all optional.
 
 For example, a tutorial shows the correct result, then spends eight seconds moving through menus before showing the earlier mistake. Try putting the two states side by side first. Keep the menu path if viewers need to repeat the fix. For people deciding whether the fix applies to them, show the telltale difference and finish there. Choose within the brief and its fixed timing.
@@ -98,3 +100,19 @@ In the existing review, separate what viewers gained from what held them.
 In the intended crop, check the first frame and whether controls cover a clue. If people may start muted, try a sound-off viewing and listen separately. Record the revision, viewer or agent, prior exposure, screen, sound, approximate time, what was observed and what you infer. Mark author predictions, repeat viewings and missing feedback. An agent’s reading, sampled frames and a technical pass cannot establish a real audience response.
 
 Change one thing, replay the passage in context and check what the change cost. Keep the better version or say what remains uncertain. Try a fresh viewer for the revised reveal when available. Use audience figures only when supplied, with their source and scope. A viewing drop alone cannot tell you why someone left.
+
+## Compare two cuts blind
+
+Write the question you want to settle in the existing review. Keep the key from A and B to the exact revisions private. Hide filenames, dates, which came later and which you favour. Match the screen, playback speed, sound setting and caption options. Give half the viewers A then B and the rest B then A, as evenly as possible.
+
+Start each round with new independent viewers. Before revealing even a title or preview, ask each the [four private questions](../../canon-and-script/SKILL.md#ask-about-prior-exposure). Require four explicit `no` answers and a clean history. Replace anyone who fails that check or leave it pending. Follow [Test a first watch](#test-a-first-watch) for the first cut and save the answers before showing the second. Only the first can count as a first watch. Keep responses separate until everyone has answered.
+
+After both cuts, ask each viewer privately:
+
+- Which was clearer? Which felt more credible? Which would you be more willing to finish? Which would you be more willing to share? For **each**, choose A, B or no difference and say what led you there.
+- What would you keep from each cut, even the one you liked less? Where did you lack information? Flag the gap without guessing.
+- What three or more edits would help most? Rank them by benefit to the intended viewer. For each, give the cut and time, frame or line, the exact words or picture to put there and why.
+
+Consider concerns raised independently by several viewers first. Have a separate reviewer outside the film team check suggested factual claims against sources, leave taste aside and hold back unsupported claims.
+
+Record the informed comparison and its purpose separately from first answers in the same review. Note each viewer’s order and what they saw and heard. Label an agent’s account a prediction, even with captioned stills. For an authorized human, report only what they watched, did and said. Stills cannot establish how the whole film plays. Intent to finish or share cannot establish behaviour. A single score hides trade-offs and cannot prove improvement. Say what each cut gives the intended viewer, which edit to try first and what remains uncertain.

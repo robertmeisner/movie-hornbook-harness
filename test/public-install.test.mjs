@@ -48,6 +48,9 @@ test('the check of a published version takes its steps from README.md', () => {
   const movie = manifest('profiles/movie/hornbook.json')
   assert.equal(movie.version, project.version)
   assert.equal(manifest('package.json').version, project.version)
+  const form = readFileSync(new URL('../.github/ISSUE_TEMPLATE/report.yml', import.meta.url), 'utf8')
+  const version = form.split(/^  - type:/m).find(field => /^    id: version\s*$/m.test(field))
+  assert.equal(version?.match(/^      placeholder: (\S+)\s*$/m)?.[1], project.version)
   assert.equal(movie.extends, 'git:robertmeisner/hornbook@0.12//profiles/default')
   const base = manifest('hornbook.lock.json').bases[project.extends]
   assert.equal(guide.commit, base.commit)

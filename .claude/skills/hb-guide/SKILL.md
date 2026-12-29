@@ -75,13 +75,13 @@ At least once a week run `hb outdated` and check Hornbook builder and base updat
 
 ## This release
 
-- Release: `movie-hornbook-harness-0.3.35`.
-- Lock fingerprint: `83c7ce3e0424d290867767df7d960d45c7588af42755dedaa76283d3d3ae3f10`.
-- Builder version: `0.12.854`. `release.json` field `builder` holds the builder's fingerprint and revision.
+- Release: `movie-hornbook-harness-0.3.36`.
+- Lock fingerprint: `a5d4707b8ca43cda0817ca42dc45a24b3c59ac405b3cc11b36b21ec7e0c617f2`.
+- Builder version: `0.12.855`. `release.json` field `builder` holds the builder's fingerprint and revision.
 
 ### Components
 
-The layers, each building on the next: `movie-hornbook-harness` 0.3.35 (this project), `default` 0.12.854 (`git:robertmeisner/hornbook@0.12.854//profiles/default`). A component that names no layer is shipped with hb.
+The layers, each building on the next: `movie-hornbook-harness` 0.3.36 (this project), `default` 0.12.855 (`git:robertmeisner/hornbook@0.12.855//profiles/default`). A component that names no layer is shipped with hb.
 
 - `archon`: tool, version 0.20.2, enabled, from `default`.
 - `rtk`: tool, version 1.4.0, enabled, from `default`.
@@ -93,7 +93,7 @@ The layers, each building on the next: `movie-hornbook-harness` 0.3.35 (this pro
 - `shell-guard`: plugin, version local-017788d081cc, disabled, from `default`.
 - `fun-worlds`: worlds, version local-0183e238e0c0, disabled, from `default`.
 - `policy`: policy, version local-9d0d383582a0, enabled, from `default`.
-- `backlog`: backlog, version local-defe775b12ae, enabled, from `default`.
+- `backlog`: backlog, version local-fa59930499d2, enabled, from `default`.
 - `delivery`: plugin, version local-63d1a6d3fa48, enabled, from `default`.
 - `workflows`: workflows, version local-0ae8e87b03be, enabled, from `default`.
 - `authoring`: skills, version local-56995238c273, enabled, from `default`.
