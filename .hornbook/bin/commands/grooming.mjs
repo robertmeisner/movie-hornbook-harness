@@ -8,10 +8,10 @@ import { HANDOVER_TYPES } from '../lib/handover.mjs';
 import { maskValue } from '../lib/private-email.mjs';
 import { appendNote, NORMATIVE_FIELDS, NORMATIVE_SECTIONS, SECTIONS, canonical, normativeValues, openQuestions, parseTask, proposalRoleProblem, runBudget, sizeWord, taskCheckFinding, taskVersion, withExactWords } from '../lib/format.mjs';
 import { dirtyFiles, git } from '../lib/ledger.mjs';
-import { expectedChildren, loadRules, parallelSettings, pausedRuns, refuse, startHoldText } from '../lib/groom.mjs';
+import { expectedChildren, journalRuns, loadRules, parallelSettings, pausedRuns, refuse, startHoldText } from '../lib/groom.mjs';
 import { addSection, isAsked, mergeCard, sectionInner, setSection } from '../lib/merge-card.mjs';
 import { lastGroomSplit } from '../lib/split.mjs';
-import { CLOSED, SEVERITIES, STAGE, SUMMARY_TYPES, adviceText, approvingVerdict, channelOption, countedReceipts, decider, effectiveRoles, implementersOf, liveBranch, makeActor, pumpConfirmSetting, quotesForm, rejectsAll, recordEvidenceProblem, snapshotFile, taskObservations, unknownSeverity, continuingVersions, versionContinues, versionValues } from '../lib/state.mjs';
+import { CLOSED, SEVERITIES, STAGE, SUMMARY_TYPES, admissionSetting, adviceText, approvingVerdict, channelOption, codeAdvice, countedReceipts, decider, effectiveRoles, implementersOf, liveBranch, makeActor, pumpConfirmSetting, quotesForm, rejectsAll, recordEvidenceProblem, snapshotFile, taskObservations, unknownSeverity, continuingVersions, versionContinues, versionValues } from '../lib/state.mjs';
 import { DIGEST, checkProposal, evidenceProblems, selectSubject, selectionOf } from '../lib/adjudicate.mjs';
 import { checkProposal as checkRecheckProposal, freshnessProblems, receiptFindings, resolveCommit, sources as recheckSources, target as recheckTarget } from '../lib/recheck.mjs';
 import { MAX_REQUEST_CHARS, acceptanceAnswers, acceptanceRequest, adjudicationAnswers, askAdjudication, acceptanceSources, callJev, codePassages, receiptCite, requestSize, scrub } from '../lib/jev.mjs';
@@ -19,7 +19,7 @@ import { manifestName, statePath, currentWorkflow, sharedWorkflowFile } from '..
 import { readRunJournal } from '../lib/run-journal.mjs';
 import { pumpLanding } from '../lib/pump-landing.mjs';
 import { workflowRef } from '../lib/remotes.mjs';
-import { assertTaskTarget, call, chatLimits, chatWords, checksNoneDeclaration, checksNoneRefusal, commands, control, coordinatorFor, decides, EMPTY_PO, fastLaneProposalOf, goalFitHow, hasGoalFit, holderOf, load, MASKED_TYPES, newReceipt, out, mainCheckout, print, printNext, readJson, roleFor, setMetaField, sizeOf, TARGET_FIELDS, task, write } from '../task.mjs';
+import { assertTaskTarget, call, chatLimits, chatWords, checksNoneDeclaration, checksNoneRefusal, commands, control, coordinatorFor, decides, EMPTY_PO, fastLaneProposalOf, goalFitHow, groomsByHand, hasGoalFit, holderOf, load, MASKED_TYPES, newReceipt, out, mainCheckout, print, printNext, readJson, roleFor, setMetaField, sizeOf, TARGET_FIELDS, task, write } from '../task.mjs';
 
 // Receipt types a workflow run produces; decisions, claims and releases have their own commands.
 const BATCH_TYPES = new Set(['draft', 'grill', 'recheck', 'review', 'run', 'verify']);
@@ -78,6 +78,8 @@ function attestCoverage(model, id, fields, actor, earlier = [], type, dropped) {
   if (!Array.isArray(fields.coverage)) throw new Error('coverage must be a list');
   const valid = countedReceipts(model, id).valid;
   const sources = [...valid, ...earlier.filter((r) => r.task === id)];
+  // The accepted findings an unfinished release left owed: their receipts no longer count, a repair of them does.
+  const kept = model.derived(id).kept ?? [];
   const implementers = new Set(sources.filter((r) => r.type === 'claim').map((r) => r.actor.id));
   for (const r of sources.filter((r) => r.type === 'run')) for (const a of [r.claimant, ...(r.implementers ?? [])]) if (a) implementers.add(a);
   if (implementers.has(actor.id)) throw new Error('repair evidence must be independent of the implementer');
@@ -93,7 +95,9 @@ function attestCoverage(model, id, fields, actor, earlier = [], type, dropped) {
     // An invalidated review or code recheck has its shape and finding checked first, so a genuine mistake there refuses
     // the batch instead of vanishing; an entry naming another kind of receipt keeps the existing drop (DH-775).
     const gone = sources.some(cites(c)) ? [] : (model.receipts.get(id) ?? []).filter(cites(c));
-    if (gone.length) {
+    const owed = gone.length === 1 ? kept.find((e) => e.source.file === gone[0].file && e.finding.id === c.finding) : undefined;
+    if (owed?.builders.has(actor.id)) throw new Error('repair evidence must be independent of the implementer');
+    if (gone.length && !owed) {
       if (gone.length > 1) throw new Error(`ambiguous code finding ${c?.receipt}#${c?.finding}`);
       const invalidated = gone[0];
       if (invalidated.type === 'review' || (invalidated.type === 'recheck' && invalidated.subject === 'code')) {
@@ -103,7 +107,7 @@ function attestCoverage(model, id, fields, actor, earlier = [], type, dropped) {
       return null;
     }
     if (!c || typeof c.receipt !== 'string' || typeof c.finding !== 'string' || !['resolved', 'unresolved'].includes(c.result)) throw new Error('malformed coverage');
-    const matches = sources.filter(cites(c));
+    const matches = owed ? [owed.source] : sources.filter(cites(c));
     if (matches.length > 1) throw new Error(`ambiguous code finding ${c.receipt}#${c.finding}`);
     const source = matches[0];
     if (!source || !(source.type === 'review' || (source.type === 'recheck' && source.subject === 'code')) || !(source.findings ?? []).some((f) => f.id === c.finding)) {
@@ -117,7 +121,7 @@ function attestCoverage(model, id, fields, actor, earlier = [], type, dropped) {
     if (source.head === head && earlier.includes(source)) return null;
     // At the finding's own head only record evidence proves a repair (DH-884); any other head needs a proven descendant.
     const sameHead = source.head === head;
-    const accepted = sameHead && valid.filter((r) => r.type === 'adjudication' && r.subject === 'code').flatMap((a) => (a.dispositions ?? []).filter((d) => d.receipt === source.file && d.finding === c.finding).map((d) => ({ ...d, order: a.order }))).at(-1);
+    const accepted = sameHead && owed ? { disposition: 'accepted', order: owed.decision.order } : sameHead && valid.filter((r) => r.type === 'adjudication' && r.subject === 'code').flatMap((a) => (a.dispositions ?? []).filter((d) => d.receipt === source.file && d.finding === c.finding).map((d) => ({ ...d, order: a.order }))).at(-1);
     const lane = sameHead && source.type === 'recheck' && !workflowHolds(model, id, head);
     const missing = sameHead && (type !== 'recheck' ? 'only a code recheck may record it' : lane ? 'its head is a dropped lane candidate, repaired only by a descendant of its reviewed head' : recordEvidenceProblem(valid, c.evidence, accepted?.disposition === 'accepted' ? accepted.order : undefined));
     if (!full(source.head) || !full(head) || (sameHead ? missing : !repairsFrom(model, id, source.head, head))) throw new Error(`cannot prove newer descendant head for ${source.file}#${c.finding}${missing ? `; coverage at its own head needs a code recheck naming record evidence: ${missing}` : ''}`);
@@ -226,6 +230,16 @@ const notReady = (id, reasons) => hasHints(reasons)
   ? `${id} is not READY:\n${reasons.map((r) => `  - ${withHint(r)}`).join('\n')}\n  fix them in the task file, then run hb task save ${id} --as <actor>`
   : `${id} is not READY: ${reasons.join('; ')}`;
 
+// A task nobody refined yet: hb deliver writes and grills its text, so no list of fields to fill in by hand (DH-3064).
+// Null where that command would stop at once: no single coordinator, declared admission, a groom hold, or a version it
+// starts no groom for (groomsByHand).
+function neverRefined(model, id, reasons) {
+  if (!hasHints(reasons) || (model.receipts.get(id) ?? []).some((r) => r.type === 'grill')) return null;
+  const coordinator = holderOf(model, task(model, id), 'coordinator');
+  if (!coordinator || /,|^pool:/.test(coordinator) || admissionSetting(model).value !== 'auto' || model.derived(id).groomHold || groomsByHand(model, id)) return null;
+  return `${id} is not READY: it was never refined. Its coordinator (${coordinator}) runs hb deliver ${id} --as ${coordinator} to write its text, have it checked and stop when it is ready to approve; hb task status ${id} lists what is missing`;
+}
+
 const emptyLines = (model, id) => model.derived(id).gates.find((g) => g.into === 'READY').reasons.filter((r) => hasHints([r])).map((r) => `\n  - ${withHint(r)}`).join('');
 
 // --- commands ---
@@ -286,7 +300,7 @@ function wordsToPutIn(t, derived) {
 }
 
 // A resume carries the owner in force (ownerInForce), which only hb task resume may write.
-const OWN_COMMANDS = ['claim', 'heartbeat', 'release', 'po-decision', 'owner-decision', 'migrated', 'fast-lane', 'fast-lane-diff', 'path-change', 'role-change', 'interpretation', 'close', 'reopen', 'direct', 'goal-fit', 'fixes', 'resume', 'answer', ...HANDOVER_TYPES, 'landing', 'groom-hold', 'start-hold', 'still-waits', 'land-yes', 'evidence', ...SUMMARY_TYPES.keys()];
+const OWN_COMMANDS = ['claim', 'heartbeat', 'release', 'po-decision', 'owner-decision', 'migrated', 'fast-lane', 'fast-lane-diff', 'path-change', 'role-change', 'interpretation', 'close', 'reopen', 'direct', 'goal-fit', 'fixes', 'resume', 'answer', ...HANDOVER_TYPES, 'landing', 'groom-hold', 'start-hold', 'still-waits', 'land-yes', 'evidence', 'upgrade-accepted', ...SUMMARY_TYPES.keys()];
 
 export default {
 
@@ -377,8 +391,10 @@ export default {
       const value = (key, v, id) => {
         if (key !== 'coverage' || !Array.isArray(v)) return v;
         const sources = countedReceipts(model, id).valid;
+        const owed = model.derived(id).kept ?? [];
         const kept = (c) => {
           const receipt = coverageReceipt(c?.receipt, c?.finding);
+          if (owed.some(({ source: r, finding }) => finding.id === c?.finding && (r.file === receipt || (r.run && runRef(r) === receipt)))) return true;
           const matches = sources.filter((r) => r.file === receipt || runRef(r) === receipt);
           if (matches.length > 1) return true; // attestCoverage refuses an ambiguous reference; keep it for the comparison
           const source = matches[0];
@@ -498,15 +514,11 @@ export default {
     const adviceEntry = (receipt, { id, severity, text }) => ({
       receipt, id, text: adviceText({ severity, text: hasExplanation(text) ? text : lookup(receipt, id) }),
     });
-    // Code advice: a counted code receipt's advice and every finding but its blockers, which never block (DH-1282); a
-    // finding already listed (an accepted one owed repair) is not repeated.
+    // A finding already listed (an accepted one owed repair) is not repeated as advice.
     const listed = new Set(findings.map((f) => `${f.receipt}#${f.finding}`));
     const advice = subject === 'code'
-      ? countedReceipts(model, t.id).valid.filter((r) => r.type === 'review' || (r.type === 'recheck' && r.subject === 'code'))
-        .flatMap((r) => [
-          ...(r.advice ?? []).map(({ id, text }) => ({ receipt: r.file, id, text })),
-          ...(r.findings ?? []).filter((f) => f.severity !== 'blocker').map((f) => adviceEntry(r.file, f)),
-        ])
+      ? codeAdvice(countedReceipts(model, t.id).valid)
+        .map(({ receipt, finding, plain }) => plain ? { receipt, id: finding.id, text: finding.text } : adviceEntry(receipt, finding))
         .filter((f) => !listed.has(`${f.receipt}#${f.id}`))
       : (d.advice ?? []).map((f) => {
         // The derived task advice already includes the severity notice. Check the original explanation first.
@@ -701,7 +713,7 @@ export default {
       }, actor, 'coordinator')] };
     });
     // A paused run of the task puts off the groom this route needs, so its cancel comes first (DH-2382).
-    const paused = opts.full ? pausedRuns(mainCheckout()).get(id) ?? [] : [];
+    const paused = opts.full ? pausedRuns(journalRuns(mainCheckout())).get(id) ?? [] : [];
     const cancel = paused.map((run) => `run ${run} of ${id} is paused, and hb puts off every new start of ${id} while it stands; cancel it first (its commits stay on the task branch): hb run --cancel ${run} --as ${actor.id}; then `).join('');
     print(opts, { id, ledger: res.commit, ...(paused.length && { pausedRuns: paused }) }, opts.full ? `Full route selected for ${id}; ${cancel}run hb run hornbook-groom --task ${id}, then hb deliver ${id} --as <coordinator>.` : STAGE[selectedStage] >= STAGE.IMPLEMENTING ? `Fast lane selected for ${id}; continue with hb deliver ${id} --as <coordinator>.` : `Fast lane selected for ${id}; after inspecting the task, the PO can run hb task ready ${id} --channel "<approval>" --as <po>.`);
   },
@@ -948,7 +960,7 @@ export default {
         const gate = after.derived(id).gates.find((g) => g.into === 'READY');
         const reasons = gate.ok ? [] : [...gate.reasons];
         if (listed.length && !reasons.some((r) => r.startsWith('unadjudicated material findings'))) reasons.push(`unadjudicated material findings: ${listed.map((e) => `${e.receipt}#${e.finding}${e.deferred ? ' (deferred)' : ''}`).join(', ')}`);
-        if (reasons.length) throw refuse(notReady(id, reasons));
+        if (reasons.length) throw refuse(neverRefined(model, id, reasons) ?? notReady(id, reasons));
         for (const field of TARGET_FIELDS) assertTaskTarget(id, field, t.meta[field]);
       };
       return { message: `PO decision on ${id}`, check, changes: [newReceipt('po-decision', id, { outcome: opts.decline ? 'decline' : 'approve', taskVersion: t.version, channel, ...(said && { said }) }, actor, 'po')] };

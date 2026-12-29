@@ -57,7 +57,7 @@ These steps follow this release’s claim baseline. A fresh claim without its ow
 - **A refused gate.** It names the missing check. Supply it: run it, record its result, or get the requested review, then retry. Do not work around it. Actor: whoever runs the command.
 - **A blocked run.** `hb run` exits 1 with `problems` and verdict `blocked`. Inspect an [operator stop](guide/runs.md#operator-stops) before resuming or abandoning that run. Otherwise fix the cause and run the workflow again. Actor: the run's owner.
 - **A failing check your task did not cause.** Record the command, its output and why the cause lies outside your task, report it to the coordinator and stop: do not repair it in this task, weaken the test or relaunch unchanged. The coordinator repairs it through a task of its own; then bring the task branch up to date and resume. Actor: the implementer, then the coordinator.
-- **An untrusted folder.** Accept Claude Code's "trust this folder" prompt, or trust the project and approve Codex hooks with `/hooks`. Sign: `not loaded` in `hb doctor` or `hb validate`. Actor: the person at the machine; an agent cannot accept these.
+- **An untrusted folder.** Accept Claude Code's "trust this folder" prompt, or trust the project and approve Codex hooks with `/hooks`. Sign: `not loaded` in `hb doctor --all` or `hb validate`. Actor: the person at the machine; an agent cannot accept these.
 - **A task branch built on an older release.** A damaged journal or pending run ID [blocks refresh](guide/run-records.md#when-the-journal-blocks-work). `hb run` and `hb deliver` use `hb task refresh` before launch. A conflict names the files and stops the build. For stale branches, (a) with no commit of its own, `hb task release <id> --reason "stale harness branch" --as <you>`, `hb task ready <id> --as <po>`, then claim it again with `hb task claim <id> --as <you>`; (b) with commits, `hb task refresh` or merge the integration head and push, and for a merge that conflicts, `hb run hornbook-conflict --task <id> --as <you>`, which takes a branch on any older release (a stale task at VERIFY included) and checks it against the merged integration head; (c) activate the active release on integration first. `hb pump` can retry refresh after a failed start. Actor: the claimant, and the PO for the second approval.
 - **An integration conflict.** Run `hb run hornbook-conflict --task <id> --as <you>`, which merges the integration branch's head into the task branch. If that run cannot do it, merge by hand. Resolve only the files that conflict and run the checks. Either way, ask for an independent code recheck of the merged head. The task's VERIFY stage then needs the integration recheck. Actor: the claimant, then the coordinator.
 - **A clean merge that still fails a check.** If an independent recheck finds a failing check despite no textual conflict, report it to the coordinator and do not merge any further task until it passes. Actor: the coordinator, with an independent recheck.
@@ -75,13 +75,13 @@ At least once a week run `hb outdated` and check Hornbook builder and base updat
 
 ## This release
 
-- Release: `movie-hornbook-harness-0.3.38`.
-- Lock fingerprint: `a5d4707b8ca43cda0817ca42dc45a24b3c59ac405b3cc11b36b21ec7e0c617f2`.
-- Builder version: `0.12.855`. `release.json` field `builder` holds the builder's fingerprint and revision.
+- Release: `movie-hornbook-harness-0.3.39`.
+- Lock fingerprint: `d1403672e562b42329857fd5820ac888f7fd5a8a7aa6357c0512420abd6c5e65`.
+- Builder version: `0.12.864`. `release.json` field `builder` holds the builder's fingerprint and revision.
 
 ### Components
 
-The layers, each building on the next: `movie-hornbook-harness` 0.3.38 (this project), `default` 0.12.855 (`git:robertmeisner/hornbook@0.12.855//profiles/default`). A component that names no layer is shipped with hb.
+The layers, each building on the next: `movie-hornbook-harness` 0.3.39 (this project), `default` 0.12.864 (`git:robertmeisner/hornbook@0.12.864//profiles/default`). A component that names no layer is shipped with hb.
 
 - `archon`: tool, version 0.20.2, enabled, from `default`.
 - `rtk`: tool, version 1.4.0, enabled, from `default`.
@@ -93,9 +93,9 @@ The layers, each building on the next: `movie-hornbook-harness` 0.3.38 (this pro
 - `shell-guard`: plugin, version local-017788d081cc, disabled, from `default`.
 - `fun-worlds`: worlds, version local-0183e238e0c0, disabled, from `default`.
 - `policy`: policy, version local-9d0d383582a0, enabled, from `default`.
-- `backlog`: backlog, version local-fa59930499d2, enabled, from `default`.
-- `delivery`: plugin, version local-63d1a6d3fa48, enabled, from `default`.
-- `workflows`: workflows, version local-0ae8e87b03be, enabled, from `default`.
+- `backlog`: backlog, version local-6c72dc4c5d42, enabled, from `default`.
+- `delivery`: plugin, version local-079dd5411e1e, enabled, from `default`.
+- `workflows`: workflows, version local-5c007f989d35, enabled, from `default`.
 - `authoring`: skills, version local-56995238c273, enabled, from `default`.
 
 ### Workflows
@@ -120,6 +120,8 @@ The layers, each building on the next: `movie-hornbook-harness` 0.3.38 (this pro
   Gates: `provenance`, `required-check`, `verdict-gate`, `final-gate`. Run: `hb run hornbook-selftest`.
 - `hornbook-task`: Implement the approved task, check, then review, fix and re-review in a bounded loop, final gate. Use for substantive repository changes; not for questions.
   Gates: `provenance`, `verify`, `final-gate`. Run: `hb run hornbook-task`.
+- `hornbook-tryout`: Try out one task's reviewed change from two or three points of view. Searchers use the result in throwaway copies, one refuter repeats every finding, and only confirmed faults are listed, with steps, severity and a tried repair. It is advice, records no receipt and changes nothing in the project. Start with --task <task id> --as <you>.
+  Gates: `provenance`, `final-gate`. Run: `hb run hornbook-tryout`.
 
 ### Project checks
 
@@ -136,7 +138,7 @@ The layers, each building on the next: `movie-hornbook-harness` 0.3.38 (this pro
 
 ### Commands
 
-`hb` with no arguments lists every command. `hb help <command>` prints one command's usage and an example, `hb help task <command>` one backlog command's, and `hb task help` every backlog command.
+`hb help` lists every command. `hb help <command>` prints one command's usage and an example, `hb help task <command>` one backlog command's, and `hb task help` every backlog command.
 
 ## Where to read more
 

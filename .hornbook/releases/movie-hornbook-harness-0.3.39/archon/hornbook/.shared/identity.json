@@ -1,0 +1,7 @@
+{
+  "release": "movie-hornbook-harness-0.3.39",
+  "lockFingerprint": "d1403672e562b42329857fd5820ac888f7fd5a8a7aa6357c0512420abd6c5e65",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "effort": "medium"
+}

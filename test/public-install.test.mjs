@@ -55,6 +55,7 @@ test('the check of a published version takes its steps from README.md', () => {
   const base = manifest('hornbook.lock.json').bases[project.extends]
   assert.equal(guide.commit, base.commit)
   assert.equal(guide.clone.split(' ')[3], base.version)
+  assert.equal(guide.check, 'hb doctor --all')
   const steps = Object.values(guide).flat()
   for (const command of ['git -C hornbook-for-film rev-parse HEAD', 'node ../hornbook-for-film/bin/hb.mjs',
     'git config --global user.email "<your noreply address>"', 'hb:default', '"disk": { "runGB": 5 }', 'Setup files to save', 'drift none']) assert.ok(steps.includes(command), command)

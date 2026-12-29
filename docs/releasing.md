@@ -16,7 +16,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hornbook.lock.json` and check the base against step 2. Bring back only
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance, record the exact integrated private commit, clean
-   0.3.38 build, both domain validations and all nine film rules below.
+   0.3.39 build, both domain validations and all nine film rules below.
    Run `npm test`. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as
@@ -26,7 +26,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb tools` and `hb validate` need no more than these.
    From its root,
    with empty task-owned `HB_HOME` and `ARCHON_HOME`, run `hb build --json` using
-   Hornbook `0.12.855` at `f5180156548472b24a47fc3e0853f7f0f28501bf`. Use no
+   Hornbook `0.12.864` at `7c5960fa09257bc8880722b5dd264a70163d5a44`. Use no
    scratch lock or warm cache. If Windows snapshot paths require long-path
    support, set `core.longpaths=true` through process-local Git environment
    configuration, leaving existing entries and Git configuration intact.
@@ -38,9 +38,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb validate --domain .` and `hb validate --domain profiles/movie` with
    the same hb. Both must report `"ok": true`, including the `version tag`
    step. The domain check prints under `bases` the Hornbook tag that the `@0.12`
-   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.855`, repeat the profile's
+   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.864`, repeat the profile's
    domain check on a scratch copy whose profile range is
-   pinned to `@0.12.855`. The pinned result decides, and the record names
+   pinned to `@0.12.864`. The pinned result decides, and the record names
    both tags.
 
    Check what the assistant receives at startup, in a scratch project that
@@ -64,7 +64,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    on refreshed private `main` with the reviewed lock before running `hb apply`.
    Record a complete comparison and settle any differences first.
 
-   The coordinator activates the version on private `main`.
+   After the preview, the coordinator switches the dedicated Hornbook clone
+   to the tag in step 2, checks its commit and runs `hb doctor --all` before
+   activating the version on private `main`.
    Start with a clean index, verify both fetch and
    push addresses as in `docs/hb-setup.md`, run `hb apply --as <actor>`, run every
    staging command hb prints, in order, commit only what they stage, and push
@@ -76,7 +78,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    If a download stops, fix the cause and repeat `hb apply --as <actor>`.
    If backlog initialization fails after activation, preserve the listed
    setup files, repair the route and retry apply. Confirm the active ID and
-   backlog with `hb doctor` before proceeding. Never run init to recover.
+   backlog with `hb doctor --all` before proceeding. Never run init to recover.
 
    Record the exact activation commit. Repeat step 2 on that commit,
    including the clean build, tests, both domain checks and film policy checks.

@@ -85,7 +85,7 @@ export function readmeSteps(readme) {
     apply: typed('hb apply --as codex:director'),
     setup: find(/Follow the “(Setup files to save)” commands in order/),
     save: ['git commit -m "Set up Movie Harness"', 'git push origin HEAD:main'].map(typed),
-    check: find(/^5\. Run `(hb doctor)` to check the setup/m),
+    check: find(/^5\. Run `(hb doctor --all)` to check the setup/m),
     result: typed('drift none')
   }
 }
@@ -151,7 +151,7 @@ function followReadme(cwd, env, release) {
   assert.equal(type(remote + 'notes'), '')
   for (const path of ['hornbook.json', 'hornbook.lock.json']) assert.equal(type(remote + path).trim(), path)
   assert.equal(type('git status --porcelain'), '')
-  assert.ok(type(steps.check).includes(steps.result), 'hb doctor does not say ' + steps.result)
+  assert.ok(type(steps.check).includes(steps.result), steps.check + ' does not say ' + steps.result)
   const { bases } = json(join(film, 'hornbook.lock.json'))
   assert.deepEqual([bases[steps.profile].tag, bases[steps.profile].commit], [release.tag, release.commit])
   for (const folder of ['.agents/skills/film-framework', '.archon/workflows/hornbook', '.hornbook/releases']) {

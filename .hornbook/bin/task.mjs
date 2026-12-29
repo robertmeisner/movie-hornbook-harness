@@ -8,19 +8,20 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { maskValue, privateEmails } from './lib/private-email.mjs';
-import { appendNote, SECTIONS, parseTask, renderTask, setField, sha256, stamp, stringifyYaml, taskFileName, taskSize, BUILD_MODEL } from './lib/format.mjs';
+import { appendNote, SECTIONS, parseTask, renderTask, setField, sha256, shellArg, stamp, stringifyYaml, taskFileName, taskSize, BUILD_MODEL } from './lib/format.mjs';
 import { BRANCH, RECOVERY, assertCheckoutFree, assertCheckoutRoute, casWrite, checkoutHead, clearRefs, dirtyFiles, fetchFailure, fetchLedger, git, ledgerPath, pointReader, readLedger, redactionOf, refs, setGitEnv, setRefNotice, staleRefs, syncCheckout, tip } from './lib/ledger.mjs';
 import { commonDir, isId, lastFetch, openCache, readAnswers } from './lib/cache.mjs';
-import { byOrdinal, expectedChildren, leaseOf, parallelSettings, pausedRuns, proposeSet, refuse, runningTasks } from './lib/groom.mjs';
-import { admissionSetting, asker, buildModel, countedReceipts, delegated, effectiveRoles, handoverResumeOwner, holdsRole, keepQuotesSetting, projectOwner, roleHolder, deriveTask, ended, guardInput, liveBranch, makeActor, noOwner, ownerOf, quotesForm, quotesProblem, snapshotFile, stageGuard, storedType, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
+import { byOrdinal, expectedChildren, groomFailed, journalRuns, leaseOf, parallelSettings, pausedRuns, proposeSet, refuse, runningTasks } from './lib/groom.mjs';
+import { admissionSetting, asker, buildModel, countedReceipts, delegated, dependencyWaits, effectiveRoles, handoverResumeOwner, holdsRole, keepQuotesSetting, projectOwner, roleHolder, deriveTask, ended, guardInput, liveBranch, makeActor, noOwner, ownerOf, quotesForm, quotesProblem, snapshotFile, stageGuard, storedType, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
 import { CHANNEL_SUMMARY, nextStep } from './lib/next-step.mjs';
 import { afterLandingWait, openCheck } from './lib/after-landing-wait.mjs';
 import { NO_CHECK } from './lib/no-checks.mjs';
+import { nearest, rightId } from './lib/nearest.mjs';
 import { noHarnessProject, NO_HARNESS_LINE } from './lib/no-harness.mjs';
 import { applyView, decisionOf, recordOf } from './lib/acceptance.mjs';
 import { assertStoreSeparate, lockName, manifestName, stateName, statePath, stateRel, sharedWorkflowFile, within } from './lib/names.mjs';
 import { stoppedContinuation } from './lib/continuation.mjs';
-import { checkTaskArgs, parseTaskArgs } from './lib/task-args.mjs';
+import { checkTaskArgs, checkTaskId, parseTaskArgs, taskWritesWorkflowRefs } from './lib/task-args.mjs';
 import { closeRemoteMemo, guardWorkflowGitContext, guardWorkflowRemote, guardWorkflowWrite, openRemoteMemo, quietRouteTrace, resolveWorkflowRoute, workflowConfig } from './lib/remotes.mjs';
 import setupCommands from './commands/setup.mjs';
 import editingCommands from './commands/editing.mjs';
@@ -82,6 +83,8 @@ export const readMark = (dir = HERE) => filesHash(dir, ['lib/fast-lane.mjs', 'li
 
 export function harness() {
   let release = 'unknown';
+  // The script inside a release folder is that release's, active or not; the installed script has no such file beside it.
+  try { return { release: JSON.parse(fs.readFileSync(path.join(HERE, '../release.json'), 'utf8')).id, scriptHash: scriptHash() }; } catch {}
   try { release = JSON.parse(fs.readFileSync(statePath(call.project, 'active.json'), 'utf8')).release ?? 'unknown'; } catch {}
   return { release, scriptHash: scriptHash() };
 }
@@ -93,9 +96,11 @@ export function harness() {
 const ownHash = () => (call.scriptHash ??= scriptHash());
 const ownMark = () => (call.answerMark ??= answerMark());
 const ownReadMark = () => (call.readMark ??= readMark());
+// A store that holds the backlog without the code (hb ui --remote, DH-3071): see wrap.
+const recorded = () => call.env.HB_RECORDED === '1';
 // HB_TASK_CACHE=read (the hb clean listing, DH-1906) reads the stored disk cache and writes no cache file. So does a command
 // that opens the call's cache with readOnly before anything else does (sizes without --counts, DH-2886).
-export const cache = ({ readOnly = false } = {}) => (call.store ??= openCache(commonDir(call.project), ownHash(), call.route.key, { readOnly: readOnly || call.env.HB_TASK_CACHE === 'read', mark: ownMark(), readMark: ownReadMark(), long: longRead }));
+export const cache = ({ readOnly = false } = {}) => (call.store ??= openCache(commonDir(call.project), ownHash(), call.route.key, { readOnly: readOnly || call.env.HB_TASK_CACHE === 'read', mark: ownMark(), readMark: ownReadMark(), long: longRead, recorded: recorded() }));
 export const routeRef = (branch) => call.route.ref(branch);
 export const routeName = () => call.route.alias;
 export const rawGit = (cwd, args, options) => git(cwd, args, { ...options, raw: true });
@@ -203,8 +208,11 @@ function wrap(model, commit, opts, { memo = new Map(), refs: listed = refs(call.
   model.root = fs.realpathSync(call.project);
   model.refs = listed;
   // A read-only load reads the stored answers but writes no cache file: its new answers live in memory for this call only.
-  model.ask = asker(call.project, opts.readOnly ? readAnswers(commonDir(call.project), ownHash(), call.route.key, ownMark(), ownReadMark(), longRead) : cache());
-  model.derived = (id) => deriveTask(model, id, { repo: call.project, memo });
+  model.ask = asker(call.project, opts.readOnly ? readAnswers(commonDir(call.project), ownHash(), call.route.key, ownMark(), ownReadMark(), longRead, recorded()) : cache());
+  // A recorded store asks Git nothing about the code: the card names the stage.
+  model.recorded = recorded();
+  if (model.recorded) model.ask = { ...Object.fromEntries(Object.entries(model.ask).map(([k, v]) => [k, typeof v === 'function' ? () => null : v])), hasCommit: () => false, shallow: () => true };
+  model.derived = (id) => deriveTask(model, id, { repo: model.recorded ? undefined : call.project, memo, historical: model.recorded });
   // The memo derived() writes to, which the view of finished tasks (lib/brief-ended.mjs) layers its stored entries over (DH-2294).
   model.memo = memo;
   // A task's file and config.yml at a ledger commit, read from that commit alone: no snapshot of it is built (DH-811).
@@ -250,9 +258,15 @@ export const idOrder = (a, b) => {
   return (x ? Number(x[2]) : 0) - (y ? Number(y[2]) : 0) || (a < b ? -1 : a > b ? 1 : 0);
 };
 
+// What follows "no such task" when the backlog holds the id in other letters; '' when it holds none like it (DH-3072).
+export const otherCase = (model, id) => {
+  const right = [...model.tasks.keys()].find((known) => known.toLowerCase() === String(id).toLowerCase());
+  return right && right !== id ? `; this project writes it ${right}, so run the same command with ${right}` : '';
+};
+
 export const task = (model, id) => {
   const t = model.tasks.get(id);
-  if (!t) throw new Error(`no task ${id}`);
+  if (!t) throw new Error(`no task ${id}${otherCase(model, id)}`);
   return t;
 };
 
@@ -283,7 +297,7 @@ export function newReceipt(type, taskId, fields, actor, role, at = new Date().to
   if (MASKED_TYPES.has(type)) fields = maskValue(fields);
   type = storedType(type, fields.said);
   // `caller` comes after the supplied fields, so a caller a payload names is replaced by the script's own.
-  const data = { at, harness: harness(), ...fields, ...(type === 'adjudication' && fields.subject === 'code' ? { repairEvidenceRule: 1 } : {}), caller: callerIdentity(), task: taskId, type, actor, role };
+  const data = { at, harness: harness(), ...fields, ...(type === 'adjudication' && fields.subject === 'code' ? { repairEvidenceRule: 1 } : {}), ...(type === 'release' ? { acceptedFindingsRule: 1 } : {}), caller: callerIdentity(), task: taskId, type, actor, role };
   const problems = validateReceipt(data);
   if (problems.length) throw new Error(`invalid ${type} receipt: ${problems.join(', ')}`);
   const text = `${JSON.stringify(data, null, 2)}\n`;
@@ -315,6 +329,7 @@ export function callerGroups(model) {
 
 // Workflow runs read only; a script that differs from the active release must not write receipts.
 export function guardReadOnly() {
+  if (recorded()) throw new Error('this copy holds the backlog without the code, so it can only be read; make this change from a checkout of the project');
   // HB_READONLY names the ledger a workflow run must not write: its project's remote. Tests inside the run
   // use their own throwaway remotes, so they still work; "1" makes every ledger read-only.
   const readonly = call.env.HB_READONLY;
@@ -734,7 +749,16 @@ export function mainCheckout() {
 
 // The paused runs of each task in hb's run journal (DH-2382), read once per loaded model, so a command that shows many
 // tasks reads the journal once.
-export const pausedRunsOf = (model) => (model.pausedRuns ??= pausedRuns(mainCheckout()));
+const journalOf = (model) => (model.journalRuns ??= journalRuns(mainCheckout()));
+const pausedRunsOf = (model) => (model.pausedRuns ??= pausedRuns(journalOf(model)));
+
+// Whether hb deliver would stop before a groom of the task's current version (refine in src/deliver.mjs): a recorded groom
+// produced or failed on that version, or a declared dependency has not landed. hb run hornbook-groom refines it then.
+export function groomsByHand(model, id) {
+  const { version } = model.derived(id);
+  return !!(model.receipts.get(id) ?? []).filter((r) => r.type === 'draft' && r.taskVersion === version).at(-1)?.run
+    || dependencyWaits(model, id).length > 0 || groomFailed(journalOf(model), id, version);
+}
 
 // Both next --parallel and DONE advice count live runs from the main checkout, never from the environment.
 export function parallelProposal(model, actor, n, places) {
@@ -795,7 +819,7 @@ export function stepView(model, id, actor) {
     waits: gate('IMPLEMENTING')?.reasons.find((r) => r.startsWith('dependency')) ?? null, openTask: d.open.task.length > 0, advice: d.advice?.length ?? 0, openCode: d.open.code.length > 0,
     onlyPo: gate('READY')?.reasons.length === 1 && gate('READY').reasons[0] === 'no PO approval for the current version',
     goalFit: hasGoalFit(model, id), reviewNeed: gate('VERIFY')?.reasons[0] ?? null, batchBaseline: d.batchBaseline, taskHead: d.inputs.taskBranch ?? null, admission: admissionSetting(model).value, integration, route: model.route, version: d.version,
-    verify: verify?.file ?? null, integrated: verify?.integrated ?? null, afterLanding: acceptanceWait(model, id, valid), peers, checksNone: d.stage === 'VERIFY' && !!checksNoneDeclaration(), form: quotesForm(model), nextReady, pausedRuns: pausedRunIds, groomHold: d.groomHold, startHold: d.startHold, historyFetch: d.historyFetch, file: t.file ? `backlog/${t.file}` : null,
+    verify: verify?.file ?? null, integrated: verify?.integrated ?? null, afterLanding: acceptanceWait(model, id, valid), peers, checksNone: d.stage === 'VERIFY' && !!checksNoneDeclaration(), form: quotesForm(model), nextReady, pausedRuns: pausedRunIds, byHand: ['IDEA', 'REFINING'].includes(d.stage) && groomsByHand(model, id), groomHold: d.groomHold, startHold: d.startHold, historyFetch: d.historyFetch, file: t.file ? `backlog/${t.file}` : null,
     continuation: ['IMPLEMENTING', 'REVIEW'].includes(d.stage) && d.claim
       ? stoppedContinuation(call.project, { id, version: t.version, claim: d.claim, decisions: valid.filter((r) => r.type === 'interpretation'),
         stage: d.stage, taskHead: d.inputs.taskBranch }) : null,
@@ -804,12 +828,12 @@ export function stepView(model, id, actor) {
 
 // The next step for the actor that ran a write, as `next:` lines at the end of its text. --json and --out stay exactly
 // as they were, for scripts; working the step out never fails the write that already happened.
-export function printNext(opts, ids, actor, model) {
+export function printNext(opts, ids, actor, model, how) {
   if (opts.json || opts.out) return;
   let lines;
   try {
     const m = model ?? load({ ...opts, noFetch: true });
-    lines = ids.flatMap((id) => nextStep(stepView(m, id, actor)).lines);
+    lines = ids.flatMap((id) => nextStep(stepView(m, id, actor), how).lines);
   } catch { lines = ids.map((id) => `hb task status ${id} names what ${id} needs`); }
   for (const line of lines) out('stdout', `next: ${line}\n`);
 }
@@ -1144,8 +1168,10 @@ const HELP = `usage: task.mjs <command> [args]
                                        the PO, owner or a delegate records tasks delivered outside the workflows, each with
                                        its range, implementers, a ledger review of that range and passed checks, in one write, marked
                                        direct; each goes to ACCEPTANCE for the owner. Run it as hb task direct
-  direct --preflight <id>...           read only: whether --as may record each task directly, who may, and what is open now;
-                                       exits 1 when it cannot record one of them
+  direct --preflight <id>...           read only: whether --as may record each task directly, who may (delegates included), and what
+                                       is open now: dependencies not named here too, undecided findings and accepted defects
+                                       awaiting repair, with the review range they were judged for; exits 1 when it cannot
+                                       record one of them
   landed <id>... --on <branch> --commit <sha> [--pr <url>] --channel "<words>" [--same-tree]
                                        the coordinator, PO or a delegate records that tasks at DONE later landed on another branch by
                                        this full commit id on origin's branch (after a squash or rebase merge, the merge commit):
@@ -1172,6 +1198,8 @@ const HELP = `usage: task.mjs <command> [args]
   still-waits <id> --reason "<one sentence>"
                                        the coordinator or PO records that they checked why a paused or held task waits and
                                        that it still holds: hb brief names the task again after a week; nothing else changes
+  accept-upgrade --file <file>         hb upgrade --accept runs this: one record of who accepted that the new release moves
+                                       tasks to another stage, and why; the coordinator or PO of each moved task may
   land-yes <id>@<commit>...            the coordinator says that they read the reviewed change of each named task, so that
                                        hb pump --land may land it where pump.landAfterYes in hornbook.json is true; it counts
                                        for that commit only, accepts nothing and changes no gate
@@ -1344,11 +1372,18 @@ function prepare(args, sync) {
     out('stdout', `${one ?? HELP}\n`);
     return null;
   }
-  if (!cmd || !commands[cmd]) { out('stdout', `${HELP}\n`); call.status = cmd ? 1 : 0; return null; }
+  // DH-3065: the whole list is behind hb task help; a missing or mistyped word gets the way on.
+  if (!cmd) throw new Error('name a command, for example hb task list, or hb task show <id>; hb task help lists every command');
+  if (!Object.hasOwn(commands, cmd)) {
+    const near = nearest(cmd, Object.keys(commands));
+    throw new Error(`no backlog command ${cmd}; ${near ? `run hb task ${[near, ...args.slice(args.indexOf(cmd) + 1)].map(shellArg).join(' ')}; ` : ''}hb task help lists every command`);
+  }
   // Started directly in a folder that is no project, the script never works on the one it lies in (DH-2937).
   if (call.outside && noHarnessProject(call.project)) throw Object.assign(new Error(NO_HARNESS_LINE), { plain: true });
   // A word or an option the command does not read is refused before any path, remote or ledger is looked at (DH-2700).
   checkTaskArgs({ ...opts, _: [cmd, ...opts._] });
+  // Before anything is fetched; the other writers come to the same guard (DH-3071).
+  if (recorded() && taskWritesWorkflowRefs(args)) guardReadOnly();
   if (sync && cmd === 'groom') throw new Error('groom loads project rule modules, so it runs only through run(), not runSync()');
   // A project holding both names of its settings or pin file is refused before any command runs.
   assertStoreSeparate(call.project, call.env.HB_HOME ?? os.homedir());
@@ -1366,6 +1401,10 @@ function prepare(args, sync) {
   guardWorkflowRemote(config.alias, `task ${cmd}`, cmd !== 'direct');
   call.route = resolveWorkflowRoute(call.project, config, git, call.env);
   if (config.alias !== 'origin') call.project = config.checkout;
+  // From the ref the project's workflow remote keeps here, which every copy that has read the backlog holds; no fetch.
+  // hb takes --project off the line before this script starts, and hands it on for the command to repeat (DH-3072).
+  checkTaskId([cmd, ...opts._], opts, (id) => rightId(id, () => git(call.project, ['show', `${call.route.ref(BRANCH)}:config.yml`], { allowFail: true, raw: true }).out),
+    call.env.HB_TYPED_PROJECT ? [...args, '--project', call.env.HB_TYPED_PROJECT] : args);
   manifestName(call.project); lockName(call.project); stateName(call.project);
   fetchWindow(call.env);
   return () => commands[cmd](opts);

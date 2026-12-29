@@ -1,6 +1,6 @@
 # Where each statement of the website comes from
 
-A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.855 (commit `f5180156`). The other files are in this repository, and `npm test` looks for the quoted words in them.
+A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.864 (commit `7c5960fa`). The other files are in this repository, and `npm test` looks for the quoted words in them.
 
 ## Opening
 
@@ -17,8 +17,8 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Free and open source | README.md | Movie Harness and Hornbook are free |
 |  | LICENSE | MIT License |
 | Hornbook lets a team hand work to AI coding agents | hornbook:README.md | Hornbook lets a team hand work to AI coding agents |
-| Review by somebody else and the project’s checks before a change goes in | hornbook:README.md | A reviewer that did not build the change checks it, and your project's own checks decide whether it lands |
-| Acceptance comes after that, by you or somebody you name | hornbook:README.md | A human owner accepts or rejects the integrated result. Either decision can be delegated |
+| Review by somebody else and the project’s checks before a change goes in | hornbook:README.md | An agent that did not write the change reviews it, and your project's own tests and checks decide whether it goes in |
+| Acceptance comes after that, by you or somebody you name | hornbook:docs/guide/tasks.md | to accept or reject, the owner or an owner delegate |
 |  | hornbook:docs/guide/tasks.md | and the owner’s acceptance follows it |
 | No video service was used for the pictures | made here | pictures/make.py draws and measures them on this computer |
 
@@ -57,7 +57,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 |  | hornbook:README.md | Act as my coordinator |
 | Agents track who holds what, where the light comes from | profiles/movie/hornbook.json | Track object ID, look, holder, place, support, pose, damage, count, attachments, visibility at shot entry, key beats, exit, across scenes, even hidden |
 |  | profiles/movie/hornbook.json | before generation lock characters, costumes, props, geography, light, voices, chronology |
-| The work happens in the conversation; Hornbook’s page shows the tasks | hornbook:README.md | `hb ui` opens one read-only page for your projects |
+| The work happens in the conversation; Hornbook’s page shows the tasks | hornbook:README.md | `hb ui`, a read-only page with a view for tasks, runs, documents, decisions, metrics and setup |
 | The picture of that page: a real picture of the running app with six invented tasks | made here | pictures/app.py and pictures/tasks.json, in a new project with Movie Harness 0.3.23; no workflow has worked on these tasks |
 | Whoever made a shot does not review it | profiles/movie/hornbook.json | never review or accept output you requested or generated |
 |  | harness/video-creator/skills/independent-review/SKILL.md | If you authored or directed the change, disclose it and obtain another reviewer |
@@ -118,11 +118,11 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 
 | On the page | Proof | Words there |
 |---|---|---|
-| Computers | hornbook:README.md | Supported platforms: `win32-x64` |
-| A Mac with Apple silicon; GitHub tests the installation on all three before each release and shows the result | README.md | Before each release GitHub [tests this installation on all three] |
+| Computers | hornbook:README.md | supported platforms: `win32-x64` (Windows), `linux-x64` (Linux) |
+| A Mac with Apple silicon | hornbook:README.md | `darwin-arm64` (a Mac with Apple silicon) |
+| GitHub tests the installation on all three before each release and shows the result | README.md | Before each release GitHub [tests this installation on all three] |
 |  | .github/workflows/compatibility.yml | os: [ubuntu-24.04, windows-2025, macos-15] |
 | On a Mac the work of the agents has not been tested yet | README.md | On a Mac no workflow with AI has been tested yet |
-|  | hornbook:README.md | macOS (`darwin-arm64`) is supported but unverified |
 | 20 GB of free disk space; a small film can set a lower number | README.md | 20 GB of free space on the disk with your home folder. With less, Hornbook starts no run, because every run works in a copy of the project |
 | Git, Node.js, Git Bash; the README names the version | README.md | Git, Node 22 or later and, on Windows, Git Bash |
 | Movie Harness and Hornbook are free | README.md | Movie Harness and Hornbook are free |

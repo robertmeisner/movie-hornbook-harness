@@ -14,7 +14,7 @@ import { lastGroomSplit } from '../lib/split.mjs';
 import { endedStore } from '../lib/brief-ended.mjs';
 import { buildSplits, splitText } from '../lib/build-split.mjs';
 import { gapText, landingGaps, landingLists, unknownText } from '../lib/landing-gap.mjs';
-import { CLOSED, admissionSetting, countedReceipts, effectiveRoles, ended, historyFetchText, keepQuotesSetting, landed, liveBranch, makeActor, matchesResponsibility, noOwner, projectOwner, pumpConfirmSetting, quotesForm, repairDue, roleDefaults, taskDecisions, continuingVersions, withOwner, reaches } from '../lib/state.mjs';
+import { CLOSED, admissionSetting, countedReceipts, effectiveRoles, ended, historyFetchText, keepQuotesSetting, liveBranch, makeActor, matchesResponsibility, noOwner, projectOwner, pumpConfirmSetting, quotesForm, repairDue, roleDefaults, taskDecisions, continuingVersions, withOwner, dependencyWaits } from '../lib/state.mjs';
 import { APART, CHANNEL_SUMMARY, COMBINE, DEFAULT, NAMES, OWNER_QUESTION, RECORDING, ROLES, firstTask, nextStep, ownerLines, resumePerson, resumersText, startHoldLine, takeoverLines, unsettledLines, wordsForm } from '../lib/next-step.mjs';
 import { acceptedChangeOf, decisionOf } from '../lib/acceptance.mjs';
 import { manifestName, statePath } from '../lib/names.mjs';
@@ -155,7 +155,8 @@ function nextAction(model, t, d, wait) {
   if (d.stage === 'REVIEW') {
     // A claimed task owing only repair evidence for accepted findings gets its repair build (DH-1705).
     if (d.claim && repairDue(d)) return `repair: hb run hornbook-task --task ${id} --as ${d.claim.actor.id}`;
-    if (d.open.code.length || d.open.owed.length) return `adjudicate: hb run hornbook-adjudicate --task ${id} --subject code --as <coordinator>`;
+    // Findings kept over a change of hands were weighed already: they wait for the build and its review (DH-3060).
+    if (d.open.code.length || d.open.owed.some((f) => !f.kept)) return `adjudicate: hb run hornbook-adjudicate --task ${id} --subject code --as <coordinator>`;
     return `review: ${d.gates.find((g) => g.into === 'VERIFY')?.reasons[0] ?? 'review the task branch'}`;
   }
   if (d.historyFetch) return `waits: ${historyFetchText(d.historyFetch)}`;
@@ -444,6 +445,8 @@ function startOf(loaded, actor, store) {
   const base = { project: projectFacts(), ledger: model.commit, actor: actor?.id ?? null, named, noneNamed, never: NEVER,
     keepsQuotes: keepQuotesSetting(model).value !== false, ownerNamed: fields.owner.length > 0, coordinatorDefault: defaults.coordinator ?? null, openTasks: open.length };
   if (!actor) return { ...base, roles: null, next: null, also: [], required: ['hb-guide'], missingSkills: [], load: ['hb-delivery (the stages and gates)'] };
+  // The way to a first task depends on it; stepView reads it for every other task.
+  if (!open.length) { try { base.admission = admissionSetting(model).value; } catch { /* a damaged setting is named by hb task status */ } }
   const settings = parallelSettings(model.hb);
   const holders = pathHolders(model);
   const rank = new Map(proposalOrder(model).map((p, i) => [p.task.id, i]));
@@ -507,17 +510,6 @@ const installedSkill = (name) => [`.claude/skills/hb-delivery/skills/${name}`, `
 
 // The skill every holder of a role loads; a reviewer, which the ledger does not name, loads hb-review.
 const ROLE_SKILLS = { coordinator: 'hb-coordinator', po: 'hb-po', owner: 'hb-owner', implementer: 'hb-implementer' };
-
-// The empty fields and sections of the gate's reasons, as lines for a refusal that stops before the gate is read.
-// The declared dependencies an automatic groom waits for, in the IMPLEMENTING gate's words (DH-1307): not landed
-// (ACCEPTANCE or DONE, DH-2322) and not overridden. A parent's own dependencies are ignored; missing, CLOSED and cyclic
-// ones are the groom's own checks to report.
-function dependencyWaits(model, id) {
-  if (model.children.has(id)) return [];
-  const overridden = new Set(countedReceipts(model, id).valid.filter((r) => r.type === 'dependency-override').map((r) => r.dependency));
-  return (model.tasks.get(id).meta.dependencies ?? []).filter((dep) => model.tasks.has(dep) && !overridden.has(dep) && !reaches(model, dep, id) && !(model.parentLoops.has(id) && model.parentLoops.get(dep) === model.parentLoops.get(id)))
-    .map((dep) => [dep, model.derived(dep).stage]).filter(([, stage]) => !ended(stage) && !landed(stage)).map(([dep, stage]) => `dependency ${dep} is ${stage}`);
-}
 
 // The role table, the default and the naming and recording rules: one text (lib/next-step.mjs), the same everywhere.
 const ROLE_TABLE = [
@@ -593,7 +585,7 @@ function startText(s) {
     }
     if (s.appointmentScope) lines.push(`if the owner has explicitly appointed you to coordinate existing tasks, record it: hb task appoint-coordinator ${s.appointmentScope === '*' ? "'*'" : s.appointmentScope} --delegate ${s.actor} --channel "<appointment and where>" --as ${s.actor} (limited to your human-issued owner delegation)`);
     // The coordinator of a project with no task yet: how the first one is made.
-    if (!s.openTasks && (s.roles.coordinator || s.roles.defaults.includes('coordinator'))) lines.push(...firstTask(s.actor));
+    if (!s.openTasks && (s.roles.coordinator || s.roles.defaults.includes('coordinator'))) lines.push(...firstTask(s.actor, s.admission));
     if (s.roles.po || s.roles.delegations.includes('po') || s.roles.defaults.includes('po')) {
       lines.push('your decisions as product owner: approve READY (hb task ready), decline a version (ready --decline), change scope (hb task scope-change), delegate (hb task delegate), close what the project will not do (hb task close) and bring it back (hb task reopen)');
     }
@@ -839,7 +831,9 @@ export default {
     try { admission = admissionSetting(model).value; } catch (e) { admissionError = e.message; }
     try { parallelMax = parallelSettings(model.hb).max; } catch (e) { parallelError = e.message; }
     const lease = model.lease(d.id);
-    print(opts, { ledger: model.commit, now: model.now, ...d, priority, fastLaneProposal: proposal, dependencyWaits: dependencyWaits(model, d.id), lease, actionable: actionableTask(model, d), admission, ...(admissionError && { admissionError }), parallelMax, ...(parallelError && { parallelError }), goalFit: model.hb.goalFit === 'required' ? 'required' : 'warn', goalFitRecorded: hasGoalFit(model, d.id) }, () => `${d.id} ${d.stage}${d.condition ? ` (${d.condition})` : ''}${d.condition === 'PAUSED' ? `\npaused: ${latestPause(model, d.id)?.reason || 'no reason recorded'}` : ''}\npriority: ${priority ?? 'none'}${d.batchBaseline ? `\nbatch baseline: ${d.batchBaseline}` : ''}${admissionError ? `\nadmission error: ${admissionError}` : ''}${parallelError ? `\n${parallelError}` : ''}\n${linkText(d)}${gateText(d)}${d.fastLane?.next ? `\n  fast lane: ${d.fastLane.reason}; inspect the diff and attest it with ${d.fastLane.next}` : ''}${d.advice?.length ? `\n  advice, does not block: ${d.advice.map((f) => `${f.receipt}#${f.id}`).join(', ')}` : ''}${d.answered?.length ? `\n  answered by the PO: ${d.answered.map((f) => `${f.receipt}#${f.id}`).join(', ')}` : ''}`);
+    // A defect owed since a change of hands, named even while an earlier gate is the one that waits (DH-3060).
+    const gates = gateText(d), kept = d.open.owed.filter((f) => f.kept).map((f) => `${f.receipt}#${f.finding}`).filter((ref) => !gates.includes(ref));
+    print(opts, { ledger: model.commit, now: model.now, ...d, priority, fastLaneProposal: proposal, dependencyWaits: dependencyWaits(model, d.id), lease, actionable: actionableTask(model, d), admission, ...(admissionError && { admissionError }), parallelMax, ...(parallelError && { parallelError }), goalFit: model.hb.goalFit === 'required' ? 'required' : 'warn', goalFitRecorded: hasGoalFit(model, d.id) }, () => `${d.id} ${d.stage}${d.condition ? ` (${d.condition})` : ''}${d.condition === 'PAUSED' ? `\npaused: ${latestPause(model, d.id)?.reason || 'no reason recorded'}` : ''}\npriority: ${priority ?? 'none'}${d.batchBaseline ? `\nbatch baseline: ${d.batchBaseline}` : ''}${admissionError ? `\nadmission error: ${admissionError}` : ''}${parallelError ? `\n${parallelError}` : ''}\n${linkText(d)}${gates}${kept.length ? `\n  accepted before a change of hands, repair still to be confirmed: ${kept.join(', ')}` : ''}${d.fastLane?.next ? `\n  fast lane: ${d.fastLane.reason}; inspect the diff and attest it with ${d.fastLane.next}` : ''}${d.advice?.length ? `\n  advice, does not block: ${d.advice.map((f) => `${f.receipt}#${f.id}`).join(', ')}` : ''}${d.answered?.length ? `\n  answered by the PO: ${d.answered.map((f) => `${f.receipt}#${f.id}`).join(', ')}` : ''}`);
     // The one clock the output reads: a stored result is stale once the lease could expire (DH-1272).
     return lease && !lease.expired ? lease.expires : null;
   },
@@ -859,6 +853,7 @@ export default {
       'roles', ...roleLines, ...(Object.values(roles).every((r) => !r.tasks.length && !r.default) ? [`  nobody holds a role yet. ${DEFAULT} hb start --as <host>:<name> prints the command that records it`] : [])].join('\n'));
   },
 
+  // A ledger-wide acceptance of an upgrade is history of every task it moved (DH-3062).
   history(opts) {
     // history <id> is history --task <id>; a second id or a different --task is refused rather than ignored (DH-440).
     if (opts._.length > 1 || (opts._[0] && opts.task && opts._[0] !== opts.task)) throw new Error('usage: history [<id> | --task <id>] [--actor A]');
@@ -874,9 +869,10 @@ export default {
     const own = only && only !== '*' ? countedReceipts(model, only) : null;
     const counted = own && new Set(own.valid.map((r) => r.file));
     const adjudication = (r) => r.type === 'adjudication' && { run: r.run ?? null, ...(counted && { counted: counted.has(r.file) }) };
-    const rows = [...model.receipts.entries()].flatMap(([id, list]) => list.map((r) => ({ order: r.order, task: id, type: r.type === 'handover' ? r.storedType ?? r.type : r.type, at: r.at, actor: r.actor, role: r.role, outcome: r.outcome ?? r.verdict ?? null, commit: r.commit, receipt: r.file, caller: r.caller && typeof r.caller === 'object' ? callerOf(r.caller) : null, mismatch: differing.has(r.actor?.id ?? ''), ...(r.type === 'delegation' && { delegate: r.delegate ?? null, scope: r.scope ?? null }), ...summaryOf(r), ...(r.reason != null && { reason: r.reason }), ...(r.type === 'owner-decision' && r.outcome === 'reject' && { returnTo: r.returnTo ?? null }), ...adjudication(r), ...(own && r.type === 'release' && { finished: own.finished.has(r.file) }), ...(r.type === 'recheck' && { subject: r.subject, head: r.head }), ...(r.type === 'fast-lane' && { attestation: r.attestation }), ...(r.type === 'fast-lane' && r.limits && { taskSize: r.taskSize, limits: r.limits }) })))
-      .filter((r) => (!only || r.task === only) && (!opts.actor || r.actor?.id === opts.actor))
+    const rows = [...model.receipts.entries()].flatMap(([id, list]) => list.map((r) => ({ order: r.order, task: id, type: r.type === 'handover' ? r.storedType ?? r.type : r.type, at: r.at, actor: r.actor, role: r.role, outcome: r.outcome ?? r.verdict ?? null, commit: r.commit, receipt: r.file, caller: r.caller && typeof r.caller === 'object' ? callerOf(r.caller) : null, mismatch: differing.has(r.actor?.id ?? ''), ...(r.type === 'delegation' && { delegate: r.delegate ?? null, scope: r.scope ?? null }), ...summaryOf(r), ...(r.reason != null && { reason: r.reason }), ...(r.type === 'upgrade-accepted' && { from: r.from, to: r.to, moves: r.tasks }), ...(r.type === 'owner-decision' && r.outcome === 'reject' && { returnTo: r.returnTo ?? null }), ...adjudication(r), ...(own && r.type === 'release' && { finished: own.finished.has(r.file) }), ...(r.type === 'recheck' && { subject: r.subject, head: r.head }), ...(r.type === 'fast-lane' && { attestation: r.attestation }), ...(r.type === 'fast-lane' && r.limits && { taskSize: r.taskSize, limits: r.limits }) })))
+      .filter((r) => (!only || r.task === only || r.moves?.some((m) => m.id === only)) && (!opts.actor || r.actor?.id === opts.actor))
       .sort((a, b) => a.order - b.order || (a.receipt < b.receipt ? -1 : 1)).map(({ order, ...r }) => r);
-    print(opts, { ledger: model.commit, history: rows }, (x) => x.history.map((r) => `${r.at} ${r.task.padEnd(8)} ${r.type.padEnd(15)} ${r.actor?.id ?? ''}${r.said ? ` for ${r.said.person} said ${JSON.stringify(r.said.words)} (${r.said.source})` : ''}${r.summary ? ` summary of ${r.summary.person ?? r.summary.owner}'s decision: ${JSON.stringify(r.summary.text)} (${r.summary.source})` : ''}${r.type === 'delegation' ? ` gives ${r.role} to ${r.delegate} scope ${r.scope}` : ''} caller ${r.caller === null ? 'not recorded' : callerLabel(r.caller)}${r.outcome ? ` ${r.outcome}` : ''}${r.mismatch ? ' mismatch' : ''}`).join('\n') || 'no history');
+    const moved = (r) => ` accepted ${r.moves.filter((m) => !only || only === '*' || m.id === only).map((m) => `${m.id} ${m.active} -> ${m.candidate}`).join(', ')} by the upgrade from ${r.from} to ${r.to}: ${r.reason}`;
+    print(opts, { ledger: model.commit, history: rows }, (x) => x.history.map((r) => `${r.at} ${r.task.padEnd(8)} ${r.type.padEnd(15)} ${r.actor?.id ?? ''}${r.said ? ` for ${r.said.person} said ${JSON.stringify(r.said.words)} (${r.said.source})` : ''}${r.summary ? ` summary of ${r.summary.person ?? r.summary.owner}'s decision: ${JSON.stringify(r.summary.text)} (${r.summary.source})` : ''}${r.type === 'delegation' ? ` gives ${r.role} to ${r.delegate} scope ${r.scope}` : ''}${r.moves ? moved(r) : ''} caller ${r.caller === null ? 'not recorded' : callerLabel(r.caller)}${r.outcome ? ` ${r.outcome}` : ''}${r.mismatch ? ' mismatch' : ''}`).join('\n') || 'no history');
   },
 };

@@ -1,14 +1,14 @@
 {
-  "release": "movie-hornbook-harness-0.3.38",
-  "content": "88708021c6addc8bb1915d75d5704cd4d0ec991cc3f2f777841425f3d13871f9",
-  "lockFingerprint": "a5d4707b8ca43cda0817ca42dc45a24b3c59ac405b3cc11b36b21ec7e0c617f2",
+  "release": "movie-hornbook-harness-0.3.39",
+  "content": "3c399e903b3f813fbbbb902547ea8ebe4e5abf6dda7fb87640937ff37cb405b4",
+  "lockFingerprint": "d1403672e562b42329857fd5820ac888f7fd5a8a7aa6357c0512420abd6c5e65",
   "builder": {
-    "version": "0.12.855",
-    "fingerprint": "657cd82f2536bdd0076df36b81d7b7b41f163c96253ff6c0f7b65be72fc14e10",
-    "hostFingerprint": "aae56be5e11ccf01d9d6a8a11a9e79b870022e9f5e65f7fb9d20d6b14f21bf34",
-    "revision": "f5180156548472b24a47fc3e0853f7f0f28501bf",
-    "sourceContent": "4ee6691e7b9b565d5550d7405691bc7f9e6954ad611835aa75f392723610cd13",
-    "source": "git:575da4932bc788d0c6f7e59c5f70f125fdaeee60ae23a7f9882a1c81f6cc643a"
+    "version": "0.12.864",
+    "fingerprint": "30f83404cc5c961285dcd83bcf3e49b598bbad7cdfadeba694b53d57f94f8674",
+    "hostFingerprint": "5fe7fee84b80e959aebeb810a20ba7b12918c1ab445432485bf119fc37ea2cf5",
+    "revision": null,
+    "sourceContent": "06c2e8a0404be2daec37ee4abcbf598071621a92ecb27ae732130cba65ece702",
+    "source": "files:06c2e8a0404be2daec37ee4abcbf598071621a92ecb27ae732130cba65ece702"
   },
   "stepCaps": {
     "hornbook-adjudicate": {},
@@ -20,7 +20,8 @@
     "hornbook-recheck": {},
     "hornbook-retro": {},
     "hornbook-selftest": {},
-    "hornbook-task": {}
+    "hornbook-task": {},
+    "hornbook-tryout": {}
   },
   "providerProfileCaps": {
     "codex-builds": {
@@ -33,17 +34,18 @@
       "hornbook-recheck": {},
       "hornbook-retro": {},
       "hornbook-selftest": {},
-      "hornbook-task": {}
+      "hornbook-task": {},
+      "hornbook-tryout": {}
     }
   },
   "activatedBy": {
-    "version": "0.12.855",
-    "fingerprint": "657cd82f2536bdd0076df36b81d7b7b41f163c96253ff6c0f7b65be72fc14e10",
-    "revision": "f5180156548472b24a47fc3e0853f7f0f28501bf",
-    "source": "git:575da4932bc788d0c6f7e59c5f70f125fdaeee60ae23a7f9882a1c81f6cc643a",
-    "sourceContent": "4ee6691e7b9b565d5550d7405691bc7f9e6954ad611835aa75f392723610cd13"
+    "version": "0.12.864",
+    "fingerprint": "30f83404cc5c961285dcd83bcf3e49b598bbad7cdfadeba694b53d57f94f8674",
+    "revision": null,
+    "source": "files:06c2e8a0404be2daec37ee4abcbf598071621a92ecb27ae732130cba65ece702",
+    "sourceContent": "06c2e8a0404be2daec37ee4abcbf598071621a92ecb27ae732130cba65ece702"
   },
-  "previous": "movie-hornbook-harness-0.3.37",
+  "previous": "movie-hornbook-harness-0.3.38",
   "history": [
     {
       "release": "movie-hornbook-harness-0.2.1",
@@ -345,6 +347,13 @@
       "from": "movie-hornbook-harness-0.3.37",
       "at": "2026-12-29T19:08:23.894Z",
       "scriptHash": "fa59930499d2324bc85aa177c85c5385620070b2e84fd352d9fec12f783b6f39"
+    },
+    {
+      "release": "movie-hornbook-harness-0.3.39",
+      "action": "activate",
+      "from": "movie-hornbook-harness-0.3.38",
+      "at": "2026-12-29T21:51:38.666Z",
+      "scriptHash": "6c72dc4c5d42817e1cbb5a6e72211fc665151e64036e3fea203afa4b4603e3d3"
     }
   ]
 }
