@@ -28,6 +28,9 @@ test('every page that starts a new film leads to the first look, and the first l
 
 test('the screenplay handoff leads to the first reading check', () => {
   const guide = 'canon-and-script/SKILL.md#check-a-first-reading'
+  for (const from of ['canon-and-script/SKILL.md', 'film-framework/roles/screenwriter.md',
+    'film-framework/templates/screenplay.md', 'film-framework/templates/review.md'])
+    follow(from, read(from), 'film-framework/procedures/viewer-attention.md#check-what-the-agent-received')
   for (const path of ['roles/screenwriter.md', 'templates/screenplay.md', 'templates/review.md',
     'procedures/viewer-attention.md']) follow('film-framework/' + path, read('film-framework/' + path), guide)
 })

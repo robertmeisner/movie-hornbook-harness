@@ -55,11 +55,11 @@ Before sharing **anything**, even a title, first line or preview, the editor ask
 
 Keep only these four answers in the private `exposure` object on this attempt. Never ask for, save or repeat details. Never infer answers or fill in old receipts. Only four explicit `no` answers allow the other checks to proceed. A new ID, disabled inheritance, a neutral assignment or an `unbriefed` label cannot establish freshness.
 
-Inherited notes or a previous attempt disqualify a reviewer even with four `no` answers. If unsure or ineligible, withhold the material and try someone else. Leave the fresh check pending until someone qualifies. If you deliberately compare versions with an informed reviewer, keep that separate and give a short purpose, such as “Compare pacing”.
+For an agent, [inspect the delivered input](../film-framework/procedures/viewer-attention.md#check-what-the-agent-received) even after four negative answers. Inherited notes or a previous attempt disqualify a reviewer even with four `no` answers. If unsure or ineligible, withhold the material and try someone else. Leave the fresh check pending until someone qualifies. If you deliberately compare versions with an informed reviewer, keep that separate and give a short purpose, such as “Compare pacing”.
 
 ## Check a first reading
 
-Start with the [private questions](#ask-about-prior-exposure). The example below is for the editor alone.
+Start with the [private questions](#ask-about-prior-exposure). For an agent, also [check what the agent received](../film-framework/procedures/viewer-attention.md#check-what-the-agent-received) before revealing anything and through each answer. The example below is for the editor alone.
 
 The editor runs [first-read.mjs](first-read.mjs) locally with Node 22 or later. Try this invented scene in a private scratch folder with a copy of that file. Save this as `script.json`:
 
@@ -86,9 +86,12 @@ Follow the [words-only test](../film-framework/procedures/viewer-attention.md#te
 [{"id":"a","reader":"r1","script":"7514f6a76e5b67a7b4f04279afe1ba048fc18a0da3afbf2cebf31fb4cfa08d46",
   "kind":"first-read","source":"agent","context":"unbriefed",
   "exposure":{"handoff":"no","rememberedAnswer":"no","revealingInstructions":"no","priorCut":"no"},
+  "inputCheck":{"editorBeforeReveal":"clean","editorThroughAnswer":"clean","viewerExtra":"no"},
   "answers":["Someone asks about a bell.","Jo claims responsibility."],
   "firstUnclear":{"line":1,"gap":"I cannot tell who is asking."}}]
 ```
+
+For an agent, record exactly these three categories in a separate private `inputCheck`. Enter `editorBeforeReveal` before sending the title or first line. Mark `editorThroughAnswer` clean only if every line passed inspection and `viewerExtra` no only if every answer came with an explicit no. Keep any flag or uncertainty across lines. Human receipts need no input check. Never backfill an old agent receipt. It stays pending when selected and still rules out that reader for another attempt.
 
 Use `"firstUnclear":"none"` only after checking every answer. Record a human as `"source":"human"`. Mark context `unbriefed` only if you verified no coaching, prior exposure or inherited context. Otherwise use `briefed`, `inherited` or `unknown`. For a deliberate comparison use `"kind":"informed","reason":"Compare pacing after the cut"` with the actual reason. Use `first-watch` or `technical` for other checks. These entries never qualify. For example, append this private row for a second agent making an informed comparison:
 
@@ -98,7 +101,15 @@ Use `"firstUnclear":"none"` only after checking every answer. Record a human as 
 node first-read.mjs script.json history.json a
 ```
 
-Rebuild the current list and rerun that last command before recording or finished pictures. Keep the original receipt intact. A match reports **recorded**, the kind of evidence and the first gap. Review the gap even on success. A changed script needs a new reader. **Pending** (exit 1) gives a reason. Keep a labelled draft available for the owner's first look. If history is lost, leave freshness pending until you can establish prior exposure. This checks supplied records only. It cannot verify people's identities, isolation, the completeness of your export or history, or whether the audience understood.
+Rebuild the current list and rerun that last command before recording or finished pictures. Keep the original receipt intact. A qualifying match reports **recorded** (exit 0), the kind of evidence and the first gap. Review the gap even on success. A changed script needs a new reader. **Pending** (exit 1) gives a reason. Keep a labelled draft available for the owner's first look. If history is lost, leave freshness pending until you can establish prior exposure. This checks supplied records only. It cannot verify people's identities, isolation, the completeness of your export or history, or whether the audience understood.
+
+Use each field name only once per JSON object. A duplicate key anywhere in the history, even with a different escape spelling, leaves the check **pending** (exit 1). Consult the original record. Never assume the last value is correct.
+
+If a later inspection invalidates reading `a`, keep it intact and append this row to the private array with a new ID, the same reader and the affected receipt ID as `target`. Use reason `flagged` for extra context or `unknown` for an unresolved check.
+
+`{"id":"w","reader":"r1","kind":"withdrawal","target":"a","reason":"flagged"}`
+
+Rerun `node first-read.mjs script.json history.json a`. The later withdrawal makes that ID **pending** (exit 1). Update the handoff and use a new reader. A separate comparison or an echo cleared by inspection calls for no withdrawal.
 
 ## Outputs and checks
 

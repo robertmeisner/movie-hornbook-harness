@@ -5,6 +5,7 @@ Parent/source script: <path/version/hash>
 Treatment and visual bible: <accepted revisions>
 Canon citations: <paths/locators>
 What the viewer has to know: <path of the table in the treatment and any new rows, or the table itself>
+For an agent, [check what the agent received](../procedures/viewer-attention.md#check-what-the-agent-received) before sharing and through each answer.
 Words tested without pictures: [check a first reading](../../canon-and-script/SKILL.md#check-a-first-reading) before recording or finished pictures.
 Status: <recorded, fingerprint, receipt ID and agent prediction or human response | pending, reason and draft only>
 First unclear line: <number and gap or explicit none, repairs, planned gaps and any shot needed>

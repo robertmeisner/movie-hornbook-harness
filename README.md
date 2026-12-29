@@ -346,7 +346,11 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Version 0.3.37 fixes a problem saving reviews.** If a viewer checks a source that matches its pin, the review can now list that source alongside the required frames. The viewer still needs to check and list every required frame.
+**Version 0.3.38 adds a check for independent agent readings.** Before counting a prediction, privately check the instructions, earlier messages and comments the agent actually received up to that point. Did anyone hint at the answer or tell the agent what another reader thought? If so, or if you cannot tell what reached the agent, keep the prediction out of the independent check and start again with a fresh agent. Keep transcripts private.
+
+Agent reading records without this check stay pending. Leave earlier records as they are and record the new reading separately.
+
+Since 0.3.37, a review can list a source the viewer checked against its pin alongside the required frames. The viewer must still check and list every required frame.
 
 Version 0.3.36 moved to Hornbook 0.12.855 and added guidance on comparing cuts without telling viewers which is newer and [checking narration](harness/video-creator/skills/canon-and-script/SKILL.md#check-the-narration) for a natural rhythm. Maintainers can [preview how an update would affect unfinished tasks](docs/hb-setup.md#preview-unfinished-work) before switching.
 
@@ -359,7 +363,7 @@ If a restart cut off a run on an older release, use the new CLI on the same comp
 - [Ask about prior exposure](harness/video-creator/skills/canon-and-script/SKILL.md#ask-about-prior-exposure) before sharing a script or cut. Use a new reader if you reorder the clues.
 - If a label on screen explains what happened and nobody says it aloud, check that viewers can explain what it means.
 
-If you come from version 0.3.31, 0.3.32, 0.3.33, 0.3.34, 0.3.35 or 0.3.36, read the first two of the five points below before you update. If you come from an older version, read all five.
+Before you update from version 0.3.31 or later, read the first two of the five points below. If you use an older version, read all five.
 
 **Version 0.3.32 says how to end each kind of stopped run before you update**, and how to keep the files that such a run made. The second point below shows it. The film guides, rules and workflows stay the same.
 
@@ -415,7 +419,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.37` is checked with Hornbook `0.12.855`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.38` is checked with Hornbook `0.12.855`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -465,7 +469,7 @@ Task numbers such as MHH-60 and some commit IDs in these pages belong to a priva
 
 The development project uses `git:robertmeisner/hornbook@0.12.855//profiles/default` at commit `f5180156548472b24a47fc3e0853f7f0f28501bf`. The movie profile uses `git:robertmeisner/hornbook@0.12//profiles/default` so each movie can keep its own locked version.
 
-Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and to 0.12.658 in 0.3.1 and to 0.12.687 in 0.3.7 and to 0.12.818 in 0.3.31 and to 0.12.835 in 0.3.33. Version 0.3.34 used 0.12.841 and 0.3.35 used 0.12.854. Versions 0.3.36 and 0.3.37 use 0.12.855. An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
+Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and to 0.12.658 in 0.3.1 and to 0.12.687 in 0.3.7 and to 0.12.818 in 0.3.31 and to 0.12.835 in 0.3.33. Version 0.3.34 used 0.12.841 and 0.3.35 used 0.12.854. Versions 0.3.36 through 0.3.38 use 0.12.855. An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
 
 </details>
 

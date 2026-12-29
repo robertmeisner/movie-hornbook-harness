@@ -6,6 +6,12 @@ const text = value => typeof value === 'string' && value.trim() !== ''
 const label = value => text(value) && /^[a-z0-9_-]+$/.test(value)
 const pending = reason => ({ status: 'pending', reason })
 
+function exactAnswers(actual, expected) {
+  return actual && typeof actual === 'object' && !Array.isArray(actual) &&
+    Object.keys(actual).length === Object.keys(expected).length &&
+    Object.entries(expected).every(([key, value]) => Object.hasOwn(actual, key) && actual[key] === value)
+}
+
 export function fingerprint({ title, lines }) {
   if (typeof title !== 'string' || !Array.isArray(lines) || !lines.length)
     throw Error('Supply a title (empty if unseen) and the ordered lines.')
@@ -39,14 +45,20 @@ export function check(script, history, id) {
     return pending('Need an unbriefed first reading without inherited context.')
   if (history.slice(0, index).some(earlier => earlier.reader === row.reader))
     return pending('This reader already knows some of the project.')
-  const { exposure } = row
-  const categories = ['handoff', 'rememberedAnswer', 'revealingInstructions', 'priorCut']
-  if (!exposure || typeof exposure !== 'object' || Array.isArray(exposure) ||
-      Object.keys(exposure).length !== categories.length ||
-      !categories.every(key => Object.hasOwn(exposure, key) && exposure[key] === 'no'))
+  if (!exactAnswers(row.exposure, {
+    handoff: 'no', rememberedAnswer: 'no', revealingInstructions: 'no', priorCut: 'no'
+  }))
     return pending('Need four explicit no answers about prior exposure.')
   if (row.script !== current) return pending('Script changed or missing. Try a new reader.')
   if (!['agent', 'human'].includes(row.source)) return pending('Identify agent or human.')
+  if (row.source === 'agent') {
+    if (!exactAnswers(row.inputCheck, {
+      editorBeforeReveal: 'clean', editorThroughAnswer: 'clean', viewerExtra: 'no'
+    }))
+      return pending('Need clean editor input checks before reveal and through the answer, and a viewer no on extra context.')
+    if (history.slice(index + 1).some(later => later.kind === 'withdrawal' && later.target === id))
+      return pending('Independent reading withdrawn after an input check. Try a new reader.')
+  }
   if (!Array.isArray(row.answers) || row.answers.length !== script.lines.length || !row.answers.every(text))
     return pending('Need one account per line.')
   const first = row.firstUnclear
@@ -57,19 +69,40 @@ export function check(script, history, id) {
     evidence: row.source === 'agent' ? 'agent prediction' : 'human response' }
 }
 
-function read(path) {
+function hasDuplicateKey(json) {
+  // JSON.parse already checked the syntax. Skip whole strings so only real object keys count.
+  const objects = []
+  for (const [token, quoted, colon] of json.matchAll(/[{}]|("(?:[^"\\]|\\.)*")(\s*:)?/g)) {
+    if (token === '{') objects.push(new Set())
+    else if (token === '}') objects.pop()
+    else if (colon) {
+      const keys = objects.at(-1)
+      const key = JSON.parse(quoted)
+      if (keys.has(key)) return true
+      keys.add(key)
+    }
+  }
+  return false
+}
+
+function read(path, history = false) {
+  let json, value
   try {
-    return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
+    json = readFileSync(path, 'utf8').replace(/^\uFEFF/, '')
+    value = JSON.parse(json)
   } catch {
     throw Error('Check that the file exists and contains valid UTF-8 JSON: ' + path)
   }
+  if (history && hasDuplicateKey(json))
+    throw Error('Duplicate key in history. Check the original record before crediting this reading.')
+  return value
 }
 
 function run([file, history, id, ...extra]) {
   if (!file || extra.length || (history && !id))
     throw Error('Use node first-read.mjs script.json [line NUMBER | history.json ID]')
   const script = read(file)
-  if (history && history !== 'line') return check(script, read(history), id)
+  if (history && history !== 'line') return check(script, read(history, true), id)
   const hash = fingerprint(script)
   return history ? viewerLine(script, Number(id)) : { script: hash }
 }

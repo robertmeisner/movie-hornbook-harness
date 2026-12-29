@@ -11,13 +11,41 @@ const script = { title: 'The bell', lines: [
   { speaker: 'keeper', name: 'Jo', words: 'I did.', reveals: ['Jo learns someone heard the bell.'] }
 ] }
 const exposure = { handoff: 'no', rememberedAnswer: 'no', revealingInstructions: 'no', priorCut: 'no' }
+const inputCheck = { editorBeforeReveal: 'clean', editorThroughAnswer: 'clean', viewerExtra: 'no' }
 const receipt = {
-  exposure,
+  exposure, inputCheck,
   id: 'a', reader: 'r1', script: fingerprint(script), kind: 'first-read', source: 'agent',
   context: 'unbriefed', answers: ['Someone asks about a bell.', 'Jo claims responsibility.'],
   firstUnclear: { line: 1, gap: 'I cannot tell who is asking.' }
 }
 const pending = result => assert.equal(result.status, 'pending', JSON.stringify(result))
+
+test('four no answers alone cannot establish independent agent input', () => {
+  const { inputCheck: omitted, ...legacy } = receipt
+  const result = check(script, [legacy], 'a')
+  pending(result)
+  assert.match(result.reason, /editor/i)
+  pending(check(script, [legacy, { ...receipt, id: 'b' }], 'b'))
+  assert.equal(check(script, [legacy, { ...receipt, id: 'b', reader: 'r2' }], 'b').status, 'recorded')
+  assert.equal(check(script, [{ ...legacy, source: 'human' }], 'a').evidence, 'human response')
+  for (const value of [null, 'clean', [], { viewerExtra: 'no' }, { ...inputCheck, notes: 'extra' },
+    { ...inputCheck, editorBeforeReveal: 'unknown' }, { ...inputCheck, editorThroughAnswer: 'flagged' },
+    { ...inputCheck, viewerExtra: 'yes' }, { ...inputCheck, viewerExtra: false }]) {
+    pending(check(script, [{ ...receipt, inputCheck: value }], 'a'))
+  }
+})
+
+const withdrawal = { id: 'w', reader: 'r1', kind: 'withdrawal', target: 'a', reason: 'flagged' }
+
+test('a later withdrawal affects only the named reading', () => {
+  const other = { ...receipt, id: 'b', reader: 'r2' }
+  const comparison = { id: 'c', reader: 'r1', kind: 'informed', reason: 'Compare pacing' }
+  const history = [receipt, other, comparison]
+  assert.equal(check(script, history, 'a').status, 'recorded')
+  history.push(withdrawal)
+  assert.match(check(script, history, 'a').reason, /withdraw/i)
+  assert.equal(check(script, history, 'b').status, 'recorded')
+})
 
 test('recheck the original receipt against the current ordered script and reveals', () => {
   const valid = check(script, [receipt], 'a')
@@ -107,7 +135,33 @@ test('the installed file works alone and only shows the requested viewer input',
   assert.deepEqual(viewerLine(script, 2), { name: 'Jo', words: 'I did.' })
   assert.equal(run().script, receipt.script)
   assert.deepEqual(run('history.json', 'a'), check(script, [receipt], 'a'))
+  const raw = JSON.stringify([receipt, { id: 'b', reader: 'r2', kind: 'informed',
+    reason: 'Compare "id": { }, [ ] and \\ with "id": again.' }])
+  writeFileSync(join(cwd, 'history.json'), raw)
+  assert.equal(run('history.json', 'a').status, 'recorded')
+  for (const [key, duplicate] of [
+    ['"editorThroughAnswer"', '"editorThroughAnswer":"flagged",'],
+    ['"inputCheck"', '"inputCheck":{"viewerExtra":"yes"},'],
+    ['"viewerExtra"', '"viewer\\u0045xtra" : "yes",'],
+    ['"reason"', '"private-marker":0,"private-marker":1,']
+  ]) {
+    writeFileSync(join(cwd, 'history.json'), raw.replace(key, duplicate + key))
+    const { status, stdout, stderr } = spawnSync(process.execPath,
+      ['first-read.mjs', 'script.json', 'history.json', 'a'], { cwd, encoding: 'utf8' })
+    assert.equal(status, 1, stdout + stderr)
+    const result = JSON.parse(stdout)
+    pending(result)
+    assert.match(result.reason, /duplicate key/i)
+    assert.doesNotMatch(stdout + stderr, /private-marker|flagged|viewerExtra|editorThroughAnswer|inputCheck/i)
+  }
   const original = JSON.parse(history)
+  for (const rows of [[...original, withdrawal], [{ ...original[0], inputCheck: undefined }]]) {
+    writeFileSync(join(cwd, 'history.json'), JSON.stringify(rows))
+    const result = spawnSync(process.execPath, ['first-read.mjs', 'script.json', 'history.json', 'a'],
+      { cwd, encoding: 'utf8' })
+    assert.equal(result.status, 1, result.stdout + result.stderr)
+    pending(JSON.parse(result.stdout))
+  }
   delete original[0].exposure
   writeFileSync(join(cwd, 'history.json'), JSON.stringify(original))
   const incomplete = spawnSync(process.execPath, ['first-read.mjs', 'script.json', 'history.json', 'a'],

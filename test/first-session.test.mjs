@@ -102,6 +102,12 @@ test('a creative handoff can reach the same goal, edit choice and first viewing 
   for (const route of ['edit-and-conform/SKILL.md', 'edit-and-conform/rough-cut.md',
     'film-framework/roles/editor.md']) follow(route, guide + '#choose-between-cuts')
   follow(guide, guide + '#compare-two-cuts-blind')
+  for (const route of ['film-framework/roles/independent-reviewer.md', 'film-framework/procedures/sightlines.md'])
+    follow(route, guide + '#check-what-the-agent-received')
+  for (const title of ['Test the words before the pictures', 'Test a first watch', 'Compare two cuts blind']) {
+    const section = read(guide).split('## ' + title)[1].split('## ')[0]
+    assert.ok(section.includes('](#check-what-the-agent-received)'), title)
+  }
   for (const route of ['independent-review/SKILL.md', 'software-recording/SKILL.md',
     'film-framework/roles/independent-reviewer.md',
     'film-framework/templates/review.md', 'film-framework/procedures/video-output-review.md'])
