@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const script = (name) => path.join(here, '..', 'film-output-review', name);
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mhh-joins-'));
+const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhh-joins-')));
 after(() => fs.rmSync(root, { recursive: true, force: true }));
 // Windows looks in this folder first. The scripts must start the installed programs all the same.
 if (process.platform === 'win32') for (const name of ['ffmpeg.exe', 'ffprobe.exe']) fs.copyFileSync(path.join(process.env.SystemRoot, 'System32', 'whoami.exe'), path.join(root, name));
@@ -222,8 +222,17 @@ test('save refuses a cut review that skipped a join, or whose join record is mis
   refused(save(dir, full), /joins\.json/);
   assert.equal(fs.existsSync(at('review.json')), false);
   writeJson(at('joins.json'), record);
-  ok(save(dir, full));
-  assert.equal(readJson(at('review.json')).verdict, 'PASS_WITH_DISCLOSURES');
+  const source = path.join(root, 'J002.png');
+  fs.writeFileSync(source, 'source');
+  const load = readJson(at('load.json'));
+  load.pinned.push({ pointer: '/sources/0', path: 'J002.png', state: 'match', sha256: sha(source) });
+  writeJson(at('load.json'), load);
+  const mixed = { ...full, framesViewed: [...full.framesViewed, source], findings: [{ severity: 'note', text: 'Checked source' }] };
+  refused(save(dir, { ...mixed, framesViewed: [...grid, sheets[0], source] }), /framesViewed does not list the join sheets/);
+  ok(save(dir, mixed));
+  ok(node([script('save.mjs'), dir, 'review', '--check']));
+  refused(save(dir, full), /never overwritten/);
+  assert.deepEqual(readJson(at('review.json')), { ...full, findings: mixed.findings });
   fs.rmSync(at('review.json'));
   fs.rmSync(at('joins.json'));
   ok(save(dir, review([], [], { verdict: 'BLOCKED', imagesViewed: false })));

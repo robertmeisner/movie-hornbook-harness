@@ -1,6 +1,6 @@
 # Coded and recorded output review
 
-Apply this procedure, beside the [video output review](video-output-review.md), to an attempt whose `request.json` has `kind: "render"` (animation drawn by code, such as a three.js or WebGL scene in a browser or a scripted Blender scene) or `kind: "recording"` (a recording of real software in a browser or terminal). The `film-output-review` workflow checks the record's fields when it loads the request and writes `frames.json` in its frames step; the reviewer reads it and looks at the frames. A generated output needs neither.
+Apply this procedure, beside the [video output review](video-output-review.md), to an attempt whose `request.json` has `kind: "render"` (animation drawn by code, such as a three.js or WebGL scene in a browser or a scripted Blender scene) or `kind: "recording"` (a recording of real software in a browser or terminal). The `film-output-review` workflow checks the record's fields when it loads the request and writes `frames.json` in its frames step; the reviewer reads it and looks at the frames. A generated output needs neither. List only images from the run in `framesViewed`. Cite comparisons with matched sources separately by their `load.json` pointers in criteria evidence.
 
 ## Prepare and submit an attempt
 

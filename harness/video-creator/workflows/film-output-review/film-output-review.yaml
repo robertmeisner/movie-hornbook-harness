@@ -129,6 +129,7 @@ nodes:
       Read $ARTIFACTS_DIR/grid/manifest.json. Its kind is "video" or "still image".
       - For a video, open and look at every sheet image it lists and at the images its first.path and last.path name, the native first and last frames. Each tile is labelled with its grid time, native PTS and frame index; the full-resolution frame behind each tile is its grid entry's sourceImage under grid/samples/.
       - For a still image there is no time grid, no tile and no sheet: first.path and last.path are copies of its one decoded image. Look at it at full resolution.
+      Use framesViewed only for images from this run. Cite outside references separately by their load.json pointer in criteria evidence, without absolute repository paths. A source cannot replace a required run image.
       List in framesViewed, exactly as manifest.json writes them, every sheet path and the first.path and last.path you opened, and any sample you also opened. If you cannot view images in this session, set imagesViewed to false and verdict to BLOCKED, and say so in a finding; never judge frames you did not see. The save step refuses any other verdict unless framesViewed lists every sheet and the first and last frames.
 
       Read $ARTIFACTS_DIR/frames.json. For a generated output it holds only its kind. For a render or a recording, also apply .agents/skills/film-framework/procedures/coded-and-recorded-output-review.md (on Claude, under .claude/skills/), and open native samples under grid/samples/ at full size to judge type; the sheet tiles are too small to read it.

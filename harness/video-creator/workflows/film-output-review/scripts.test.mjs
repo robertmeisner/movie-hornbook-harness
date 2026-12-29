@@ -19,7 +19,7 @@ const PREFLIGHT = path.join(here, '..', 'film-request-preflight', 'preflight.mjs
 // the installed .archon/workflows/hornbook/film-output-review.
 const ROOT = path.resolve(here, '..', '..', '..', '..');
 
-const base = fs.mkdtempSync(path.join(os.tmpdir(), 'mhh-scripts-'));
+const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhh-scripts-')));
 after(() => fs.rmSync(base, { recursive: true, force: true }));
 let n = 0;
 const tmp = (label) => { const d = path.join(base, `${String(++n).padStart(3, '0')}-${label}`); fs.mkdirSync(d, { recursive: true }); return d; };
@@ -63,6 +63,66 @@ test('save: a reviewer that did not view the frames can only return BLOCKED', ()
   }
   const { dir } = reviewDir('blocked');
   saved(save(dir, 'review', review({ verdict: 'BLOCKED', imagesViewed: false, framesViewed: [], findings: [finding('blocker')] })));
+});
+
+test('save: matched sources stay separate from run images for every verdict', () => {
+  const cwd = tmp('source-repo');
+  const source = path.join(cwd, 'refs', 'first-native.png');
+  writeJson(source, 'source');
+  const pin = { path: 'refs/first-native.png', state: 'match', sha256: sha(source), actualSha256: sha(source) };
+  for (const verdict of ['PASS', 'FAIL', 'BLOCKED', 'PASS_WITH_DISCLOSURES']) {
+    const { dir, all } = reviewDir(verdict);
+    writeJson(path.join(dir, 'load.json'), { kind: 'recording', pinned: [pin] });
+    writeJson(path.join(dir, 'frames.json'), { kind: 'recording', distinct: [{ path: 'distinct.png' }] });
+    writeJson(path.join(dir, 'sound/report.json'), { audio: true, pictures: ['sound/waveform.png'] });
+    const run = [...all, 'distinct.png', 'sound/waveform.png'];
+    for (const p of run) writeJson(path.resolve(dir, p), 'image');
+    const value = review({ verdict, findings: [finding('note')], selection: { recommend: 'reject', reason: 'x' } }, [...run, source]);
+    const submit = framesViewed => save(dir, 'review', { ...value, framesViewed }, { cwd });
+    if (verdict === 'FAIL') {
+      for (const drop of [all[2], 'distinct.png', 'sound/waveform.png']) {
+        refused(submit(value.framesViewed.filter(p => p !== drop)), /framesViewed does not list/);
+      }
+    }
+    const result = submit(value.framesViewed);
+    saved(result);
+    assert.match(result.stderr, /omitted.*source/i);
+    const file = path.join(dir, 'review.json');
+    const check = () => node([SAVE, dir, 'review', '--check'], { cwd });
+    saved(check());
+    refused(save(dir, 'review', { ...value, findings: [] }, { cwd }), /never overwritten/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { ...value, framesViewed: run });
+    writeJson(file, value);
+    refused(check(), /unsafe artifact/);
+  }
+});
+
+test('save: the source exception rejects untrusted citations even when BLOCKED', () => {
+  const cwd = tmp('unsafe-repo');
+  const { dir } = reviewDir('unsafe-source');
+  const source = path.join(cwd, 'refs', 'a.png');
+  writeJson(source, 'source');
+  fs.symlinkSync(path.dirname(source), path.join(cwd, 'alias'), 'junction');
+  fs.linkSync(source, path.join(cwd, 'linked.png'));
+  const pin = { path: 'refs/a.png', state: 'match', sha256: sha(source) };
+  writeJson(path.join(dir, 'load.json'), { pinned: [pin] });
+  const blocked = citation => save(dir, 'review', review({ verdict: 'BLOCKED', selection: {}, framesViewed: [citation] }), { cwd });
+  refused(blocked(source), /unsafe artifact/);
+  fs.unlinkSync(path.join(cwd, 'linked.png'));
+  for (const [citation, change] of [
+    [source, { path: 'other.png' }], [source, { state: 'mismatch' }],
+    [source, { actualSha256: '0'.repeat(64) }],
+    [path.join(cwd, 'alias/a.png'), { path: 'alias/a.png' }],
+    [cwd + '/refs/../refs/a.png', {}], [source + '/.', {}],
+    [cwd + '/refs', { path: 'refs' }], [cwd + '/missing', { path: 'missing' }],
+    ...(path.sep === '/' ? [[cwd + '/refs\\a.png', {}], [source, { path: 'refs\\a.png' }]] : []),
+  ]) {
+    writeJson(path.join(dir, 'load.json'), { pinned: [{ ...pin, ...change }] });
+    refused(blocked(citation), /unsafe artifact/);
+  }
+  assert.equal(fs.existsSync(path.join(dir, 'review.json')), false);
+  writeJson(path.join(dir, 'load.json'), { pinned: [pin] });
+  saved(blocked(source));
 });
 
 test('save: shape refusals', () => {

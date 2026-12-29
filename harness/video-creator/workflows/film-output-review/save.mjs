@@ -40,6 +40,24 @@ const repoFile = (record, field) => {
   return true;
 };
 
+// Older reviewers included absolute source paths. Only load's matching pin can
+// authorize an omission, and only on input. Saved citations must all be artifacts.
+function matchedSource(citation, pins) {
+  if (!path.isAbsolute(citation) || !Array.isArray(pins)) return false;
+  const relative = path.relative(outDir, citation);
+  if (!relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)) return false;
+  const absolute = citation.replaceAll(path.sep, '/');
+  return pins.some(pin => {
+    if (pin?.state !== 'match' || typeof pin.path !== 'string' || typeof pin.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(pin.sha256)
+      || (pin.actualSha256 !== undefined && pin.actualSha256 !== pin.sha256)) return false;
+    if (path.sep === '\\' && pin.path.split(/[\\/]/).some(part => part !== '.' && /:|[. ]$/.test(part))) return false;
+    if (path.resolve(pin.path).replaceAll(path.sep, '/') !== absolute) return false;
+    const source = inside(pin.path);
+    const stat = source && fs.lstatSync(source, { throwIfNoEntry: false });
+    return stat?.isFile() && stat.nlink === 1;
+  });
+}
+
 function checkReview(v) {
   if (typeof v.imagesViewed !== 'boolean') die('review: imagesViewed must say whether the reviewer looked at the frames');
   if (!v.imagesViewed && v.verdict !== 'BLOCKED') die('review: a reviewer that did not view the frames can only return BLOCKED');
@@ -53,6 +71,11 @@ function checkReview(v) {
     if (off.length) die(`review: cannot pass or select unless every pinned file is in state match (${off.join(', ')})`);
   }
   const kind = load?.kind ?? 'generated';
+  if (flag !== '--check') {
+    const frames = v.framesViewed.filter(p => !matchedSource(p, load?.pinned));
+    if (frames.length !== v.framesViewed.length) console.error('review: omitted matched source references from framesViewed. Only run images count toward coverage.');
+    v.framesViewed = frames;
+  }
   const seen = new Set(v.framesViewed.map(norm));
   // Viewed coverage: every sheet and the native first and last frames the grid step listed.
   if (v.verdict !== 'BLOCKED') {
