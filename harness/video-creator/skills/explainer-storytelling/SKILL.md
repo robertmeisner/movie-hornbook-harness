@@ -40,6 +40,8 @@ For a longer investigation follow two connected threads. The **A story** changes
 - Match the words to the picture. Put a label beside the thing it names when the viewer hears the word. Let an important change finish before introducing a second one. Check the [actual recording and cue times](../coded-graphics/explainer.md#plan-for-a-different-read). Keep captions readable and avoid competing paragraphs.
 - Let sound identify an action or a change of place. Try a small contact sound on impact, room sound under a close view, or quiet before a result. Remove a flourish that masks the explanation, signals a result too early or suggests an impact that never happened. Check once muted, once by ear and once together. Use [audio-production](../audio-production/SKILL.md) for recording, rights and mixing.
 
+For a short vertical explanation, try the [phone check](../edit-and-conform/phone-check.md) to see whether the label stays readable through the action.
+
 ## What the picture shows
 
 For a software explanation, pick one decision the audience should understand. If it depends on an unspoken label, symbol or number, [check what the result means](../film-framework/procedures/viewer-attention.md#check-what-a-screen-result-means) before the choice. Try a [first watch without coaching](../film-framework/procedures/viewer-attention.md#test-a-first-watch). Ask what changed for which item and how the viewer knows. Record their answer before explaining. Label your own reading or an agent’s prediction as such. If nobody watched, leave viewer understanding open.

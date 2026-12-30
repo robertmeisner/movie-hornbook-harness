@@ -16,7 +16,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hornbook.lock.json` and check the base against step 2. Bring back only
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance, record the exact integrated private commit, clean
-   0.3.44 build, both domain validations and all nine film rules below.
+   0.3.45 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as

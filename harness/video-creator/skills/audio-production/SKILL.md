@@ -13,6 +13,8 @@ For returning characters, consult [the reusable voice library](../film-framework
 
 When the project voices lines with ElevenLabs, time captions, titles and cuts to the spoken words, and check music rights, as the [ElevenLabs speech timings note](references/elevenlabs-speech-timings.md) says.
 
+For a portrait cut, try the [phone check](../edit-and-conform/phone-check.md) to compare the recorded word with the visible action.
+
 ## Procedure
 
 1. Before performing narration, [check the narration](../canon-and-script/SKILL.md#check-the-narration) with the surrounding lines. Lock speaker/voice identity, exact dialogue text and intended start/end for every utterance. Mark timings planned until measured from generated/recorded delivery. Apply the film's narrator and dialogue decisions.

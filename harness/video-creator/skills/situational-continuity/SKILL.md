@@ -5,7 +5,7 @@ description: Check limb positions, wardrobe, surroundings and what each characte
 
 # What changed across the cut?
 
-Check even a still reaction. Before showing the script, ask a fresh viewer “What did each person do, with what, and why?” Keep their first answer separate from the intended reading. If no fresh view is available, mark it pending.
+Check even a still reaction. For [viewer concerns](../film-framework/procedures/viewer-findings.md), have the editor screen a fresh viewer. Play from the start and stop just before the decision. Withhold the choice and everything after it. Save the free account first. Then ask “What did each person do, with what, and why?” Save the answer before showing the script or later material. If no fresh view is available, mark it pending.
 
 1. Pair the outgoing and incoming pictures in screen order. Trace each back to its place in story order in the [continuity ledger](../film-framework/templates/continuity-ledger.md). For a flashback or time jump, cite the reviewed bridge. Check what the audience can infer separately from what each actor could know then.
 2. On both sides, include every actor, even off-screen speakers and listeners. Where are they, which way do they face, what do they want and what can they reach? What did they learn, through which [sight line](../film-framework/procedures/sightlines.md), sound or earlier encounter, and when? Give their next action and reason. A viewer hearing a cue does not mean the actor heard it.

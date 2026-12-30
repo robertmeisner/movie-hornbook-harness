@@ -98,6 +98,8 @@ For any audience understanding check, including a first watch, default to a new 
 
 If viewers may watch with sound or in silence, test those paths separately with the captions each will see. Use a different fresh viewer for each version and repair. A viewer who saw the other cut or heard the explanation is informed. Mark any version without a fresh check pending.
 
+For a concern about an earlier moment, [test only what was clear then](viewer-findings.md#test-what-was-clear-then). Save a free account before the questions below.
+
 1. Before playback, decide where to stop. For an ordinary first watch, show the whole cut. To test a choice that depends on a screen result, mark a pause just before the decision. Give only the context viewers would ordinarily have. Keep the goal and expected answer out of the introduction.
 2. Play the exact cut once at normal speed to the chosen point. Ask “What stayed with you? Where did you want to keep watching, move on or have more time? What made you feel that?” Let them say that nothing did. Ask which moment they remember.
 3. At a planned pause, also ask “What happened? Which item did it affect? What on screen tells you that? What does it mean for the choice? What can’t you tell?”
@@ -126,6 +128,6 @@ After both cuts, ask each viewer privately:
 - What would you keep from each cut, even the one you liked less? Where did you lack information? Flag the gap without guessing.
 - What three or more edits would help most? Rank them by benefit to the intended viewer. For each, give the cut and time, frame or line, the exact words or picture to put there and why.
 
-Consider concerns raised independently by several viewers first. Have a separate reviewer outside the film team check suggested factual claims against sources, leave taste aside and hold back unsupported claims.
+Weigh [viewer concerns](viewer-findings.md) by impact and evidence, including independent reports of the same problem. Have a separate reviewer outside the film team check suggested factual claims against sources, leave taste aside and hold back unsupported claims.
 
 Record the informed comparison and its purpose separately from first answers in the same review. Note each viewer’s order and what they saw and heard. Label an agent’s account a prediction, even with captioned stills. For an authorized human, report only what they watched, did and said. Stills cannot establish how the whole film plays. Intent to finish or share cannot establish behaviour. A single score hides trade-offs and cannot prove improvement. Say what each cut gives the intended viewer, which edit to try first and what remains uncertain.

@@ -16,6 +16,8 @@ Mark a few places you can follow as the object moves. For the glove, track a fol
 4. **Separate a miss from a reflection.** Does the glint follow the light while the fold keeps its new colour? Or does the fold return to the original colour while the palm stays changed? Compare the same visible patch in both versions. Look for an outline sliding off, a one-frame flash, tint on protected objects or lost texture. Mark hidden parts as hidden. Reacquire them when visible. If a necessary view or frame is missing, record the gap and leave that claim open.
 5. **Correct and recheck.** Give the editor the first bad frame, worst visible example, affected range and last observed state. Fix the track or selection locally, render a new revision and repeat the entire shot and joins. Check each delivery version, including a vertical crop or a smaller encode. If two files have the same encoded pictures, verify identical decoded frames, order, timing and display settings before sharing picture evidence. Check each file’s audio and sync separately.
 
+For a vertical repair, try the [phone check](../../edit-and-conform/phone-check.md) to see whether the action still reads at delivery size.
+
 ## Read the numbers with care
 
 The optional `film-repair-check` compares the raw frames **before** compression. Its `perFrame` list shows how many pixels were allowed to change and how many of those actually changed. A dip can tell you where to look. Zero can be right when the hand is hidden. Steady counts can hide a missed finger or the wrong colour. Inspect the result even if nothing changed outside the allowed area. A raw comparison cannot clear the delivered file.

@@ -9,6 +9,8 @@ description: Make a reversible first cut from local footage or assemble and chec
 
 **Start with existing footage.** Follow [Make a first cut](rough-cut.md) to log useful moments, try two shots and compare one change. Keep originals intact. The optional local preview is silent and for picture review only. Listen to the original takes before choosing. Return here for source qualification, sound and final checks.
 
+For short vertical edits, try the [phone check](phone-check.md) when a title or gesture carries the point.
+
 For a localized change to retained footage, consider [selective video repair](../selective-video-repair/SKILL.md) and review the exact final export.
 
 ## Inputs for conform

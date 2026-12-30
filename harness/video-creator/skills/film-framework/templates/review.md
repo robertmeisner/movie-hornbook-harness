@@ -46,6 +46,8 @@ Keep missing links unresolved. Raw pixel equality alone cannot qualify a compres
 
 ## Findings
 
+For [viewer findings](../procedures/viewer-findings.md), link the private accounts and distinguish the observation, possible cause, proposed change and decision.
+
 | ID / severity | Exact locator | Observed failure and consequence | Required correction | Recheck evidence/status |
 |---|---|---|---|---|
 | <F01 / blocker-major-minor-note> | <path/line/JSON pointer or media time> | <evidence> | <bounded outcome> | <open> |

@@ -29,6 +29,8 @@ If using frozen criteria, append their repository-relative path as the second wo
 
 Before opening a request input, find its exact pointer in `load.json` under `pinned`. Open only the recorded path with state `match`. Never follow links. If the entry is absent or has any other state, leave the file unopened. Record the pointer and evidence gap in `findings` and `unwatched`, return `BLOCKED` and recommend `reject`. Continue checking the safe frames.
 
+For portrait delivery, try the [phone check](../../edit-and-conform/phone-check.md) for a title or gesture hidden between samples.
+
 ## Render
 
 1. **Brief.** Judge the original against the request's `brief`: what it shows, in what order and for how long. Matching frame hashes do not judge the content.
