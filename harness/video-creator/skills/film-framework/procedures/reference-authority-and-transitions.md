@@ -6,16 +6,28 @@ Use this before choosing images or compiling a shot request. Fill [reference-pla
 
 | Transition | Camera and place | Required state bridge |
 |---|---|---|
-| `continuous-same-view` | One continuous action/view | Carry the actual last accepted video frame and physical state into continuation; a planned illustration cannot replace that state. |
+| `opening` | No earlier clip or story predecessor | Establish the entry from approved script, ledger and clean references. |
+| `continuous-same-view` | One continuous action/view | Inspect the actual last accepted video frame and carry its physical exit state into continuation. A planned illustration cannot replace that evidence. |
 | `new-view-same-place` | Authored cut to another camera or crop | Preserve fixed world anchors and causal character/prop state. Reprojection may change screen positions, visibility and apparent size. |
 | `new-location-cut` | Authored cut to another place | Use that place's own geometry. Carry only travelling characters/props through established departure, carrier/support, route, arrival and placement as applicable. Do not copy the prior set. |
 | `time-cut` | Explicit reviewed elapsed time or flashback; camera/place may also change | Name source/target epochs, story evidence and causal state bridge; retain identity and account for changes. Equality of physical state resumes within the target epoch. |
 
 Record camera/place changes separately from `chronologyEpochFrom`/`To`. A cut or another location alone does not reset chronology or excuse a changed holder, duplicate prop or unexplained arrival. A genuinely new time sequence needs the reviewed transition; a label alone proves nothing. Establish travel/preparation before arrival/test. A continuous action may have an authored camera cut without restarting that action from a storyboard pose.
 
+## Decide what crosses the cut
+
+Before compiling **each clip**, fill `handoff` in the same plan. Name the clip immediately before it in playback order (`timelineNeighbour`) and the take that establishes the incoming story state (`storyPredecessor`). They can differ after a cutaway or flashback. Use null for a genuine absence and explain why. For a required take still to come, keep its ID and mark the evidence unresolved. Never call that an opening.
+
+1. **Find the exit.** Pin the approved take's path, SHA-256, acceptance review and exact source range, including trims and splits. Count decoded frames in presentation order from zero. For `[in, outExclusive)`, inspect `outExclusive - 1` with the nearby motion. Check that the selected range is accepted, the picture is sharp and compatible, and the grip, support, direction and phase are readable. Compare with the ledger. Record what travels, what changes and any uncertainty. A blurry or hidden contact stays unresolved even if an earlier pose looks clear. A rejected take cannot supply state.
+2. **Check the clock.** Record the source time base and full decoded frame count. For each ordered sample keep exact `index`, native presentation timestamp `pts`, `seconds` since the first source frame and `extractionSha256` of the exact extracted bytes. Multiply the difference between this PTS and the **first source PTS** by the time base. Do not reset at the trim or infer timestamps from average frame rate. Compare with a fresh decode of the pinned source. Motion samples help inspect action. Only the edit defines boundaries, and generation duration is a ceiling.
+3. **Choose the image's job.** Write intent, scope, exclusions and reason. A sharp compatible exit may supplement clean references for pose. Limit its aspects or keep it local when the angle changes. Withhold an unsafe image. Keep the actual accepted exit evidence for continuous action even when the image stays local. Preserve every required predecessor qualification and [production coverage check](#production-visual-coverage-admission). Missing evidence or required coverage blocks execution.
+4. **Check the combination before preparing a request.** Verify current dated support on the selected surface for mode, image roles, geometry, controls and approved speech together. A supplementary image cannot fix the first frame. Use a fixed first frame only for a separately justified, reviewed endpoint. Stop on a required conflict. Never silently drop a control or voice. Keep planned slots in `referenceMappings`. After authorized use, record each actual reference ID, sent SHA-256, pin, field, slot and applicable upload ID in `actualBindings` against the retained request. Log omissions and reasons separately in `omittedReferencesOrConstraintsAndReason`. Practice leaves bindings empty.
+
+After reordering, splitting, retrimming or replacing a parent, revisit both neighbours and any story dependants. Invalidate only affected clips and joins. After generation and before further spend, review the outgoing and incoming frames **with surrounding motion** for contact, direction, camera, timing and speech. Record the evidence and hold unresolved joins. No automatic retry.
+
 ## Trace supplied pictures
 
-Keep an approved, unfiltered original for each key character and set in the intended light. Use the accepted previous frame for pose and continuity. Compare it to the original before carrying its colour forward. Make corrections from the clean source to avoid repeatedly grading a copy. Pin comparison material separately when it stays local.
+Keep an approved, unfiltered original for each key character and set in the intended light. Use the accepted exit for the state it establishes. Return to clean sources for identity, detail and colour so successive generated frames do not compound losses. Pin comparison material separately when it stays local.
 
 In the plan, map each supplied picture's `requestPin` to the exact `load.json` pointer of its existing `{ path, sha256 }` pin. For example, with the supplied portrait and crop pinned in that order under `inputs`, copy this optional top-level field into the saved `request.json` only. Keep it out of the provider payload.
 

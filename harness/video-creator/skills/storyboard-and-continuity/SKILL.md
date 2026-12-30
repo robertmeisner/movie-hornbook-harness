@@ -1,6 +1,6 @@
 ---
 name: storyboard-and-continuity
-description: Plan shots and boundary states, then test spatial, physical and speech-to-action continuity across film clips. Use when planning film shots with the start and end state of each, preparing boundary images or reviewing continuity across clips. Not for whether one pictured action is physically possible; use physical-plausibility. Not for writing the video-model prompt; use prompt-engineering.
+description: Plan shots and boundary states, then test spatial, physical and speech-to-action continuity across film clips. Use when planning film shots with the start and end state of each, preparing boundary images, reviewing continuity across clips or checking a carry across a cut. For action across a cut also use physical-plausibility. For one-shot physics alone use physical-plausibility. Not for writing the video-model prompt; use prompt-engineering.
 ---
 
 # Storyboard and continuity
@@ -8,6 +8,8 @@ description: Plan shots and boundary states, then test spatial, physical and spe
 Before staging the next scene, [match its opening to the previous ending](../shot-previsualization/space.md#pick-up-where-the-last-shot-ends). For a [3D rehearsal](../shot-previsualization/space.md#when-to-build-in-3d), compare the same instant from two camera positions. Recheck the join on the delivered frames.
 
 Link the [world guide and asset IDs](../film-framework/procedures/film-library.md) for the scene. When a reference changes, trace every affected scene. Check the [physical layout](../film-framework/procedures/physical-plausibility.md#before-the-first-sketch) and the last accepted state on both sides of each cut.
+
+When a material action crosses a cut, use physical-plausibility too. [Follow the action across the cut](../film-framework/procedures/physical-plausibility.md#follow-the-action-across-a-cut) in rehearsal and review. For a carry, match the carrier, load and route and check whether viewers see one continuous turn or understand that time has passed.
 
 For a camera change, compare the whole fixed set and locate every plot-bearing prop's physical anchor before editing. Explain an absent prop by a verified crop or occlusion only when the camera/set layout supports it; an exposed empty anchor is a defect. A match cut across locations must distinguish separate fixed instances from one travelling object. Keep valid frames and repair only demonstrated mismatches, with a single shared layout reference and a before/after join check.
 
@@ -17,7 +19,7 @@ Keep a new scene in draft until you show and review a matching local rehearsal w
 
 ## Inputs
 
-Accepted script, visual bible, character/prop/set sheets, exact dialogue and last accepted boundaries. Use [storyboard](../film-framework/templates/storyboard.md), [scene](../film-framework/templates/scene-30s.md), [continuity ledger](../film-framework/templates/continuity-ledger.md) and [sound event](../film-framework/templates/sound-event.md). Before selecting references, apply [reference authority and transitions](../film-framework/procedures/reference-authority-and-transitions.md) and fill its [reference plan](../film-framework/templates/reference-plan.json).
+Accepted script, visual bible, character/prop/set sheets, exact dialogue and last accepted boundaries. Use [storyboard](../film-framework/templates/storyboard.md), [scene](../film-framework/templates/scene-30s.md), [continuity ledger](../film-framework/templates/continuity-ledger.md) and [sound event](../film-framework/templates/sound-event.md). Before selecting references for each clip, apply [reference authority and transitions](../film-framework/procedures/reference-authority-and-transitions.md) to decide which sources govern it and what carries over and fill its [reference plan](../film-framework/templates/reference-plan.json).
 
 Use [physical-plausibility](../physical-plausibility/SKILL.md) and its [screen](../film-framework/procedures/physical-plausibility.md) before generation and selection. Test story-critical possible/blocked routes against actual pictured scale, camera, takeoff/landing and alternate steps; “cannot climb back up” in the script is not visual proof. Record each important load/contact path, attachment distribution, tension direction, gravity/waterline and expected motion response. Identity/continuity alone cannot qualify an unbalanced hanging object, unsupported contact or impossible liquid state. Keep camera/crop uncertainty explicit and require actual moving-media inspection for motion claims.
 

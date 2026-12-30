@@ -8,7 +8,7 @@ nodes:
     # hb:lane Prepare
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.41 24cf279f738932c311a59396c3d21a54d53d054f8583c2a5003ecf3f39e3e7e1
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.42 462bc52cdd66e4cc2e594434f263395d5bc9976955a8fd38a992a57a22ad9693
       node .archon/workflows/hornbook/.shared/gate.mjs provenance "$ARTIFACTS_DIR" "$WORKFLOW_ID" hornbook-selftest "$ARGUMENTS"
       node .archon/workflows/hornbook/.shared/gate.mjs run-message "$ARTIFACTS_DIR" "$ARGUMENTS"
 
@@ -57,4 +57,4 @@ nodes:
     depends_on: [verdict-gate]
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.41 24cf279f738932c311a59396c3d21a54d53d054f8583c2a5003ecf3f39e3e7e1
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.42 462bc52cdd66e4cc2e594434f263395d5bc9976955a8fd38a992a57a22ad9693

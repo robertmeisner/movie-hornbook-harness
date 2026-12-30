@@ -60,6 +60,9 @@ const silentEnd = (res) => res.error
   ? `Git ${notStarted(res) ? 'could not run' : 'did not complete'} (${res.error.code ?? 'no code'}: ${res.error.message})`
   : `Git printed nothing; ${res.signal ? `it was ended by signal ${res.signal}` : `exit status ${res.status}`}`;
 
+// What git printed, and the signal when one ended it after that, since the text alone would look like the whole cause.
+const withSignal = (res, text) => (text && res.signal ? `${text}\nGit was ended by signal ${res.signal}` : text);
+
 // Git reads these like its own -c options, after GIT_CONFIG_COUNT and prior inherited -c options.
 export function configEnv(env, config) {
   if (!config) return env;
@@ -75,10 +78,10 @@ export function git(cwd, args, { input, env, allowFail = false, raw = false, byt
   const res = spawnGit(args, { cwd, input, encoding: bytes ? 'buffer' : 'utf8', maxBuffer: 1 << 28, env: effective, windowsHide: true }, { allowFail });
   if (res.status !== 0 && !allowFail) {
     const detail = (res.stderr?.length ? res.stderr : res.stdout ?? '').toString().trim();
-    throw new Error(`git ${args.join(' ')}: ${detail || silentEnd(res)}`);
+    throw new Error(`git ${args.join(' ')}: ${withSignal(res, detail) || silentEnd(res)}`);
   }
   const out = bytes ? res.stdout ?? Buffer.alloc(0) : res.stdout ?? '';
-  const err = (res.stderr ?? '').toString().trim();
+  const err = withSignal(res, (res.stderr ?? '').toString().trim());
   return { ok: res.status === 0, status: res.status, out: bytes || raw ? out : out.trim(), err, ...(ended && res.status !== 0 && !err ? { ended: silentEnd(res) } : {}) };
 }
 
@@ -454,7 +457,7 @@ export function pointReader(repo) {
   const run = (args, input) => {
     const res = spawnGit(args, { cwd: repo, input, maxBuffer: 1 << 28, env: callEnv, windowsHide: true });
     const err = (res.stderr ?? '').toString().trim();
-    if (res.status !== 0 || res.signal || err) throw new Error(`git ${args.join(' ')}: ${err || silentEnd(res)}`);
+    if (res.status !== 0 || res.signal || err) throw new Error(`git ${args.join(' ')}: ${withSignal(res, err) || silentEnd(res)}`);
     return res.stdout;
   };
   // One cat-file --batch over `names`: each object's text (a blob, or a commit when `commits`), false for another
@@ -723,6 +726,22 @@ function takeTurn(repo, route) {
   } catch { return turn; }
 }
 
+// The claims this computer wrote, one receipt name a line, by which hb ui knows its own work (src/ui-elsewhere.mjs, DH-3081).
+// It lies in the common Git folder, so every worktree writes and reads the same one.
+export const ownClaimsPath = (repo, route) => path.join(commonDir(repo), 'hb', ...(route.key ? ['workflow', route.key] : []), 'own-claims');
+const OWN_CLAIM = /^receipts\/[^/]+\/[^/]+-claim-[^/]+$/;
+// Noted before the push: a page may fetch the claim before the push is answered, and a line for a claim that never landed
+// does no harm. The note is a help for the page alone, so a claim never fails on it.
+function noteOwnClaims(repo, route, changes) {
+  const names = [...changes].filter(([name, text]) => text !== null && OWN_CLAIM.test(name)).map(([name]) => `${name}\n`);
+  if (!names.length) return;
+  try {
+    const file = ownClaimsPath(repo, route);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.appendFileSync(file, names.join(''));
+  } catch { /* git's log of the backlog is what the page still has */ }
+}
+
 // One ledger write, in this computer's turn. The tip the caller fetched is old once the write had to wait.
 export function casWrite(repo, prepare, options = {}) {
   const turn = takeTurn(repo, options.route ?? originRoute);
@@ -759,6 +778,7 @@ function pushWrite(repo, prepare, { attempts = 5, unrelatedAttempts = UNRELATED_
       pushes++;
       return pushWorkflowRefs(repo, git, flags, [`${commit}:refs/heads/${BRANCH}`, ...(plan.extraRefs ?? [])], { route, env: callEnv });
     };
+    noteOwnClaims(repo, route, plan.changes);
     let res = send();
     let landed = false;
     // A push answered with a server fault or a lost connection may still have landed, so the ledger is read before the

@@ -1,6 +1,6 @@
 # Where each statement of the website comes from
 
-A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.868 (commit `bd648417`). The other files are in this repository, and `npm test` looks for the quoted words in them.
+A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.873 (commit `639e27bf`). The other files are in this repository, and `npm test` looks for the quoted words in them.
 
 ## Opening
 

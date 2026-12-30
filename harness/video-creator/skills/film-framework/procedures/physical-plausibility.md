@@ -19,6 +19,19 @@ Ask what the audience must believe. For a physical scene, read the [world guide 
 
 Repeat that test on the actual generated, rendered or edited shot. Name the evidence for the story-critical claim and the limit of the view. If the support disappears, the room changes scale or a route becomes impossible, hold the shot and report the time and smallest fix. If a necessary view is missing, mark that claim uncertain and withhold selection until checked.
 
+## Follow the action across a cut
+
+Use both [storyboard and continuity](../../storyboard-and-continuity/SKILL.md) and physical plausibility when the story depends on an action across a cut. Try this in the moving rehearsal, then repeat on the actual edit.
+
+1. Play the join with its neighbours. What should a first-time viewer understand happened between the shots? Distinguish continuous action from a reviewed jump in time. A reverse angle alone buys no time.
+2. From the last supported state before the cut to the first supported state after it, step through contact, rotation, each change of support and release. Extend the view through settling. Use dense native frames around the join and contacts. On one plan, locate the carrier's feet, both ends of a long object and any loose material near the feet against fixed landmarks in world space. Even if the camera reverses, can the trailing end swing clear, the carrier step safely and the load reach its new support before the hands let go?
+3. In the existing assessment cite the two times and views, what you see, what the cut asks you to infer and any gap. An exposed contradiction is FAIL. A hidden transfer proves neither impossibility nor continuity. Mark it UNCERTAIN, name who can supply the smallest useful view and withhold a pass. Replay the join with its neighbours after checking that view or a repair.
+
+**Try the same ladder in two edits.** A porter carries a ladder with a red tip and a loose strap at the other end. A ramp beside a blue post leads to a raised deck.
+
+- **One continuous turn.** At A 3.2 s the porter grips both rails below the deck. At B 0.0 s the grips look right from behind but the ladder is already level with the deck rack. Neither crop shows the feet or the trailing end. Report “A to B, UNCERTAIN. I see the grips but cannot tell how the load rose or whether the strap caught. Ask the editor for the short uncropped side view spanning the turn at the post.” The viewer needs to see how the porter got up there. A visible climb, rear end clearing the post, strap clear of the steps and both rails resting on the rack before release can show the route. If consecutive views instead establish an instantaneous jump from the ramp foot to the top with no time to climb, fail that join.
+- **Time passes.** A shows the porter turning onto the clear ramp with the red tip leading. The reviewed edit dissolves through a clock advancing two minutes. B shows the same porter and ladder coming off the ramp above the post, strap clear, then settling onto the rack before release. The viewer can infer the climb and understands the later arrival. With that route, elapsed time and arrival supported, pass the time bridge alone. No need to show every step or claim to have seen the omitted climb.
+
 ## Story constraints must be visible in the geometry
 
 Identify the character, action and required constraint, then inspect the selected source bytes and the relevant neighbouring views. For a jump, a climb or a way down, consider the character's size and demonstrated abilities, the support they start from, the distance, what the body must clear or hold, and the place where they land. Review the whole route, including other ways that might bypass the intended obstacle. Do not decide from height alone or invent a universal limit for what a character can jump. That a character does not dare, that a route is closed and that it is out of reach are different claims and need different evidence.

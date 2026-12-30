@@ -3,11 +3,31 @@
   "kind": "editorial-reference-plan-template",
   "filmId": "REPLACE",
   "joinId": "REPLACE-shot-or-clip-pair",
+  "handoff": {
+    "clip": "REPLACE",
+    "timelineNeighbour": null,
+    "storyPredecessor": null,
+    "stateToCarry": [],
+    "unresolved": [],
+    "acceptanceEvidence": null,
+    "source": {
+      "path": null,
+      "sha256": null,
+      "timeBase": null,
+      "nativeFrameCount": null,
+      "in": null,
+      "outExclusive": null
+    },
+    "samples": [],
+    "intent": "REPLACE-supplementary|fixed-first-frame|local-only|withhold",
+    "scope": null,
+    "reason": null
+  },
   "sourcePaths": [
     "REPLACE-script-and-lock-evidence"
   ],
   "transition": {
-    "type": "REPLACE-continuous-same-view|new-view-same-place|new-location-cut|time-cut",
+    "type": "REPLACE-opening|continuous-same-view|new-view-same-place|new-location-cut|time-cut",
     "cameraChange": "REPLACE",
     "locationFrom": "REPLACE",
     "locationTo": "REPLACE",
@@ -48,6 +68,7 @@
     "datedCapabilityEvidence": null,
     "selectedMode": null,
     "referenceMappings": [],
+    "actualBindings": [],
     "omittedReferencesOrConstraintsAndReason": [],
     "actuallySuppliedSettings": null,
     "retainedRequestPath": null

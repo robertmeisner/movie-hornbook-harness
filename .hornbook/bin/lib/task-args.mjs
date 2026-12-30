@@ -61,6 +61,7 @@ const READS = {
   adjudicate: [1, 'run subject proposal digest artifacts'], 'fast-lane': [1, 'full attest'], 'fast-lane-diff': [1, 'attest digest reason'],
   interpret: [1, 'run question criterion answer done widenScope'], 'recheck-target': [1, 'subject head covered expectVersion'],
   'confirm-recheck': [1, 'run subject target proposal digest artifacts node nodeHost nodeModel'],
+  'confirm-tryout': [1, 'run proposal digest setAside nodeHost nodeModel'],
   ready: [1, `channel decline expectVersion unlessHeld ${DECIDED}`], 'scope-change': [1, 'reason regrill channel role'],
   'groom-hold': [1, 'reason clear'], override: [1, 'dependency reason channel role'], groom: [ANY, ''],
   // delivery
@@ -118,8 +119,8 @@ export function checkTaskArgs(opts) {
 // `undefined`. The words of the others may be free text, a file or nothing.
 const FIRST_ID = new Set(['save', 'findings', 'fast-lane', 'fast-lane-diff', 'claim', 'heartbeat', 'pause', 'resume', 'accept', 'scope-change', 'delegate', 'override', 'show', 'status']);
 
-// The option that names a dependency of the task.
-const DEPENDENCY = { claim: 'on', override: 'dependency' };
+// The option that names a task: a dependency of the first one, or the task a lesson is for.
+const TASK_OPTION = { claim: 'on', override: 'dependency', lesson: 'task' };
 
 // The command to type instead: `typed` with a new text for some words, by number, and option values, by key (PLACES).
 export const retypeTask = (opts, typed, change) => `hb task ${retype(typed, Object.fromEntries(Object.entries(change).map(([key, text]) => [opts[PLACES][key], text])))}`;
@@ -136,13 +137,13 @@ export function checkTaskId([cmd, id], opts, right, typed) {
   if (id === undefined && opts.batch === undefined && FIRST_ID.has(cmd)) throw new Error(`${cmd} needs a task id: hb task ${cmd} <id>; hb task list shows the ids`);
   const ids = {};
   if (Object.hasOwn(READS, cmd) && READS[cmd][0] === 1) ids[1] = right(id);
-  if (Object.hasOwn(DEPENDENCY, cmd)) ids[DEPENDENCY[cmd]] = right(opts[DEPENDENCY[cmd]]);
+  if (Object.hasOwn(TASK_OPTION, cmd)) ids[TASK_OPTION[cmd]] = right(opts[TASK_OPTION[cmd]]);
   const wrong = Object.entries(ids).filter(([, as]) => as);
   if (wrong.length) throw new Error(`${writesIds(wrong.map(([, as]) => as))}; run ${retypeTask(opts, typed, Object.fromEntries(wrong))}`);
 }
 
 const LEDGER_WRITES = new Set([
-  'accept', 'accept-upgrade', 'adjudicate', 'answer', 'appoint-coordinator', 'backfill-acceptance', 'claim', 'close', 'confirm-recheck',
+  'accept', 'accept-upgrade', 'adjudicate', 'answer', 'appoint-coordinator', 'backfill-acceptance', 'claim', 'close', 'confirm-recheck', 'confirm-tryout',
   'delegate', 'direct', 'edit', 'fast-lane', 'fixes', 'goal-fit', 'handover', 'heartbeat', 'improvement', 'intake', 'interpret',
   'land-yes', 'landed', 'lesson', 'migrate', 'new', 'override', 'paths', 'pause', 'ready', 'record-batch', 'reject',
   'release', 'reopen', 'resume', 'role-default', 'save', 'scope-change', 'set', 'split',

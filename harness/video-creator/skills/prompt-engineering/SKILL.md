@@ -7,6 +7,8 @@ description: Compile exact film locks and timing into provider-specific image, v
 
 ## Inputs
 
+Before compiling each clip, [decide what crosses the cut](../film-framework/procedures/reference-authority-and-transitions.md#decide-what-crosses-the-cut). Carry the accepted state into the prompt. Label only images actually bound for the intended role. Keep local evidence out of the input list.
+
 For a new scene, [review the local rehearsal without AI](../film-framework/first-session.md#first-show-the-action) before drafting production prompts. If the video service is undecided or has changed, [compare providers](../video-provider-selection/SKILL.md) first. Check that the selected service can use all required files together before you adapt the prompt.
 
 Accepted script, speech windows, board/continuity locks, references, prompt registry and a dated provider profile. Require a filled [reference plan](../film-framework/templates/reference-plan.json) following [reference authority and transitions](../film-framework/procedures/reference-authority-and-transitions.md). Read the matching modality template; do not load all prompt libraries by default.

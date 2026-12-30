@@ -11,6 +11,25 @@ For Seedance and other stateless video models, prepare a self-contained visual p
 
 Read the current task and [reference authority](../film-framework/procedures/reference-authority-and-transitions.md). For a static repair, use [annotated photo guides](references/annotated-photo-guides.md) below. When choosing a motion route, read its relevant row in [dated capabilities](references/capabilities-20261018.md). The evidence distinguishes documented modes from proposed experiments and current local/tool support. Refresh the selected surface's schema before execution. An API key or model name establishes neither compatible controls nor permission to use them.
 
+Before drawing entry poses, [decide what crosses the cut](../film-framework/procedures/reference-authority-and-transitions.md#decide-what-crosses-the-cut).
+
+## Optional offline cut exercise
+
+A keeper grips a lever. Try four edits before reading the answers. Continue the pull, widen to the room, cut to the next harbour, then flash back to last winter. For each, name the timeline neighbour and story predecessor, what travels and whether to send the exit image. Assume no upload or production binding.
+
+| Edit | Worked decision |
+|---|---|
+| Continue | A → B, both predecessors A. Check the accepted grip and motion. A sharp exit can supplement clean sources for hand position without fixing B's first frame. |
+| Widen | B → C, both B. Carry grip, direction and fixed mount. Keep the close view local if it would copy the crop. Use qualified room geometry for the wider angle. |
+| Travel | C → D, both C. Establish departure, passage and arrival. Carry the keeper and evidenced luggage. Withhold the room and its fixed lever. |
+| Flash back | D → E on screen. Resume winter take W in story time. Verify the scripted time change and W's state. Withhold D's present-day clothes and set. |
+
+Try breaking A → B. Blur or an obscured hand leaves the grip unresolved. If A is missing, wait for the accepted take. If rejected, retain it as failure evidence only. If a required fixed start would disable speech, hold for a supported combination. None of these permits substituting a board or dropping a requirement.
+
+For the timing part, run `node cut-exercise.mjs` beside [this script](cut-exercise.mjs) with Node 22+, FFmpeg and ffprobe on PATH. It creates and removes a six-frame pattern, extracts two RGB24 frames and compares their hashes and times with a fresh full decode. Predict the exit for source frames [1, 4) before looking at the output.
+
+Frame 3 exits at PTS 2750 in a 1/1000 time base, 0.75 seconds after frame zero at PTS 2000. Frame 5 at PTS 3250 is real but outside the trim. Compare the printed handoff with the file tail and check that actual bindings are empty. This pair checks selection only. To establish movement or contact, inspect the surrounding action on both sides of the cut.
+
 ## Draw guidance on the actual photo or frame
 
 For video, prepare the baseline drawn action plan required above; use annotations over an actual clean frame when placement or contact needs that context. For static edits, prepare a separate guide when the owner requests annotations or exact actor/platform, object-anchor or contact placement remains ambiguous; an unambiguous static edit need not acquire a diagram. Mark the source-backed platforms, actors, important objects/supports and intended local change; distinguish observations, proposals and uncertainty. Retain the original unchanged. A small crop and a few clear marks are often enough.

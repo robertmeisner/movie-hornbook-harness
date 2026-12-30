@@ -75,17 +75,17 @@ At least once a week run `hb outdated` and check Hornbook builder and base updat
 
 ## This release
 
-- Release: `movie-hornbook-harness-0.3.41`.
-- Lock fingerprint: `550a06885a418d01ee9cfe72f54ffebb08dbd01e82f09769271354f7291390a8`.
-- Builder version: `0.12.868`. `release.json` field `builder` holds the builder's fingerprint and revision.
+- Release: `movie-hornbook-harness-0.3.42`.
+- Lock fingerprint: `da5d0e67da2be3217e1d097f7f3159f4d1a4e76c676e93f724599a8ef55067d2`.
+- Builder version: `0.12.873`. `release.json` field `builder` holds the builder's fingerprint and revision.
 
 ### Components
 
-The layers, each building on the next: `movie-hornbook-harness` 0.3.41 (this project), `default` 0.12.868 (`git:robertmeisner/hornbook@0.12.868//profiles/default`). A component that names no layer is shipped with hb.
+The layers, each building on the next: `movie-hornbook-harness` 0.3.42 (this project), `default` 0.12.873 (`git:robertmeisner/hornbook@0.12.873//profiles/default`). A component that names no layer is shipped with hb.
 
 - `archon`: tool, version 0.20.2, enabled, from `default`.
 - `rtk`: tool, version 1.4.0, enabled, from `default`.
-- `pi`: tool, version 1.11.0, disabled, from `default`.
+- `pi`: tool, version 1.12.0, disabled, from `default`.
 - `ponytail`: plugin, version 5.4.0, enabled, from `default`.
 - `egm`: plugin, version 0.2.0, enabled, from `default`.
 - `core`: plugin, version local-5a9ce85f67c2, enabled, from `default`.
@@ -93,9 +93,9 @@ The layers, each building on the next: `movie-hornbook-harness` 0.3.41 (this pro
 - `shell-guard`: plugin, version local-017788d081cc, disabled, from `default`.
 - `fun-worlds`: worlds, version local-0183e238e0c0, disabled, from `default`.
 - `policy`: policy, version local-9d0d383582a0, enabled, from `default`.
-- `backlog`: backlog, version local-2a6d72bdaa23, enabled, from `default`.
-- `delivery`: plugin, version local-3727186a30e5, enabled, from `default`.
-- `workflows`: workflows, version local-5c007f989d35, enabled, from `default`.
+- `backlog`: backlog, version local-1f707c21cf0a, enabled, from `default`.
+- `delivery`: plugin, version local-e6e9ff133f64, enabled, from `default`.
+- `workflows`: workflows, version local-f6824dbc6ea2, enabled, from `default`.
 - `authoring`: skills, version local-90a572c85815, enabled, from `default`.
 
 ### Workflows
@@ -120,7 +120,7 @@ The layers, each building on the next: `movie-hornbook-harness` 0.3.41 (this pro
   Gates: `provenance`, `required-check`, `verdict-gate`, `final-gate`. Run: `hb run hornbook-selftest`.
 - `hornbook-task`: Implement the approved task, check, then review, fix and re-review in a bounded loop, final gate. Use for substantive repository changes; not for questions.
   Gates: `provenance`, `verify`, `final-gate`. Run: `hb run hornbook-task`.
-- `hornbook-tryout`: Try out one task's reviewed change from two or three points of view. Searchers use the result in throwaway copies, one refuter repeats every finding, and only confirmed faults are listed, with steps, severity and a tried repair. It is advice, records no receipt and changes nothing in the project. Start with --task <task id> --as <you>.
+- `hornbook-tryout`: Try out one task's reviewed change from two or three points of view. Searchers use the result in throwaway copies, one refuter repeats every finding, and only confirmed faults are listed, with steps, severity and a tried repair. It is advice, records no receipt until the coordinator confirms its list and changes nothing in the project. Start with --task <task id> --as <you>.
   Gates: `provenance`, `final-gate`. Run: `hb run hornbook-tryout`.
 
 ### Project checks

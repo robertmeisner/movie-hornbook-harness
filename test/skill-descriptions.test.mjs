@@ -79,6 +79,21 @@ test('each "Not for ...; use <skill>" names another skill', () => {
 
 const registry = JSON.parse(readFileSync(path.join(SKILLS, FRAMEWORK, 'skills-registry.json'), 'utf8'));
 
+test('a carry across a cut reaches both skills and the video reviewer', () => {
+  const trigger = 'checking a carry across a cut';
+  const screen = 'film-framework/procedures/physical-plausibility.md#follow-the-action-across-a-cut';
+  for (const id of ['physical-plausibility', 'storyboard-and-continuity']) {
+    const skill = registry.skills.find(s => s.id === id);
+    assert.ok(skill.triggers.includes(trigger), id + ' lacks the shared carry trigger');
+    assert.ok(useWhen(id).includes(trigger), id);
+    assert.ok(readFileSync(path.join(SKILLS, FRAMEWORK, skill.file), 'utf8').includes('(../' + screen + ')'), id);
+  }
+  const workflow = readFileSync(path.join(SKILLS, '../workflows/film-output-review/film-output-review.yaml'), 'utf8');
+  const review = workflow.split(/^  - id: /m).find(step => step.startsWith('review\n') || step.startsWith('review\r\n'));
+  const prompt = review.match(/^    prompt: \|\r?\n((?:      .*\r?\n|\r?\n)+)/m)[1];
+  assert.ok(prompt.includes(screen), 'review prompt must reach the same exercise');
+});
+
 test('a coordinator resuming a film can find the check-only route before activation', () => {
   const update = registry.skills.find(s => s.id === 'harness-update');
   assert.ok(update.triggers.includes('checking for updates'), 'missing check-only trigger');

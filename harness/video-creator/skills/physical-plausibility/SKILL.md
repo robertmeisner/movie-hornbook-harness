@@ -1,6 +1,6 @@
 ---
 name: physical-plausibility
-description: Test the physical logic of a scene against visible evidence and the rules of its world. Use when planning scale, distances or architecture for a rehearsal, checking whether a pictured jump, reach or clearance is possible, whether support, balance or contact is believable, or whether a film image, diagram or clip obeys believable physics. Not for continuity across clips; use storyboard-and-continuity. Not for drawing movement guides; use motion-reference-planning.
+description: Test the physical logic of a scene against visible evidence and the rules of its world. Use when planning scale, distances or architecture for a rehearsal, checking whether a pictured jump, reach or clearance is possible, whether support, balance or contact is believable, whether a film image, diagram or clip obeys believable physics, or checking a carry across a cut. For action across a cut also use storyboard-and-continuity. For drawing movement guides use motion-reference-planning.
 ---
 
 # Physical plausibility
@@ -8,6 +8,8 @@ description: Test the physical logic of a scene against visible evidence and the
 [Set a scale and test the layout before drawing](../film-framework/procedures/physical-plausibility.md#before-the-first-sketch). Repeat on the finished frames with the same world rules.
 
 Use for planning, reference selection, candidate review or a reported physics defect, across subjects and projects. Derive scale, materials, abilities and permitted exceptions from the current world/context; do not carry one film's anatomy or scale into another task. This self-contained skill is a visual and causal assessment, not a numerical engineering certification.
+
+For a material action across a cut, use [storyboard-and-continuity](../storyboard-and-continuity/SKILL.md) too. [Follow the action across the cut](../film-framework/procedures/physical-plausibility.md#follow-the-action-across-a-cut) in rehearsal and review. For a carry, can both ends clear the turn while the carrier keeps footing? Leave purely editorial continuity to the storyboard check.
 
 ## Assess the depicted action
 
