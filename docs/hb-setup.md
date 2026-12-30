@@ -6,7 +6,7 @@ This repository is a Hornbook (hb) project of its own. This page says which Horn
 
 | Item | Value |
 |---|---|
-| Hornbook | tag `0.12.864`, pinned in the root `hornbook.json`; commit `7c5960fa09257bc8880722b5dd264a70163d5a44`, in `hornbook.lock.json`. It pins Archon `0.20.2` and RTK `1.4.0`. |
+| Hornbook | tag `0.12.868`, pinned in the root `hornbook.json`; commit `bd64841736bc14c0fd86203f1b2424683262df8b`, in `hornbook.lock.json`. It pins Archon `0.20.2` and RTK `1.4.0`. |
 | Active release | Read the release ID in `.hornbook/active.json` and confirm it with `hb doctor --all`. A film project that uses the movie profile can have another one. |
 | hb program | a clone of `robertmeisner/hornbook` at the pinned tag: the folder `movie-hornbook-harness-hb` beside the maintainers' primary checkout. Run it as `node <that folder>/bin/hb.mjs`. |
 | Private remote | a bare Git repository: the folder `movie-hornbook-harness-hb-private.git` beside the maintainers' primary checkout. It holds the only up-to-date copy of the backlog. |
@@ -17,7 +17,7 @@ This repository is a Hornbook (hb) project of its own. This page says which Horn
 
 Everyone can read what a public repository holds. So plans and unfinished work go to a second Git remote, `hb-private`: the backlog on the branch `hb/backlog`, the task branches `hb/task/*` and the integration branch `main`. The setting `"workflowRemote": "hb-private"` in the root `hornbook.json` tells hb to work there. hb reads `origin` (GitHub) and never writes to it. Since 0.12.773 `hb sync` and `hb apply` also give `origin` a push address that leads nowhere, so a push to it by name fails; [the release steps](releasing.md) name the address instead. A finished version reaches GitHub as one commit that holds the files and none of the private history ([release steps](releasing.md)).
 
-hb's guide describes [such a remote and its setup](https://github.com/robertmeisner/hornbook/blob/0.12.864/docs/guide/getting-started.md#a-private-workflow-remote). hb takes the setting from the primary checkout's `hornbook.json`, also when it runs in a linked worktree.
+hb's guide describes [such a remote and its setup](https://github.com/robertmeisner/hornbook/blob/0.12.868/docs/guide/getting-started.md#a-private-workflow-remote). hb takes the setting from the primary checkout's `hornbook.json`, also when it runs in a linked worktree.
 
 The project depends on its private history. Do not delete the private repository, disable the guard or reset a branch to undo this setup.
 
@@ -40,7 +40,7 @@ Then run `hb sync`; before the first one `hb doctor --all` also lists the pinned
 
 ## Preview unfinished work
 
-Before activation, the coordinator compares the active release with the reader that would use the reviewed pins. Use a complete, trusted checkout of private `main` with its active setup intact. Check the route above, the integrated commit and the reviewed `hornbook.json` and `hornbook.lock.json`. Use the verified 0.12.864 CLI for [preview](https://github.com/robertmeisner/hornbook/blob/0.12.864/docs/guide/updating.md#preview-task-changes-before-upgrading). The disposable film update rehearsal in `harness-update` checks a lock elsewhere and cannot show how this backlog would change.
+Before activation, the coordinator compares the active release with the reader that would use the reviewed pins. Use a complete, trusted checkout of private `main` with its active setup intact. Check the route above, the integrated commit and the reviewed `hornbook.json` and `hornbook.lock.json`. Use the verified 0.12.868 CLI for [preview](https://github.com/robertmeisner/hornbook/blob/0.12.868/docs/guide/updating.md#preview-task-changes-before-upgrading). The disposable film update rehearsal in `harness-update` checks a lock elsewhere and cannot show how this backlog would change.
 
 1. Refresh hb’s private workflow refs in this checkout. In Git Bash run `HB_FETCH_WINDOW=0 node ../movie-hornbook-harness-hb/bin/hb.mjs task list` with the current project CLI. The setting lasts for this read only. A plain Git fetch into remote-tracking branches alone does not refresh hb’s private namespace.
 2. Keep the clean build’s `HB_HOME` from [the release checks](releasing.md) for its cached sources. Point only the preview process at that home with the same reviewed lock. Run `hb upgrade --preview` for text or record `hb upgrade --preview --json` for release evidence. Omit `--candidate` so that `candidate.kind` is `prospective`. Preview reads one local snapshot offline. It never fetches, changes pins, builds, validates, installs or activates anything.

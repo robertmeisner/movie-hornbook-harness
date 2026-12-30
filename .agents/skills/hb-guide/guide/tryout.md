@@ -14,6 +14,7 @@ The task needs a change that passed its review and is not finished: it is at VER
 
 | Refusal | What to do |
 |---|---|
+| the release of your project does not have this workflow yet | run the `hb upgrade` command it prints, then start the tryout again |
 | no task given | add `--task <id>` |
 | the task has no reviewed change yet | wait until its build passed the review, then start the tryout again |
 | the task is finished | put a fault you see now into a new task with `hb task new` |
@@ -46,6 +47,8 @@ Nothing is applied for you. Read the steps, decide which faults to repair, and t
 ## What it costs
 
 Four tryouts made by hand on 2026-12-29 took 23 to 65 minutes each, beside 19 to 27 minutes for one landing check of the same project. They confirmed six blockers and 43 smaller faults in tasks that had passed their review. The first run of the workflow itself took 65 minutes, cost about 10 dollars at list price, and found nine smaller faults after the tests and the review had passed.
+
+A new project stops a run at 10 dollars, so a tryout like that one can stop just before its list is complete. By default, work on a subscription does not count toward that limit. If yours counts, [raise the limit](models.md#spend-limits) before you start.
 
 A run has four or five agent steps, or one fewer when no searcher reports anything. They use the models and the account of the [provider profile](models.md#provider-profiles) you start the run with. It is worth its time for a change many people will use, and seldom for a small internal one.
 

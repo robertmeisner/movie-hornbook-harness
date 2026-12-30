@@ -1,7 +1,7 @@
 {
   "lockVersion": 1,
   "name": "movie-hornbook-harness",
-  "fingerprint": "d1403672e562b42329857fd5820ac888f7fd5a8a7aa6357c0512420abd6c5e65",
+  "fingerprint": "550a06885a418d01ee9cfe72f54ffebb08dbd01e82f09769271354f7291390a8",
   "components": {
     "archon": {
       "kind": "tool",
@@ -192,9 +192,9 @@
         "type": "local",
         "path": "../../components/backlog"
       },
-      "version": "local-6c72dc4c5d42",
+      "version": "local-2a6d72bdaa23",
       "snapshot": "content",
-      "treeSha256": "6c72dc4c5d42817e1cbb5a6e72211fc665151e64036e3fea203afa4b4603e3d3",
+      "treeSha256": "2a6d72bdaa23e3d6edc3ddfe8ea87808e01804f908581294f34588e25f1c774f",
       "license": "project"
     },
     "delivery": {
@@ -203,9 +203,9 @@
         "type": "local",
         "path": "../../components/delivery"
       },
-      "version": "local-079dd5411e1e",
+      "version": "local-3727186a30e5",
       "snapshot": "content",
-      "treeSha256": "079dd5411e1eb2af63a9cd12f3f51cacc57b0befc435fa07c2d5975101c8c552",
+      "treeSha256": "3727186a30e5bac4540a3eaaa809b054ec47b983230c270323e7214fbb996553",
       "license": "project"
     },
     "workflows": {
@@ -225,17 +225,17 @@
         "type": "local",
         "path": "../../components/authoring"
       },
-      "version": "local-56995238c273",
+      "version": "local-90a572c85815",
       "snapshot": "content",
-      "treeSha256": "56995238c2735fd5d71e7c5123285ca6386883eca851db508de1392016489e23",
+      "treeSha256": "90a572c85815784e0b57be2b5f9ae6ef048e2ad6425c104f8b65eab70c240d00",
       "license": "project"
     }
   },
   "bases": {
-    "git:robertmeisner/hornbook@0.12.864//profiles/default": {
-      "version": "0.12.864",
-      "tag": "v0.12.864",
-      "commit": "7c5960fa09257bc8880722b5dd264a70163d5a44"
+    "git:robertmeisner/hornbook@0.12.868//profiles/default": {
+      "version": "0.12.868",
+      "tag": "v0.12.868",
+      "commit": "bd64841736bc14c0fd86203f1b2424683262df8b"
     }
   }
 }

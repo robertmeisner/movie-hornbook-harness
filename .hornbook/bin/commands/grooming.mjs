@@ -11,7 +11,7 @@ import { dirtyFiles, git } from '../lib/ledger.mjs';
 import { expectedChildren, journalRuns, loadRules, parallelSettings, pausedRuns, refuse, startHoldText } from '../lib/groom.mjs';
 import { addSection, isAsked, mergeCard, sectionInner, setSection } from '../lib/merge-card.mjs';
 import { lastGroomSplit } from '../lib/split.mjs';
-import { CLOSED, SEVERITIES, STAGE, SUMMARY_TYPES, admissionSetting, adviceText, approvingVerdict, channelOption, codeAdvice, countedReceipts, decider, effectiveRoles, implementersOf, liveBranch, makeActor, pumpConfirmSetting, quotesForm, rejectsAll, recordEvidenceProblem, snapshotFile, taskObservations, unknownSeverity, continuingVersions, versionContinues, versionValues } from '../lib/state.mjs';
+import { CLOSED, SEVERITIES, STAGE, SUMMARY_TYPES, admissionSetting, adviceText, approvingVerdict, channelOption, codeAdvice, countedReceipts, decider, effectiveRoles, implementersOf, liveBranch, makeActor, pumpConfirmSetting, quotesForm, rejectsAll, recordEvidenceProblem, snapshotFile, takenBack, taskObservations, unknownSeverity, continuingVersions, versionContinues, versionValues } from '../lib/state.mjs';
 import { DIGEST, checkProposal, evidenceProblems, selectSubject, selectionOf } from '../lib/adjudicate.mjs';
 import { checkProposal as checkRecheckProposal, freshnessProblems, receiptFindings, resolveCommit, sources as recheckSources, target as recheckTarget } from '../lib/recheck.mjs';
 import { MAX_REQUEST_CHARS, acceptanceAnswers, acceptanceRequest, adjudicationAnswers, askAdjudication, acceptanceSources, callJev, codePassages, receiptCite, requestSize, scrub } from '../lib/jev.mjs';
@@ -19,7 +19,8 @@ import { manifestName, statePath, currentWorkflow, sharedWorkflowFile } from '..
 import { readRunJournal } from '../lib/run-journal.mjs';
 import { pumpLanding } from '../lib/pump-landing.mjs';
 import { workflowRef } from '../lib/remotes.mjs';
-import { assertTaskTarget, call, chatLimits, chatWords, checksNoneDeclaration, checksNoneRefusal, commands, control, coordinatorFor, decides, EMPTY_PO, fastLaneProposalOf, goalFitHow, groomsByHand, hasGoalFit, holderOf, load, MASKED_TYPES, newReceipt, out, mainCheckout, print, printNext, readJson, roleFor, setMetaField, sizeOf, TARGET_FIELDS, task, write } from '../task.mjs';
+import { assertTaskTarget, call, chatLimits, chatWords, checkDependency, checksNoneDeclaration, checksNoneRefusal, commands, control, coordinatorFor, decides, EMPTY_PO, fastLaneProposalOf, goalFitHow, groomsByHand, hasGoalFit, holderOf, load, MASKED_TYPES, newReceipt, out, mainCheckout, print, printNext, readJson, roleFor, setMetaField, sizeOf, TARGET_FIELDS, task, write } from '../task.mjs';
+import { retypeTask } from '../lib/task-args.mjs';
 
 // Receipt types a workflow run produces; decisions, claims and releases have their own commands.
 const BATCH_TYPES = new Set(['draft', 'grill', 'recheck', 'review', 'run', 'verify']);
@@ -322,11 +323,13 @@ export default {
     if (lost) throw refuse(`${id} ${type}: ${lost}; nothing recorded`);
     let note = '';
     let filled = false;
+    let owed = [];
     const res = write(opts, actor, (model) => {
       const t = task(model, id);
+      if (type === 'scope-change') ({ owed } = model.derived(id).open);
       // The two types that are another role's decision take the same check as their own command, so record is no way round it.
       if (type === 'scope-change') decides(model, id, actor, ['po'], 'change the scope of');
-      if (type === 'dependency-override') decides(model, id, actor, ['coordinator', 'po'], 'override');
+      if (type === 'dependency-override') { decides(model, id, actor, ['coordinator', 'po'], 'override'); checkDependency(model, id, fields.dependency); }
       const extra = type === 'draft' || (type === 'grill' && !fields.taskVersion) || (type === 'recheck' && fields.subject === 'task' && !fields.taskVersion) ? { taskVersion: t.version } : {};
       // The VERIFY gate counts a review only from the batch baseline (state.mjs); a review of another range is kept for hb task direct.
       const batch = type === 'review' ? model.derived(id).batchBaseline : null;
@@ -355,6 +358,7 @@ export default {
     const receipt = res.result;
     print(opts, { id, type, ledger: res.commit, ...(note && { note }), receipt },
       `recorded ${type} for ${id}${note && `${filled ? ':' : ', but'} ${note}`}\nreceipt: ${receipt}`);
+    out('stderr', takenBack(id, owed, res.after));
     printNext(opts, [id], actor, res.after);
   },
 
@@ -737,7 +741,7 @@ export default {
     };
     if (opts.attest === undefined && opts.digest === undefined) {
       const { d, base, result } = inspect(load(opts));
-      return print(opts, { ...result, base, head: d.reviewedHead }, (x) => `Inspect git diff ${x.base} ${x.head} (${x.source.files} source files, ${x.source.lines} lines; ${x.support.files} support files, ${x.support.lines} lines); digest ${x.digest}.${x.supportOver ? ` The ${x.supportOver.replace('diff exceeds the', 'diff is over the')}; the support cap may be passed by an attestation with --reason "<why>", the source cap cannot.` : ''} Attest only if no change affects schema, authentication, contracts or safety. After inspection, use hb task fast-lane-diff ${id} --attest eligible --digest ${x.digest}${x.supportOver ? ' --reason "<why>"' : ''} --as <coordinator-or-po>`);
+      return print(opts, { ...result, base, head: d.reviewedHead }, (x) => `Inspect git diff ${x.base} ${x.head} (${x.source.files} source files, ${x.source.lines} lines; ${x.support.files} support files, ${x.support.lines} lines); digest ${x.digest}.${x.supportOver ? ` The ${x.supportOver.replace('diff exceeds the', 'diff is over the')}; the support cap may be passed by an attestation with --reason "<why>", the source cap cannot.` : ''}${x.filesToOpen.length ? ` Open each of these files too, because a diff does not show what they look or sound like: ${x.filesToOpen.join(', ')}.` : ''} Attest only if no change affects schema, authentication, contracts or safety. After inspection, use hb task fast-lane-diff ${id} --attest eligible --digest ${x.digest}${x.supportOver ? ' --reason "<why>"' : ''} --as <coordinator-or-po>`);
     }
     const actor = makeActor(opts, call.env);
     const res = write(opts, actor, (model) => {
@@ -978,7 +982,15 @@ export default {
     printNext(opts, [id], actor, res.after);
   },
 
-  'scope-change'(opts) { control(opts, 'scope-change', (model, id, actor) => { decides(model, id, actor, ['po'], 'change the scope of'); return { reason: opts.reason, regrill: !!opts.regrill, channel: opts.channel }; }); },
+  'scope-change'(opts) {
+    let owed, lost;
+    control(opts, 'scope-change', (model, id, actor) => {
+      decides(model, id, actor, ['po'], 'change the scope of');
+      owed = model.derived(id).open.owed;
+      return { reason: opts.reason, regrill: !!opts.regrill, channel: opts.channel };
+    }, undefined, (after, id) => { lost = takenBack(id, owed, after); });
+    out('stderr', lost);
+  },
 
   'groom-hold'(opts) {
     const id = opts._[0];
@@ -997,7 +1009,7 @@ export default {
     });
     print(opts, { id, type: 'groom-hold', reason, cleared }, cleared ? `cleared the groom hold of ${id}` : `${id} is held from grooming (${reason}); clear it with hb task groom-hold ${id} --clear --reason "<why>"`);
   },
-  override(opts) { control(opts, 'dependency-override', (model, id, actor) => { decides(model, id, actor, ['coordinator', 'po'], 'override'); return { dependency: opts.dependency, reason: opts.reason, channel: opts.channel }; }); },
+  override(opts) { control(opts, 'dependency-override', (model, id, actor) => { decides(model, id, actor, ['coordinator', 'po'], 'override'); checkDependency(model, id, opts.dependency, (dependency) => retypeTask(opts, call.typed, { dependency })); return { dependency: opts.dependency, reason: opts.reason, channel: opts.channel }; }); },
 
   async groom(opts) {
     const model = load(opts);

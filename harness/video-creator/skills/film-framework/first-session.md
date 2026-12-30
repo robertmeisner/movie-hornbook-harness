@@ -24,6 +24,8 @@ You can do this before installing the harness using available local tools. Respe
 
 ## Start with one decision
 
+**Coordinator only.** On taking over an existing film and weekly while active, [check for updates](../harness-update/SKILL.md#check-without-updating) after any requested first rehearsal. Respect pauses. Reuse a successful handoff or backlog check under seven days old only if both base pins and the running hb CLI version still match. Cite its date. Otherwise run `hb outdated` for all three when allowed or report the gap. Skip network checks offline or under restrictions. Setup shows updates for the hb source checkout alone. Propose once per version combination.
+
 1. Read the project's agent instructions and film binding, then use its existing status and backlog commands. Find the current owner, active task, last decision, accepted sources and unresolved holds. Check which tools and integrations are actually available. A skill can describe a tool without installing it.
 2. **New film.** Use [production intake](../production-intake/SKILL.md) to record the audience, intended effect, delivery length, rights and constraints. Offer one proposal. **Resuming.** Read the last handoff, check the exact revision and open the current media before replacing anything. Report a missing source or decision instead of guessing.
 3. Put the next action in the existing task. For example, “Harbour B. We want someone new to feel the wait and see that the keeper made the light come on. Try a closer view of the grip. Editor, check whether the cut still leaves time to wonder if the pull worked.” Use the [job template](templates/job.md) for a larger job. Keep existing folders. Create only the record or asset the next step needs.

@@ -16,8 +16,8 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hornbook.lock.json` and check the base against step 2. Bring back only
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance, record the exact integrated private commit, clean
-   0.3.40 build, both domain validations and all nine film rules below.
-   Run `npm test`. Make a fresh clone of `origin` (it has the release tags
+   0.3.41 build, both domain validations and all nine film rules below.
+   Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as
    `docs/hb-setup.md`, "Bringing a checkout onto the route", says, fetch the
@@ -26,7 +26,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb tools` and `hb validate` need no more than these.
    From its root,
    with empty task-owned `HB_HOME` and `ARCHON_HOME`, run `hb build --json` using
-   Hornbook `0.12.864` at `7c5960fa09257bc8880722b5dd264a70163d5a44`. Use no
+   Hornbook `0.12.868` at `bd64841736bc14c0fd86203f1b2424683262df8b`. Use no
    scratch lock or warm cache. If Windows snapshot paths require long-path
    support, set `core.longpaths=true` through process-local Git environment
    configuration, leaving existing entries and Git configuration intact.
@@ -38,9 +38,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb validate --domain .` and `hb validate --domain profiles/movie` with
    the same hb. Both must report `"ok": true`, including the `version tag`
    step. The domain check prints under `bases` the Hornbook tag that the `@0.12`
-   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.864`, repeat the profile's
+   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.868`, repeat the profile's
    domain check on a scratch copy whose profile range is
-   pinned to `@0.12.864`. The pinned result decides, and the record names
+   pinned to `@0.12.868`. The pinned result decides, and the record names
    both tags.
 
    Check what the assistant receives at startup, in a scratch project that
@@ -59,7 +59,15 @@ This page is for the maintainers of this repository. Film projects do not need i
    determines how much will actually fit. For a real film that already
    has local rules, run `node test/check-movie-policy.mjs "<dir>"` to check
    the existing build without writing anything or imposing a release reserve.
-   Repeat step 2 if the integrated commit changes.
+   Compare the generated release lock byte for byte with the reviewed
+   project lock. Verify both upstream tags (`0.12.868` and `v0.12.868`)
+   against the commit above. In a disposable film on older published pins
+   with complete cached bases, compare the lock before and after
+   `hb outdated`. Require identical bytes and check both base rows and
+   the separate CLI row against upstream tags.
+   Repeat step 2 if the integrated commit changes. Record the owner's
+   acceptance of that exact commit after independent review and passing
+   checks, before activation.
 3. After acceptance, [preview unfinished work](hb-setup.md#preview-unfinished-work)
    on refreshed private `main` with the reviewed lock before running `hb apply`.
    Record a complete comparison and settle any differences first.
@@ -182,8 +190,13 @@ This page is for the maintainers of this repository. Film projects do not need i
    one (hb guide, "Landing on a private workflow remote").
    Check that GitHub's test run of the release passed on all three systems.
    [Start it by hand](#when-github-starts-no-test-run) if there is none.
-   Record its result on the same tasks. If it failed, settle the failure
-   before you close an issue or tell a film team.
+   Require a passing public setup on the published tag on Windows, Ubuntu
+   and macOS. Check each log for the actual tag and record the results on
+   the same tasks. Then follow the README in a fresh disposable film.
+   Verify the released Movie Harness tag and commit, the inherited Hornbook
+   pin, both startup surfaces and the check-only route. Confirm that
+   `hb outdated` leaves the lock unchanged. Resolve failures before
+   closing issues or notifying film teams.
    Then close each issue that the release answers and name the version:
    `gh issue close <number> --repo robertmeisner/movie-hornbook-harness --comment "Answered in vX.Y.Z."`.
    If the version changes `site/`, the reel or its poster, [publish the

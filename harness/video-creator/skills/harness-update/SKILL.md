@@ -1,11 +1,21 @@
 ---
 name: harness-update
-description: Take a newer film harness or hb into a film project in the right order, record a change to the project's own components without moving other pins, and wait for a harness change until a published version holds it. Use when taking a newer harness or hb version, changing `extends`, recording a change to one of the project's own local components, or when a film task needs a harness change no installed version holds. Not for filing a harness bug or proposing a harness change; use harness-improvement.
+description: Check Movie Harness and Hornbook without changing the film, or take an approved update safely. Use when checking for updates, taking a newer harness or hb version, changing `extends`, recording a change to one of the project's own local components, or when a film task needs a harness change no installed version holds. Not for filing a harness bug or proposing a harness change; use harness-improvement.
 ---
 
 # Harness update
 
 The film project's agents follow these four rules; the project's own `AGENTS.md` need not restate them. They follow Hornbook's guide (the `hb-guide` skill, or `hb guide`) and name its sections instead of copying them: read the named section before running a command. `hb` below means the hb the project runs; for a clone of hb run by path that is `node <clone>/bin/hb.mjs`. Taking an update is the project coordinator's call, through a backlog task; it spends nothing, and its one publication is the project's own activation commit, which step 4 of "Procedure" pushes to the project's integration branch.
+
+## Check without updating
+
+For a status request, stop at a report. Respect pauses and show any requested first rehearsal first. On takeover and weekly during active work, the coordinator looks in the existing handoff or backlog. Reuse a successful check less than seven days old only if both locked base pins and the running hb CLI version still match. Cite the check date. If anything changed or you cannot verify a match, check again when allowed or report the gap. Make no network requests offline, under restrictions or with `HB_NO_UPDATE_CHECK` set.
+
+A CLI mismatch warning compares local versions. Setup’s “Updates on GitHub” can show a newer release or newer source for the hb source checkout alone. For all three rows, read `guide/updating.md`, “Checking for newer releases”. With permission for upstream lookups, run `hb outdated` explicitly in the unchanged project. This read-only check uses cached snapshots and queries upstream tags. It leaves the lock and active release alone.
+
+- Report the Movie Harness and inherited Hornbook **base** rows separately. For each give the locked version and commit from `hornbook.lock.json`, newest stable version in range, state and upstream link. Report the **hb CLI** row separately with its running version, newest published version and source.
+- If a row is missing, suppressed or unavailable, say what was not checked and why. A missing cached base needs a complete trusted store. Never infer that the project is current. List any `outside` version separately for review of the version line. Never jump to it automatically.
+- Note the date, versions and advice in the existing handoff or task. For a confirmed newer version, explain the benefit and propose a separate update task once per version combination. Stop there. Changing pins and activating require the project's own authorization and the procedure below.
 
 ## Inputs
 
@@ -13,12 +23,16 @@ The project's `hornbook.json` (`extends`), `hornbook.lock.json`, root `workflow-
 
 ## The four rules
 
+Take a newer film harness or hb into a film project in the right order, record a change to the project's own components without moving other pins, and wait for a harness change until a published version holds it.
+
 1. **Real work extends a published version line.** A project that makes real work sets `extends` to a version line of the harness, such as `"git:robertmeisner/movie-hornbook-harness@0.3//profiles/movie"`; `hornbook.lock.json` records the exact commits it uses. Extending a harness checkout's `profiles/movie` by its path is only for developing the harness. A film project found extending a path moves to a version line through rule 2.
 2. **hb first, then the harness.** Update the hb the project runs before taking a newer harness: an hb older than the release a lock asks for can stop on it. Then update the harness, with the commands under "Procedure".
 3. **A change to one of the project's own local components is recorded with `hb update <component-id>`, never an unscoped `hb update`.** The scoped form records that component and leaves every `git:` base, the harness and Hornbook, at its pin; an unscoped `hb update` re-resolves every base and range pin, so it also moves the git pins. Activate the recorded change with `hb upgrade <component-id>`, which re-resolves only that component, or with `hb upgrade --locked` after the scoped `hb update`. A plain `hb upgrade` resolves the other pins again.
 4. **A harness change reaches the project only through a published version it takes.** Never edit an installed harness file in the project. Until a published version holds the change, the film task waits or works around it in the project's own files (a skill, procedure or check of its own), and names the change it waits for: the issue's link, in the task's notes and in its improvement-loop entry ([harness improvement](../harness-improvement/SKILL.md), step 3). When a published version holds the change, take it by rule 2, remove the workaround and reconcile the entry (step 7 there).
 
 ## Procedure
+
+Settle active, stopped and interrupted runs before switching releases. Preserve work and follow project rules for resuming or giving up a run. An upgrade can prevent resumption.
 
 **Before changing hb, the lock or `extends`**, save the healthy active release ID from `hb doctor` and confirm it against `.hornbook/active.json` (use the project's actual state folder). Read `releases/<id>` under that folder without writing there. Adding even a note can invalidate the rollback payload. Keep the comparison sheet in a separate private scratch folder outside the project, state and build directories. Record the active build, then repeat for the proposed build and after activation. See `guide/models.md`, "Choosing the model for each step" and "Spend limits".
 
@@ -62,7 +76,7 @@ After manual recovery repeat step 5 for the saved baseline, inspect staged and u
 
 ## Outputs and checks
 
-A landed task holding the reviewed `hornbook.json` and `hornbook.lock.json`, the activated release named by `hb doctor`, the project's checks passing on it, and, for rule 4, the waiting film task with the issue's link. Do not claim the update done before activation and the checks.
+For a check alone, return only the version report and any proposal. For an update, expect a landed task holding the reviewed `hornbook.json` and `hornbook.lock.json`, the activated release named by `hb doctor`, the project's checks passing on it, and, for rule 4, the waiting film task with the issue's link. Do not claim the update done before activation and the checks.
 
 ## Offline comparison exercise
 

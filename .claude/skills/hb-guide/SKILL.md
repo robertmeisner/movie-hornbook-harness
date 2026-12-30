@@ -75,13 +75,13 @@ At least once a week run `hb outdated` and check Hornbook builder and base updat
 
 ## This release
 
-- Release: `movie-hornbook-harness-0.3.40`.
-- Lock fingerprint: `d1403672e562b42329857fd5820ac888f7fd5a8a7aa6357c0512420abd6c5e65`.
-- Builder version: `0.12.864`. `release.json` field `builder` holds the builder's fingerprint and revision.
+- Release: `movie-hornbook-harness-0.3.41`.
+- Lock fingerprint: `550a06885a418d01ee9cfe72f54ffebb08dbd01e82f09769271354f7291390a8`.
+- Builder version: `0.12.868`. `release.json` field `builder` holds the builder's fingerprint and revision.
 
 ### Components
 
-The layers, each building on the next: `movie-hornbook-harness` 0.3.40 (this project), `default` 0.12.864 (`git:robertmeisner/hornbook@0.12.864//profiles/default`). A component that names no layer is shipped with hb.
+The layers, each building on the next: `movie-hornbook-harness` 0.3.41 (this project), `default` 0.12.868 (`git:robertmeisner/hornbook@0.12.868//profiles/default`). A component that names no layer is shipped with hb.
 
 - `archon`: tool, version 0.20.2, enabled, from `default`.
 - `rtk`: tool, version 1.4.0, enabled, from `default`.
@@ -93,10 +93,10 @@ The layers, each building on the next: `movie-hornbook-harness` 0.3.40 (this pro
 - `shell-guard`: plugin, version local-017788d081cc, disabled, from `default`.
 - `fun-worlds`: worlds, version local-0183e238e0c0, disabled, from `default`.
 - `policy`: policy, version local-9d0d383582a0, enabled, from `default`.
-- `backlog`: backlog, version local-6c72dc4c5d42, enabled, from `default`.
-- `delivery`: plugin, version local-079dd5411e1e, enabled, from `default`.
+- `backlog`: backlog, version local-2a6d72bdaa23, enabled, from `default`.
+- `delivery`: plugin, version local-3727186a30e5, enabled, from `default`.
 - `workflows`: workflows, version local-5c007f989d35, enabled, from `default`.
-- `authoring`: skills, version local-56995238c273, enabled, from `default`.
+- `authoring`: skills, version local-90a572c85815, enabled, from `default`.
 
 ### Workflows
 

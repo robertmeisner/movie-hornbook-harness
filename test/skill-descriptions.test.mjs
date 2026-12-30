@@ -79,6 +79,18 @@ test('each "Not for ...; use <skill>" names another skill', () => {
 
 const registry = JSON.parse(readFileSync(path.join(SKILLS, FRAMEWORK, 'skills-registry.json'), 'utf8'));
 
+test('a coordinator resuming a film can find the check-only route before activation', () => {
+  const update = registry.skills.find(s => s.id === 'harness-update');
+  assert.ok(update.triggers.includes('checking for updates'), 'missing check-only trigger');
+  const read = file => readFileSync(path.join(SKILLS, FRAMEWORK, file), 'utf8');
+  assert.match(read('SKILL.md'), /\(first-session\.md#start-with-one-decision\)/);
+  const resume = read('first-session.md').split('## Start with one decision')[1].split('\n## ')[0];
+  assert.ok(resume.includes(`(${update.file}#check-without-updating)`));
+  const check = read(update.file).split('## Check without updating')[1].split('\n## ')[0];
+  assert.match(check, /`hb outdated`/);
+  assert.doesNotMatch(check, /`hb (update|upgrade|release|apply)\b/);
+});
+
 test('the registry lists every production skill exactly once and no other', () => {
   const failures = [];
   const ids = registry.skills.map((s) => s.id);

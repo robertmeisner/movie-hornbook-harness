@@ -1,27 +1,27 @@
 #!/usr/bin/env node
 // hb task: backlog management on the hb/backlog ledger branch. Zero dependencies; shipped inside the pinned release.
 // Run it as a program, or call runSync() or run() to run one command in the calling process.
-import { fastLaneProposal } from './lib/fast-lane.mjs';
+import { fastLaneProposal, fastLaneSettings } from './lib/fast-lane.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { maskValue, privateEmails } from './lib/private-email.mjs';
-import { appendNote, SECTIONS, parseTask, renderTask, setField, sha256, shellArg, stamp, stringifyYaml, taskFileName, taskSize, BUILD_MODEL } from './lib/format.mjs';
+import { appendNote, SECTIONS, parseTask, renderTask, setField, sha256, shellArg, sizeWord, stamp, stringifyYaml, taskFileName, taskSize, BUILD_MODEL } from './lib/format.mjs';
 import { BRANCH, RECOVERY, assertCheckoutFree, assertCheckoutRoute, casWrite, checkoutHead, clearRefs, dirtyFiles, fetchFailure, fetchLedger, git, ledgerPath, pointReader, readLedger, redactionOf, refs, setGitEnv, setRefNotice, staleRefs, syncCheckout, tip } from './lib/ledger.mjs';
 import { commonDir, isId, lastFetch, openCache, readAnswers } from './lib/cache.mjs';
-import { byOrdinal, expectedChildren, groomFailed, journalRuns, leaseOf, parallelSettings, pausedRuns, proposeSet, refuse, runningTasks } from './lib/groom.mjs';
+import { byOrdinal, expectedChildren, groomFailed, journalRuns, leaseOf, parallelSettings, pausedRuns, proposeSet, refinementLeft, refuse, runningGrooms, runningTasks } from './lib/groom.mjs';
 import { admissionSetting, asker, buildModel, countedReceipts, delegated, dependencyWaits, effectiveRoles, handoverResumeOwner, holdsRole, keepQuotesSetting, projectOwner, roleHolder, deriveTask, ended, guardInput, liveBranch, makeActor, noOwner, ownerOf, quotesForm, quotesProblem, snapshotFile, stageGuard, storedType, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
 import { CHANNEL_SUMMARY, nextStep } from './lib/next-step.mjs';
 import { afterLandingWait, openCheck } from './lib/after-landing-wait.mjs';
 import { NO_CHECK } from './lib/no-checks.mjs';
-import { nearest, rightId } from './lib/nearest.mjs';
+import { nearest, noteCommand, rightId } from './lib/nearest.mjs';
 import { noHarnessProject, NO_HARNESS_LINE } from './lib/no-harness.mjs';
 import { applyView, decisionOf, recordOf } from './lib/acceptance.mjs';
 import { assertStoreSeparate, lockName, manifestName, stateName, statePath, stateRel, sharedWorkflowFile, within } from './lib/names.mjs';
 import { stoppedContinuation } from './lib/continuation.mjs';
-import { checkTaskArgs, checkTaskId, parseTaskArgs, taskWritesWorkflowRefs } from './lib/task-args.mjs';
+import { checkTaskArgs, checkTaskId, parseTaskArgs, retypeTask, taskWritesWorkflowRefs } from './lib/task-args.mjs';
 import { closeRemoteMemo, guardWorkflowGitContext, guardWorkflowRemote, guardWorkflowWrite, openRemoteMemo, quietRouteTrace, resolveWorkflowRoute, workflowConfig } from './lib/remotes.mjs';
 import setupCommands from './commands/setup.mjs';
 import editingCommands from './commands/editing.mjs';
@@ -263,6 +263,15 @@ export const otherCase = (model, id) => {
   const right = [...model.tasks.keys()].find((known) => known.toLowerCase() === String(id).toLowerCase());
   return right && right !== id ? `; this project writes it ${right}, so run the same command with ${right}` : '';
 };
+
+// Refuses a `dep` that is no dependency of the task, before anything is recorded, and names the ones there are (DH-3085).
+// `command` gives the typed command with another dependency in it; the only one there is, or the place to fill in.
+export function checkDependency(model, id, dep, command, done = 'recorded') {
+  const deps = task(model, id).meta.dependencies ?? [];
+  if (dep === undefined || deps.includes(dep)) return;
+  const known = deps.length ? `${id} depends on ${deps.join(', ')}` : `${id} has none`;
+  throw refuse(`${dep} is no dependency of ${id}, and nothing was ${done}; ${known}${command && deps.length ? `; run ${command(deps.length === 1 ? deps[0] : '<id>')}` : ''}`);
+}
 
 export const task = (model, id) => {
   const t = model.tasks.get(id);
@@ -723,6 +732,9 @@ export function fastLaneProposalOf(model, t, d, limits, checksNone) {
   });
 }
 
+// The command that takes an eligible task into the fast lane, as hb task status --json gives it to hb deliver.
+const fastLaneCommand = (d) => `hb task fast-lane ${shellArg(d.id)} --attest observable --as ${shellArg(d.roles.coordinator.holder)}`;
+
 export const shareLine = (h) => `${h.path}: ${h.tasks} READY tasks share it`;
 
 // --- the next step, for the actor who asks (lib/next-step.mjs holds the table) ---
@@ -747,17 +759,35 @@ export function mainCheckout() {
   return common && path.basename(common) === '.git' ? path.dirname(common) : call.project;
 }
 
+const NO_APPROVAL = 'no PO approval for the current version';
+
 // The paused runs of each task in hb's run journal (DH-2382), read once per loaded model, so a command that shows many
 // tasks reads the journal once.
 const journalOf = (model) => (model.journalRuns ??= journalRuns(mainCheckout()));
 const pausedRunsOf = (model) => (model.pausedRuns ??= pausedRuns(journalOf(model)));
 
+const refinementLeftOf = (model, id) => {
+  const { version, declined, regrill } = model.derived(id);
+  const draft = (model.receipts.get(id) ?? []).filter((r) => r.type === 'draft' && r.taskVersion === version).at(-1);
+  return refinementLeft({ draft, declined, regrill, failed: groomFailed(journalOf(model), id, version) });
+};
+
 // Whether hb deliver would stop before a groom of the task's current version (refine in src/deliver.mjs): a recorded groom
-// produced or failed on that version, or a declared dependency has not landed. hb run hornbook-groom refines it then.
-export function groomsByHand(model, id) {
-  const { version } = model.derived(id);
-  return !!(model.receipts.get(id) ?? []).filter((r) => r.type === 'draft' && r.taskVersion === version).at(-1)?.run
-    || dependencyWaits(model, id).length > 0 || groomFailed(journalOf(model), id, version);
+// produced or failed on that version, or a declared dependency has not landed.
+export const groomsByHand = (model, id) => !!refinementLeftOf(model, id) || dependencyWaits(model, id).length > 0;
+
+// What the next step of a task at IDEA or REFINING reads beside the common facts, asked in the order of refine in
+// src/deliver.mjs: the fast lane counts only for a text no refinement was made of, and here only while a dependency waits.
+function refiningFacts(model, t, d, reasons) {
+  const left = refinementLeftOf(model, d.id), waits = dependencyWaits(model, d.id).length > 0;
+  let fastLane = null;
+  if (!left && waits) {
+    const limits = fastLaneSettings(model.hb, sizeWord(model.hb, t.meta));
+    const proposal = fastLaneProposalOf(model, t, d, limits, limits.enabled && checksNoneDeclaration());
+    if (proposal?.eligible) fastLane = { auto: proposal.auto, command: fastLaneCommand(d) };
+  }
+  return { pausedRuns: pausedRunsOf(model).get(d.id) ?? [], runningGrooms: runningGrooms(journalOf(model), d.id), byHand: !!left || waits, fastLane,
+    settled: left === 'settled' ? reasons.filter((r) => r !== NO_APPROVAL).join('; ') : null };
 }
 
 // Both next --parallel and DONE advice count live runs from the main checkout, never from the environment.
@@ -808,7 +838,6 @@ export function stepView(model, id, actor) {
   const peers = landable(d) && lead
     ? openTasks(model).filter((o) => o.id !== id && !model.children.has(o.id) && (liveBranch(model.hb, o.meta.integration) || 'main') === integration
       && (coordinatorFor(model, o, actor.id) || roleFor(model, o, 'po', actor.id)) && landable(model.derived(o.id))).map((o) => o.id) : [];
-  const pausedRunIds = ['IDEA', 'REFINING'].includes(d.stage) ? pausedRunsOf(model).get(id) ?? [] : [];
   const nextReady = d.stage === 'DONE' && !model.children.has(id) ? nextBuild(model, actor) : null;
   return {
     actorKind: model.actorKind,
@@ -817,9 +846,9 @@ export function stepView(model, id, actor) {
     // No role default and no task naming a po, owner or coordinator: the first setup has not happened (role-default's test).
     unroled: model.unroled ??= !Object.keys(model.defaults ?? {}).length && ![...model.tasks.values()].some((x) => x.meta.po || x.meta.owner || x.meta.coordinator),
     waits: gate('IMPLEMENTING')?.reasons.find((r) => r.startsWith('dependency')) ?? null, openTask: d.open.task.length > 0, advice: d.advice?.length ?? 0, openCode: d.open.code.length > 0,
-    onlyPo: gate('READY')?.reasons.length === 1 && gate('READY').reasons[0] === 'no PO approval for the current version',
+    onlyPo: gate('READY')?.reasons.length === 1 && gate('READY').reasons[0] === NO_APPROVAL,
     goalFit: hasGoalFit(model, id), reviewNeed: gate('VERIFY')?.reasons[0] ?? null, batchBaseline: d.batchBaseline, taskHead: d.inputs.taskBranch ?? null, admission: admissionSetting(model).value, integration, route: model.route, version: d.version,
-    verify: verify?.file ?? null, integrated: verify?.integrated ?? null, afterLanding: acceptanceWait(model, id, valid), peers, checksNone: d.stage === 'VERIFY' && !!checksNoneDeclaration(), form: quotesForm(model), nextReady, pausedRuns: pausedRunIds, byHand: ['IDEA', 'REFINING'].includes(d.stage) && groomsByHand(model, id), groomHold: d.groomHold, startHold: d.startHold, historyFetch: d.historyFetch, file: t.file ? `backlog/${t.file}` : null,
+    verify: verify?.file ?? null, integrated: verify?.integrated ?? null, afterLanding: acceptanceWait(model, id, valid), peers, checksNone: d.stage === 'VERIFY' && !!checksNoneDeclaration(), form: quotesForm(model), nextReady, ...(['IDEA', 'REFINING'].includes(d.stage) && refiningFacts(model, t, d, gate('READY')?.reasons ?? [])), groomHold: d.groomHold, startHold: d.startHold, historyFetch: d.historyFetch, file: t.file ? `backlog/${t.file}` : null,
     continuation: ['IMPLEMENTING', 'REVIEW'].includes(d.stage) && d.claim
       ? stoppedContinuation(call.project, { id, version: t.version, claim: d.claim, decisions: valid.filter((r) => r.type === 'interpretation'),
         stage: d.stage, taskHead: d.inputs.taskBranch }) : null,
@@ -1363,6 +1392,8 @@ function prepare(args, sync) {
   // Help is a flag, so it prints the usage in place of a command; an option value equal to --help stays a value.
   if (opts.help) { out('stdout', `${helpOf(opts._[0]) ?? HELP}\n`); return null; }
   for (const k of ['file', 'out', 'proposal', 'artifacts', 'counts', 'strings']) if (typeof opts[k] === 'string') opts[k] = path.resolve(call.cwd, opts[k]);
+  // hb takes --project off the line before this script starts, and hands it on for a corrected command to repeat (DH-3072).
+  call.typed = call.env.HB_TYPED_PROJECT ? [...args, '--project', call.env.HB_TYPED_PROJECT] : args;
   const cmd = call.cmd = opts._.shift();
   call.sub = opts._[0];
   // help is asked for, not a mistake: it exits 0; help <command> prints that command alone.
@@ -1376,7 +1407,8 @@ function prepare(args, sync) {
   if (!cmd) throw new Error('name a command, for example hb task list, or hb task show <id>; hb task help lists every command');
   if (!Object.hasOwn(commands, cmd)) {
     const near = nearest(cmd, Object.keys(commands));
-    throw new Error(`no backlog command ${cmd}; ${near ? `run hb task ${[near, ...args.slice(args.indexOf(cmd) + 1)].map(shellArg).join(' ')}; ` : ''}hb task help lists every command`);
+    const right = noteCommand(cmd, opts._, { task: opts.task, as: opts.as, project: call.env.HB_TYPED_PROJECT }) ?? (near && retypeTask(opts, call.typed, { 0: near }));
+    throw new Error(`no backlog command ${cmd}; ${right ? `run ${right}; ` : ''}hb task help lists every command`);
   }
   // Started directly in a folder that is no project, the script never works on the one it lies in (DH-2937).
   if (call.outside && noHarnessProject(call.project)) throw Object.assign(new Error(NO_HARNESS_LINE), { plain: true });
@@ -1402,9 +1434,7 @@ function prepare(args, sync) {
   call.route = resolveWorkflowRoute(call.project, config, git, call.env);
   if (config.alias !== 'origin') call.project = config.checkout;
   // From the ref the project's workflow remote keeps here, which every copy that has read the backlog holds; no fetch.
-  // hb takes --project off the line before this script starts, and hands it on for the command to repeat (DH-3072).
-  checkTaskId([cmd, ...opts._], opts, (id) => rightId(id, () => git(call.project, ['show', `${call.route.ref(BRANCH)}:config.yml`], { allowFail: true, raw: true }).out),
-    call.env.HB_TYPED_PROJECT ? [...args, '--project', call.env.HB_TYPED_PROJECT] : args);
+  checkTaskId([cmd, ...opts._], opts, (id) => rightId(id, () => git(call.project, ['show', `${call.route.ref(BRANCH)}:config.yml`], { allowFail: true, raw: true }).out), call.typed);
   manifestName(call.project); lockName(call.project); stateName(call.project);
   fetchWindow(call.env);
   return () => commands[cmd](opts);
