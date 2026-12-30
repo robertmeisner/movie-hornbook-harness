@@ -11,6 +11,8 @@ Use for planning, reference selection, candidate review or a reported physics de
 
 For a material action across a cut, use [storyboard-and-continuity](../storyboard-and-continuity/SKILL.md) too. [Follow the action across the cut](../film-framework/procedures/physical-plausibility.md#follow-the-action-across-a-cut) in rehearsal and review. For a carry, can both ends clear the turn while the carrier keeps footing? Leave purely editorial continuity to the storyboard check.
 
+Across neighbouring scenes, check [situational continuity](../situational-continuity/SKILL.md) even without a visible transfer. Can the actor perceive the cue and respond with the limbs still free?
+
 ## Assess the depicted action
 
 1. Identify the physical claim needed by the task and its accepted contextual basis. Separate what must be possible from what must be blocked: for example, the keeper can climb down the outside ladder but cannot climb back up in the storm, or a boat must pass under a bridge. A line such as “nobody gets up there” is a claim to test against the images, not proof. Use the actor/object's established size, configuration and capabilities; do not import universal species limits or silently grant fictional powers.

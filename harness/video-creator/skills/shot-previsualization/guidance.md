@@ -85,6 +85,8 @@ Set `scenes` to the array above. Each action takes one line. The output starts a
 
 ## Save choices or reuse an older draft
 
+For a motion change, [check frame reuse and replay the joins](iteration.md) before choosing a guide.
+
 Set `detail` and `choreography` on the shot to save them. Explicit detail requires `--inputs`. The older `--level` option or shot `level` sets a starting pair. Loose means Wireframe + Loose, Guided means Shaded + Guided and Close means Rich + Close. The command's `--level` wins over saved `level`. Independent shot choices then replace their halves of that pair, followed by `--detail` and `--choreography`. Older manifests can use all three keys `loose`, `guided`, `close` together in place of the three detail names. Do not mix naming schemes.
 
 Use `--camera`, `--motion` or `--timing` to override one direction without changing files. A saved `"overrides": {"motion": "close"}` keeps motion Close across choreography changes. A command option wins over the saved axis. Use `--motion inherit` to follow the current choreography for this preview. Remove the saved override to persist that choice.

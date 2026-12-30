@@ -114,6 +114,8 @@ Review the one returned file against the plan. Check before, during and after co
 
 ## Make a second cut
 
+[Replay one contact in context](iteration.md) to compare a change with the previous playable draft.
+
 - Change only `cameraTravel` from 0.85 to 0.3 to reduce parallax in A. Keep the same timing. Compare the last frame of A and the cut into B. Changing `coat` instead tests contrast.
 - For an extra half second on C at fixed runtime, set `intro=36` and `ending=60`. Leave `action=48`. Rebuild in another scratch directory. Update the JSON shot lengths to 36, 48, 60. The second cut moves to 3.5 s, contact to frame 53, and the new default keys are 18, 60 and 114. Recheck all dependent cues, stills, joins and reference pins.
 - To restage the switch, change `pivotX` in small increments. Keep the grip within reach of two 0.32 m arm segments. The example uses a planar elbow solve, a level camera, painter's order and simplified collisions. Check reach, near-plane crossings and drawing order after every geometry change. Use a rigged scene for moving joints in depth.

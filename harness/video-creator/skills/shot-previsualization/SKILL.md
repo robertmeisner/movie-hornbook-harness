@@ -34,6 +34,8 @@ For each shot, write what we see first, what changes, who or what causes it, whe
 
 For a software explainer, [choose a question the picture can answer](../explainer-storytelling/SKILL.md#what-the-picture-shows). Which item is affected? What starts or stops the action? Where will we see the result? A cue, a diagram and a real screen answer different questions.
 
+Rehearse [situational continuity](../situational-continuity/SKILL.md) with both neighbouring scenes. Try the join again when timing, dialogue or occlusion changes what an actor can see, hear or hold.
+
 ## 2. Block it in space and time
 
 Choose the delivery aspect and rehearsal rate. Use integer frame boundaries and half-open time intervals. At 24 fps a shot covering frames 48 through 95 runs from 2 seconds up to 4 seconds. The final image starts at 95/24. For fractional rates keep the rational rate in the editorial record. Round cumulative boundaries once, then subtract adjacent boundaries. Keep measured guide audio at natural speed. A silent rehearsal leaves listening, performance and sync open.

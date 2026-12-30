@@ -7,6 +7,8 @@ description: Plan shots and boundary states, then test spatial, physical and spe
 
 Before staging the next scene, [match its opening to the previous ending](../shot-previsualization/space.md#pick-up-where-the-last-shot-ends). For a [3D rehearsal](../shot-previsualization/space.md#when-to-build-in-3d), compare the same instant from two camera positions. Recheck the join on the delivered frames.
 
+When staging, splitting, joining or revising neighbouring scenes, check [situational continuity](../situational-continuity/SKILL.md). Recheck what each actor knows and holds after a dialogue change or a new obstruction.
+
 Link the [world guide and asset IDs](../film-framework/procedures/film-library.md) for the scene. When a reference changes, trace every affected scene. Check the [physical layout](../film-framework/procedures/physical-plausibility.md#before-the-first-sketch) and the last accepted state on both sides of each cut.
 
 When a material action crosses a cut, use physical-plausibility too. [Follow the action across the cut](../film-framework/procedures/physical-plausibility.md#follow-the-action-across-a-cut) in rehearsal and review. For a carry, match the carrier, load and route and check whether viewers see one continuous turn or understand that time has passed.

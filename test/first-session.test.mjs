@@ -33,6 +33,15 @@ test('direct shot routes lead to the local rehearsal and the shipped example', (
   follow('shot-technique/SKILL.md', 'coded-graphics/SKILL.md#combine-tools-when-a-film-needs-both-graphics-and-real-software')
 })
 
+for (const route of ['shot-previsualization/handoff.md', 'prompt-engineering/references/seedance-2.5.md']) {
+  test(route + ' leads to the clean motion guide', () => {
+    const guide = 'shot-previsualization/clean-motion-guide.md'
+    follow(route, guide)
+    follow(guide, 'shot-previsualization/lever.json')
+    follow(guide, 'shot-previsualization/handoff.md#pick-an-available-route-without-spending')
+  })
+}
+
 test('direct rehearsal and returned video review use the same physical scene check', () => {
   const first = 'film-framework/first-session.md'
   const check = 'film-framework/procedures/physical-plausibility.md#before-the-first-sketch'

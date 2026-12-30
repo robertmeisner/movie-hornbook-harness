@@ -1,0 +1,13 @@
+{
+  "current": [
+    {"chapter":"Dock","id":"A","title":"Arrival","revision":2,"kind":"checked rehearsal","source":"clip-2","in":1,"out":5},
+    {"chapter":"Dock","id":"B","title":"Lift the lamp","revision":3,"kind":"board","source":"boards-3","in":10,"out":14},
+    {"chapter":"Hill","id":"C","title":"Carry it home","revision":3,"kind":"board","source":"boards-3","in":20,"out":22}
+  ],
+  "earlier": [
+    {"chapter":"Dock","id":"A","title":"Arrival","revision":1,"kind":"earlier footage","source":"old-1","in":0,"out":6},
+    {"chapter":"Dock","id":"B","title":"Lift the lamp","revision":1,"kind":"earlier footage","source":"old-1","in":6,"out":12}
+  ],
+  "pin": {"track":"current","id":"B","revision":3,"source":"boards-3","local":2,"elapsed":6,"sourceTime":12},
+  "assembled": 9
+}

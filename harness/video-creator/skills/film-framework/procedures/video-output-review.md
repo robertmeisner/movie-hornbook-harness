@@ -1,5 +1,7 @@
 # Video output review
 
+Before showing the script or request, get the fresh reading in [situational continuity](../../situational-continuity/SKILL.md). For neighbouring scenes compare it with the intended action, cue and supports, even if only dialogue or occlusion changed. Keep any missing context explicit.
+
 For a single clip, use the written request. If it names a viewer goal, identify the clue, timing or obstruction that helps or hurts that goal. Cite what you inspected and state what remains unknown. Keep the existing verdict criteria. A requested comparison from sample frames cannot establish an unprompted reaction or the effect of a whole film. For an audience cut with playback available, [test a first watch](viewer-attention.md#test-a-first-watch) before inspecting individual frames.
 
 Apply this procedure to every generated clip and every newly assembled review output. Review actual retained media, including unchanged earlier clips in a new assembled output. Do not substitute a storyboard, a source plan, an older preview's review or a count of exported frames for viewing the current output.
