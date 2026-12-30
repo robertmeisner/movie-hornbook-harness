@@ -1,6 +1,6 @@
 {
   "name": "movie-hornbook-harness",
-  "version": "0.3.43",
+  "version": "0.3.44",
   "extends": "git:robertmeisner/hornbook@0.12.873//profiles/default",
   "workflowRemote": "hb-private",
   "agents": [

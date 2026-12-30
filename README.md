@@ -346,7 +346,14 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.43 uses Hornbook 0.12.873.** Try these requests with your assistant.
+**Movie Harness 0.3.44 uses Hornbook 0.12.873.** Try these requests with your assistant.
+
+- **Keep a cue with the right shot.** If the same shot appears twice, ask `local-film-review` to mark a title for the second appearance only. After a recut, play from just before the cut and check the title on the finished frames. Keep the editor’s notes out of a first viewing.
+- **Choose a picture for the right reason.** Ask `local-film-review` for a reviewed still of the scarf before it tears. Use it to compare colour and weave. Check the moving frames separately to see what holds the scarf up and how it falls.
+- **Trace the repair in story order.** Ask `situational-continuity` to check a flashback for a seam that should appear only after the repair. When two angles repeat the action, compare the whole movement through the first reaction. The hands can meet in the same pose and then turn opposite ways.
+- **Find the push and check the next step.** Ask `physical-plausibility` to step through the original frames from the hand’s approach to the cart’s first movement. If the contact is hidden, ask for another angle. If a rug hangs off the cart, follow its fringe as the porter lets go and takes another step. Does it catch underfoot?
+
+**More requests from 0.3.43**
 
 - **Screen a cut privately.** Movie Harness ships no viewer. The `local-film-review` skill describes what a viewer should do, with a fictional example and checks. Ask your assistant to follow that guidance. First it looks for a viewer in your film project, then adapts it or builds only the features you need there. To check the result, ask your assistant to leave a note where the sound comes in late, switch cuts and verify that the note stays with that moment in the original cut.
 - **Try a shorter pause.** Ask `shot-previsualization` to redraw just the changed part of a rehearsal. Replay it with the action before and after it. Keep the last playable draft until the new one is ready.
@@ -454,7 +461,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.43` is checked with Hornbook `0.12.873`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.44` is checked with Hornbook `0.12.873`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -504,7 +511,7 @@ Task numbers such as MHH-60 and some commit IDs in these pages belong to a priva
 
 The development project uses `git:robertmeisner/hornbook@0.12.873//profiles/default` at commit `639e27bfc4cc28c111d95bb95e7f35fe89aff8b4`. The movie profile uses `git:robertmeisner/hornbook@0.12//profiles/default` so each movie can keep its own locked version.
 
-Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and to 0.12.658 in 0.3.1 and to 0.12.687 in 0.3.7 and to 0.12.818 in 0.3.31 and to 0.12.835 in 0.3.33. Version 0.3.34 used 0.12.841 and 0.3.35 used 0.12.854. Versions 0.3.36 through 0.3.38 used 0.12.855. Versions 0.3.39 and 0.3.40 used 0.12.864. Version 0.3.41 used 0.12.868. Versions 0.3.42 and 0.3.43 use 0.12.873. An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
+Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and to 0.12.658 in 0.3.1 and to 0.12.687 in 0.3.7 and to 0.12.818 in 0.3.31 and to 0.12.835 in 0.3.33. Version 0.3.34 used 0.12.841 and 0.3.35 used 0.12.854. Versions 0.3.36 through 0.3.38 used 0.12.855. Versions 0.3.39 and 0.3.40 used 0.12.864. Version 0.3.41 used 0.12.868. Versions 0.3.42 through 0.3.44 use 0.12.873. An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
 
 </details>
 

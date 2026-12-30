@@ -24,6 +24,28 @@ Shorten A by one second. B +2 now falls at 5, while the original still records 6
 
 Add a costumes category and revise B without restarting. Watch intent and assignments change from A to B. Give A an empty list. Earlier B used a now retired lamp image. Current B proposes a sketch approved only for boards. Show both limits and the missing reverse view needed by B. Open the image, play a sample and check a separate missing voice. Inspect a sent prompt, a planned draft and an unwritten shot with a timed plan. Verify no outbound request or generation.
 
+In Explore World, try these fictional records. The first column holds the stable asset ID. Keep the candidate and its notes accessible even when the matching look is missing.
+
+Follow the same sail from first contact to repair. Check the weave in morning light. The rip sketch is only proposed. During the temporary fit the crew pins the edges together. Never show the final stitched seam as the look for an earlier beat.
+
+| Asset | Story state | Candidate | Look |
+|---|---|---|---|
+| Sail | Intact | Clean weave | Reviewed |
+| Sail | Torn | Rip sketch | Missing |
+| Sail | Temporary fit | Mended still | Missing |
+| Sail | Repaired | Mended still | Qualified |
+
+Now check the suspended bowl. Look for glazed clay and the waterline in side light. Check the cord’s attachment in the model and the swing and slosh in a rehearsal. The reviewed generated close-up covers low water at either site but crops out the cord.
+
+| Asset | Support and water | Candidate | Look | Geometry and support | Motion |
+|---|---|---|---|---|---|
+| Bowl | Pier hook, full | None | Missing | Qualified | Qualified |
+| Bowl | Pier hook, low | Low close-up | Reviewed | Missing | Missing |
+| Bowl | Gate ring, full | Low close-up | Missing | Qualified | Missing |
+| Bowl | Gate ring, low | Gate still | Qualified | Qualified | Qualified |
+
+At the pier, the complete model and swing study cover only the full bowl. Lower the water and the close-up helps with appearance alone. At the gate, the ring model covers both levels. Reject the pier swing for the ring and the low waterline for a full bowl. Only the low gate shot has a still, model and rehearsal each qualified for its own job. These are recorded decisions. They say nothing about what played on screen.
+
 ## 5. Protect a viewing
 
 Try the [first-watch checks](review.md) with unknown exposure first. Withhold the link. For a qualified viewer confirm the exact revision, interrupt answer saving and reload. Reveal nothing until save succeeds.

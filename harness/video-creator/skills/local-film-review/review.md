@@ -10,6 +10,40 @@ Show chapter, ID, title, revision, kind, seconds in the part and elapsed / total
 
 Compare measured assembly length and join positions with the ordered trims, accounting for planned overlaps and holds. Flag drift and its first known location. Check the actual joins under [assembled cut review](../film-framework/procedures/assembled-cut-review.md). Use [video output review](../film-framework/procedures/video-output-review.md) for individual shots. A working player proves neither.
 
+## Plan post-production
+
+Give the director a private **Post-production** panel separate from feedback. Keep its plans, markers and instructions out of first-watch and public views. Leave the audience’s intended story captions in the cut. Follow the project’s picture and sound assignments in both the panel and the private editor handoff.
+
+- **In the shot.** Check the visible cause, action and contact, plus any speech and scene sounds assigned to the generator. If the hand misses the switch, flag the shot even if a title explains the blackout.
+- **In post.** List the edit, time cards, titles, score and final mix. Keep editorial overlays out of generated artwork and motion guides. Add a timed cue for a subtitle, a sound that must land on a particular beat or a cleanup confined to certain frames.
+- **Review only.** Keep speaker labels, action notes and rehearsal placeholders on a removable review layer. Exclude them from generation and delivery.
+
+On a compact timeline, click a cue to seek, replay with enough pre-roll to see the lead-in and play through the transition, then show and offer a jump to the next cue. Export one row per occurrence in cut order. Include the assignment, stable occurrence and part IDs, cut and part revisions, matching source media digest, trim, local and cut ranges with clock units, exact text and language where applicable, purpose, editor action and status.
+
+Show a rehearsal placeholder separately from planned work. Seeing the placeholder leaves the final card due. Mark it verified only after checking the exact words, placement and timing on the delivered frames. Listen for sound cues in the delivered mix. Record which delivery passed and recheck after a recut.
+
+### Two returns to the present
+
+In this separate example, both English cards signal a return from a flashback. Both are planned in post. The editor must replace each rehearsal label with the exact title below. Short keys stand for the matching media digests of A revision 2 and C revision 3. Both trims start at source zero. All ranges are seconds, start included and end excluded. Local zero is the first played frame of the part.
+
+| Occurrence | Part | Digest | Local | Text |
+|---|---|---|---|---|
+| card-1 | A | a2 | [1, 3) | PRESENT DAY |
+| card-2 | C | c3 | [1, 3) | PRESENT DAY |
+
+Use the measured assembly for each cut. Here the parts play at normal speed with straight joins. In v1, A plays from 0 to 4, B from 4 to 8 and C from 8 to 12. Add two seconds to B in v2. C now plays from 10 to 14. Add each part’s measured start to both local bounds. For card-2 the new start is 10 + 1 = 11. Reopen v1 with its saved mappings to recover the original times.
+
+| Cut or trial from v2 | card-1 | card-2 |
+|---|---|---|
+| v1 | [1, 3) | [9, 11) |
+| v2 | [1, 3) | [11, 13) |
+| v1 again | [1, 3) | [9, 11) |
+| missing | [1, 3) | unresolved |
+| changed | [1, 3) | unresolved |
+| short | [1, 3) | unresolved |
+
+Try removing C, replacing its media with c4 under the same ID, or trimming C to end at cut second 12. In each trial keep card-2 visible as unresolved and withhold its seek and placement until the editor explicitly remaps and checks it. Never match by title, reuse the old time or clip the card to fit.
+
 ## Follow one note through review
 
 1. At entry, list unresolved notes. Document the film’s local commands for open work and full history beside its start command. Both read the same project store as the browser. Include fixes awaiting review in unresolved work.
@@ -23,7 +57,7 @@ Compare measured assembly length and join positions with the ordered trims, acco
 - **Compare cuts.** Align chapters visually. Scale earlier parts in proportion to their durations within each chapter. Seek on either track using its own clock. Offer an approximate switch by chapter fraction only for a corresponding scene. Mark uncovered spans and absent scenes or chapters. Never infer frame correspondence or transfer a note this way.
 - **Explain a shot.** Follow the playhead with current intent and assigned references. Identify inputs actually used for that exact revision from production records, including earlier footage. Separate proposals, unknown use and empty assignments. Expand the exact sent prompt when recorded, label drafts as planned and show the timed shot plan when unwritten. Inspection is read-only.
 - **Explore World.** Pause, group by cast, locations, props, states and voices, then return to the same Film frame and draft. Give each item a name, role, status, short note, full-size view or inline audio. List shots needing each view, including missing states and distinct missing audio placeholders. Distinguish provisional sketches, approval limited to a named use and retired designs. Gallery presence alone never qualifies an input. Check [reference authority](../film-framework/procedures/reference-authority-and-transitions.md).
-- **Protect a first watch.** Before any title, link or preview, check [prior exposure](../canon-and-script/SKILL.md#ask-about-prior-exposure) and follow [Test a first watch](../film-framework/procedures/viewer-attention.md#test-a-first-watch). Require four explicit no answers and clean history, including the agent context checks where applicable. Otherwise replace the viewer or leave pending. Pin the exact cut through playback. Hide notes, pins, intent, expected answers, prompts, cards and revealing labels until responses are saved, even across reload. Separate agent predictions, informed comparisons and human reactions.
+- **Protect a first watch.** Before any title, link or preview, check [prior exposure](../canon-and-script/SKILL.md#ask-about-prior-exposure) and follow [Test a first watch](../film-framework/procedures/viewer-attention.md#test-a-first-watch). Require four explicit no answers and clean history, including the agent context checks where applicable. Otherwise replace the viewer or leave pending. Pin the exact cut through playback. Hide notes, pins, intent, expected answers, prompts, review cards and revealing labels until responses are saved, even across reload. Separate agent predictions, informed comparisons and human reactions.
 
   In first-watch mode offer one ordered stream. Withhold later pages or ranges until their turn, including on direct requests and reload. Keep thumbnails, chapter titles, comments and other versions hidden until answers are saved. Leave scrubbing and switching free in the editor.
 

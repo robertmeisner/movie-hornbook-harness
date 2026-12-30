@@ -20,6 +20,8 @@ At planning, rehearsal, review of generated pictures and after a repair, compare
 - **Wardrobe.** Match clothing and accessories by layer, side, fit, fastening, sleeve position and condition, including wetness, damage and dirt. Check a fold as the actor moves and a colour shift as the light or camera changes. Keep a change whose cause the viewer can see or infer. Flag an unexplained reset.
 - **Surroundings.** Use fixed landmarks to compare the layout, architecture, relative positions and set dressing. Check doors and other moving parts, directions of light and shadows, time of day and weather. Account for a new viewpoint or a deliberate passage of time. Record relevant differences and their causes, leaving hidden states unknown.
 
+For a broken object, flashback or repeated action, [trace the parts and align the replay](history.md) before approving the cut.
+
 ## One table for the join
 
 Use the ledger's state and event IDs. Add rows at changes. Cite picture paths and local times, the cause, actual supports, evidence and doubts. Separate plans from observed media. In read-only review put the same facts in criteria evidence and propose changes only. A missing view leaves the claim open. Ask for the smallest decisive view. For a break, replay the smallest repair in context and update only affected neighbours, rehearsal and reference handoffs.

@@ -68,3 +68,47 @@ test('worked joins preserve overlapping supports and distinguish breaks from sup
     assert.equal(row.decision.split(' ')[0], outcome, id)
   }
 })
+
+function workedRows(header) {
+  const skill = new URL(entry.file, framework)
+  assert.ok(read(skill).includes('](history.md)'), 'missing linked history and replay cases')
+  const table = read(new URL('history.md', skill)).split('\n\n').find(block => block.startsWith('| ' + header + ' |'))
+  assert.ok(table, header)
+  return table.split('\n').slice(2)
+    .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))
+}
+
+test('the opening carries the split into the present and fitting leaves both pieces loose', () => {
+  const rows = workedRows('Cut')
+  const walk = column => rows.toSorted((a, b) => a[column].localeCompare(b[column]))
+    .map(([, , state, condition, base, tip]) => [state, condition, base, tip])
+  const story = walk(1)
+  assert.deepEqual(story, [
+    ['C1', 'intact', 'A', 'attached'],
+    ['C2', 'contact', 'A', 'B'],
+    ['C3', 'taut', 'A', 'B'],
+    ['C4 + T1', 'split', 'A', 'B'],
+    ['C5 + T2', 'split', 'A', 'B'],
+    ['C6 + T3', 'loose fit', 'A', 'B'],
+    ['C7 + T4', 'stitched', 'A', 'A']
+  ])
+  assert.deepEqual(walk(0), [story[4], ...story.slice(0, 4), ...story.slice(5)])
+})
+
+test('the replay turns away after 18 poses and the correction lasts through the reaction', () => {
+  const frames = workedRows('Event').flatMap(([event, start, end, source, repeat, fixed, times]) => {
+    assert.equal(event, 'R1')
+    const offsets = start === end ? [+start] : [+start, +end]
+    const clock = origin => offsets.map(n => ((origin + n) / 20).toFixed(2)).join('–')
+    assert.equal(times, clock(40) + ' / ' + clock(0))
+    return Array.from({ length: Number(end) - Number(start) + 1 }, (_, i) =>
+      [Number(start) + i, source, repeat, fixed])
+  })
+  assert.deepEqual(frames.map(([frame]) => frame), Array.from({ length: 21 }, (_, i) => i))
+  const mismatch = (column, span) => span.find(row => row[1] !== row[column])
+  assert.deepEqual(mismatch(2, frames), [18, '↶', '↷', '↶'])
+  assert.deepEqual(frames[19], [19, '↖', '↗', '↖'])
+  assert.deepEqual(frames.at(-1), [20, '←', '→', '←'])
+  assert.equal(mismatch(3, frames), undefined)
+  assert.equal(mismatch(2, frames.slice(0, 18)), undefined)
+})

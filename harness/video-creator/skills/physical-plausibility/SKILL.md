@@ -11,7 +11,7 @@ Use for planning, reference selection, candidate review or a reported physics de
 
 For a material action across a cut, use [storyboard-and-continuity](../storyboard-and-continuity/SKILL.md) too. [Follow the action across the cut](../film-framework/procedures/physical-plausibility.md#follow-the-action-across-a-cut) in rehearsal and review. For a carry, can both ends clear the turn while the carrier keeps footing? Leave purely editorial continuity to the storyboard check.
 
-Across neighbouring scenes, check [situational continuity](../situational-continuity/SKILL.md) even without a visible transfer. Can the actor perceive the cue and respond with the limbs still free?
+Across neighbouring scenes, check [situational continuity](../situational-continuity/SKILL.md) even without a visible transfer. Can the actor perceive the cue and respond with the limbs still free? Use the [worked contact cases](contact-cases.md) when movement seems to skip, a push looks doubtful or loose material crosses a foot. Follow the carry through the first step after release.
 
 ## Assess the depicted action
 
