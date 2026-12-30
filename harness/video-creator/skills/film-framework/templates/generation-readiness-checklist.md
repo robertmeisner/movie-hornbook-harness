@@ -1,5 +1,7 @@
 # Generation readiness checklist
 
+- [ ] Inspect the [rehearsal record](../../shot-previsualization/SKILL.md#record-the-rehearsal) on the generated request. Check the shown local non-AI rehearsal against the plan for height, distance, direction and visibility, or verify the specific exception. Keep unresolved scenes in draft.
+
 Retain a completed copy and its exact template hash for each applicable request.
 
 Use before the first generation and every changed attempt. Save one completed version beside the exact rendered request; use it within the existing independent packet review, not as another panel. Reuse unchanged pinned evidence. Freeze only the few material story/causal/identity/prop criteria.

@@ -81,6 +81,28 @@ For software, [replay the shot muted](../explainer-storytelling/SKILL.md#what-th
 
 Follow [the production handoff](handoff.md). For requested stills show where the layout pixels enter image generation. Trace any selected stills into video generation. A motion study can use a guide alone if no still is required. Preserve the accepted predecessor for a continuous join. Leave uploads and generation to the project's separately authorized production route.
 
+### Record the rehearsal
+
+Keep a new scene in draft until you show and review a matching local rehearsal without AI or document an applicable exception. Honour script-only stops. Reuse a rehearsal only while it answers the same question for the current staging. Use 3D for spatial decisions.
+
+Put one top-level `rehearsal` in the actual generated `request.json`, including when `kind` is omitted. Keep this review record out of the provider payload. Use a repository-relative path with forward slashes and replace the example digest with the file's lowercase SHA-256.
+
+```json
+{"rehearsal":{"path":"boards/gate.mp4","sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","question":"Can the driver see the gate?","result":"At 1.4 m eye height the wall hides it until the last 3 m.","reviewer":"board editor"}}
+```
+
+Use each JSON key only once per object. Saving or rechecking READY or RELEASE rejects repeated keys anywhere in the request, even when one spelling uses Unicode escapes.
+
+For an exception use only these two fields inside `rehearsal`.
+
+```json
+{"rehearsal":{"exception":"no-scene","reason":"Standalone dialogue for the radio track. No picture or action is requested."}}
+```
+
+Give the specific reason. Use `repair` for a local fix preserving staging, `simple-insert` for an isolated detail with no new blocking, `flat-graphic` for flat artwork, `owner-waiver` with a citation to the recorded owner decision for this scene, or `no-scene` for work staging nothing, such as standalone dialogue or music. A label alone cannot waive a new scene. Unknown, mixed or conflicting records are incomplete.
+
+Both reviewers must inspect the actual request and plan. Check the exception applies or view the rehearsal and compare height, distance, direction and visibility throughout the action. The save checks verify fields, pins and current bytes. They cannot judge applicability, authorship, geometry or what a viewer saw. Missing or contradictory staging needs CHANGES, unverifiable essential evidence needs BLOCKED. Both mean HOLD. Neither rehearsal nor waiver grants spending authority.
+
 ## 5. Compare the returned shot and decide
 
 Watch the untouched original at speed. Then line up the guide and the take at the first pose, decisive contact, reveal and exit. Log planned frame, actual decoded frame and presentation time, observed difference and consequence. Match beats even when the lengths differ. Never retime the original just to make a comparison look good.

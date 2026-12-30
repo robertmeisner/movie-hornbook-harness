@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { artifact, inside } from '../film-output-review/paths.mjs';
+import { referencePictures } from './reference-pictures.mjs';
 
 const COMMAND = 'npm run --silent film:preflight';
 const [outDir] = process.argv.slice(2);
@@ -28,7 +29,7 @@ function declared() {
   if (typeof script !== 'string' || !script.trim()) throw Error('film:preflight must be a non-empty command');
   return true;
 }
-const record = { request: load.request };
+const record = { request: load.request, referencePictures: referencePictures(load) };
 try {
   record.declared = declared();
 } catch (e) {

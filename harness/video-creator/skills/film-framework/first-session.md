@@ -20,7 +20,7 @@ Decide [when to build in 3D](../shot-previsualization/space.md#when-to-build-in-
 
 For software, [check what the picture shows](../explainer-storytelling/SKILL.md#what-the-picture-shows). Can you point to the item, what triggered the decision and what changed? A moving pointer may settle the timing while the reason stays hidden.
 
-You can do this before installing the harness using available local tools. Respect earlier stops such as a script-only brief. Keep existing project rules and approval holds. Only after showing the rehearsal should you consider [realistic stills or video](../shot-previsualization/handoff.md). Showing it grants no permission to generate or publish.
+You can do this before installing the harness using available local tools. Respect earlier stops such as a script-only brief. Keep existing project rules and approval holds. Keep a new scene in draft until you show and review the rehearsal or document a [valid exception on the request](../shot-previsualization/SKILL.md#record-the-rehearsal). Then consider [realistic stills or video](../shot-previsualization/handoff.md). Showing it grants no permission to generate or publish.
 
 ## Start with one decision
 

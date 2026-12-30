@@ -13,6 +13,8 @@ For a camera change, compare the whole fixed set and locate every plot-bearing p
 
 When someone looks, points or reacts, [check the line of sight](../film-framework/procedures/sightlines.md) on the board, in the moving rehearsal and in each returned take. Trace to one named target. Mark which opening it can appear through, which must stay clear and how a turn or a new camera changes the view.
 
+Keep a new scene in draft until you show and review a matching local rehearsal without AI or record a [specific exception](../shot-previsualization/SKILL.md#record-the-rehearsal). Respect script-only stops. Reuse an accurate rehearsal. Use 3D when space matters. Compare heights, distances, direction and visibility through the move with the actual plan. Resolve contradictions before handoff.
+
 ## Inputs
 
 Accepted script, visual bible, character/prop/set sheets, exact dialogue and last accepted boundaries. Use [storyboard](../film-framework/templates/storyboard.md), [scene](../film-framework/templates/scene-30s.md), [continuity ledger](../film-framework/templates/continuity-ledger.md) and [sound event](../film-framework/templates/sound-event.md). Before selecting references, apply [reference authority and transitions](../film-framework/procedures/reference-authority-and-transitions.md) and fill its [reference plan](../film-framework/templates/reference-plan.json).

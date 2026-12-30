@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { artifact, inside } from './paths.mjs';
+import { validRehearsal } from '../film-request-preflight/rehearsal.mjs';
 
 const [outDir, name, flag] = process.argv.slice(2);
 const die = (m) => { console.error(`save: ${m}`); process.exit(1); };
@@ -162,6 +163,11 @@ function check(v) {
   if (name === 'review') checkReview(v);
   if (name === 'release' && v.verdict === 'RELEASE') checkRelease(v);
   if (name === 'grill' && v.verdict === 'READY' && serious(v)) die('grill: READY cannot carry a blocker or major finding');
+  if (v.verdict === 'READY' || v.verdict === 'RELEASE') {
+    let valid;
+    try { valid = validRehearsal(read('load.json')); } catch { die('cannot read request or rehearsal evidence safely; BLOCKED and HOLD'); }
+    if (!valid) die('check the loaded request and rehearsal pin or exception; CHANGES for missing staging, BLOCKED for unverifiable evidence, HOLD either way');
+  }
   return v;
 }
 

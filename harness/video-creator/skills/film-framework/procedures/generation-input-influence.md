@@ -14,6 +14,24 @@ Always do a short check before the first generation and each changed request, an
 
 Scope each check to the requested modality and film policy. For example, a film's policy may keep exact dialogue, causal sound and NO BACKGROUND MUSIC. in video; a separate score request keeps its own music brief, and a static image does not acquire speech or motion obligations. Mark a genuinely inapplicable item with a reason. Production HOLD remains HOLD; separately authorized and independently reviewed diagnostic exceptions retain their stated limitations and never become production qualification.
 
+## Check supplied pictures
+
+In both the Grill and the independent pre-submit review, read `preflight.json` and reconcile [the picture list](reference-authority-and-transitions.md#trace-supplied-pictures) with every actual image slot, including custom mappings. Inspect the supplied files at useful resolution only at the recorded path for a unique exact pointer in `load.json` with state `match`. Never follow links or open a source label as a path. Check role, dimensions, edits and ancestry against the plan and available evidence. A hash confirms bytes alone. Exclude audio, instructions and local comparison pins.
+
+Report verified slots in `checked` and gaps in `notChecked`. An absent advisory (including older requests), `unavailable`, or a partial list leaves coverage unknown. Do the same manual check even then. Check `empty` against the packet and investigate `incomplete` rows by zero-based `unverified` index. Even `mixed` and `originals` describe only declared pictures. For a generated-only warning or an all-derived set found manually, request a clean anchor in the intended light or document why the team chose to carry the look forward. Preserve all existing review and authority rules. The advisory alone neither permits nor forbids spending.
+
+## Compare the returned look
+
+At matched entry, action and exit moments, compare the same face and set areas in the returned clip, approved look and previous accepted clip. Check whether eyes and expression remain readable and whether folds or other shadow detail have merged. Cite pointers, times, framing and intended light changes. Mark missing comparisons unknown.
+
+For a repeatable offline check on comparable SDR frames, use the same range, colour conversion and framing. For each trusted local still, replace the example rectangle (width, height, left, top) with the same aligned shadow patch and record it with the result.
+
+```sh
+ffmpeg -v error -nostdin -i frame.png -map 0:v:0 -vf "crop=64:64:80:40,format=yuv444p,signalstats,metadata=print:file=-" -frames:v 1 -f null -
+```
+
+Read YAVG and the YMIN to YMAX span in 8-bit luma codes (0–255, nominal limited range 16–235). A darker mean with a shrinking span invites a closer look. Motion, compression and range or transfer differences can change these numbers. They establish neither cause nor a quality threshold. Judge deliberate light changes against the brief and visible detail.
+
 ## Inspect the actual packet
 
 Read the files and settings actually supplied, not just their labels or an earlier plan. Record a short input-influence note with these fields for each relevant item: exact path/hash and source epoch; intended role and authority; influence it may exert; conflict or uncertainty; retain, omit, replace with an already authorized source, or defer. Pair each diagnosis with retained evidence and a bounded hypothesis.

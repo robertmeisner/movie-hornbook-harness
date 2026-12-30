@@ -247,17 +247,19 @@ test('save: a saved record is never overwritten, and --check applies the same ru
 });
 
 test('save: READY carries no blocker or major finding', () => {
-  const dir = tmp('grill');
+  const dir = releaseDir('grill', { grill: null });
   const grill = (findings) => ({ verdict: 'READY', findings, checked: [], notChecked: [] });
   refused(save(dir, 'grill', grill([{ id: 'G1', severity: 'major', where: 'x', text: 'x' }])), /READY cannot carry/);
   refused(save(dir, 'grill', grill([{ id: 'G1', severity: 'blocker', where: 'x', text: 'x' }])), /READY cannot carry/);
-  saved(save(dir, 'grill', grill([{ id: 'G1', severity: 'note', where: 'x', text: 'x' }])));
+  saved(save(dir, 'grill', grill([{ id: 'G1', severity: 'note', where: 'x', text: 'x' }]), { cwd: records }));
 });
 
 // An artifacts folder as the release step finds it.
-function releaseDir(label, { grill = 'READY', preflight = { declared: true, ok: true }, pins = ['match'] } = {}) {
+function releaseDir(label, { grill = 'READY', preflight = { declared: true, ok: true }, pins = ['match'], cwd = records } = {}) {
   const dir = tmp(label);
-  writeJson(path.join(dir, 'load.json'), { pinned: pins.map((state, i) => ({ path: `in/${i}.png`, sha256: 'a'.repeat(64), state })), jev: { enabled: true } });
+  const request = 'request.json';
+  writeJson(path.join(cwd, request), { rehearsal: { exception: 'flat-graphic', reason: 'Only the title card lettering changes.' } });
+  writeJson(path.join(dir, 'load.json'), { request, requestSha256: sha(path.join(cwd, request)), pinned: pins.map((state, i) => ({ path: `in/${i}.png`, sha256: 'a'.repeat(64), state })), jev: { enabled: true } });
   if (preflight) writeJson(path.join(dir, 'preflight.json'), preflight);
   if (grill) writeJson(path.join(dir, 'grill.json'), { verdict: grill, findings: [], checked: [], notChecked: [] });
   return dir;
@@ -265,6 +267,97 @@ function releaseDir(label, { grill = 'READY', preflight = { declared: true, ok: 
 const AUTHORITY = 'reports/clip/owner-authority.json';
 const release = (over = {}) => ({ verdict: 'RELEASE', findings: [], authority: AUTHORITY, checked: [], notChecked: [], ...over });
 const saveRelease = (dir, value) => save(dir, 'release', value, { cwd: records });
+
+test('save: generated rehearsal gates READY and RELEASE on save and recheck without a project script', () => {
+  const cwd = scratchRepo('rehearsal');
+  writeJson(path.join(cwd, AUTHORITY), { call: 'one' });
+  const request = path.join(cwd, 'att/run/request.json');
+  const plan = path.join(cwd, 'plan.txt');
+  fs.writeFileSync(plan, 'Camera at 2 m above a 1 m wall.');
+  const proof = { path: 'plan.txt', sha256: sha(plan), question: 'Can we see across?', result: 'The lens clears the wall.', reviewer: 'editor' };
+  const exception = { exception: 'no-scene', reason: 'Standalone dialogue for the radio track.' };
+  const ready = { verdict: 'READY', findings: [] };
+  const decisions = [['grill', ready], ['release', release()]];
+  function prepare(value) {
+    const dir = tmp('preflight');
+    writeJson(request, value);
+    saved(node([LOAD, dir, 'att'], { cwd }));
+    saved(node([PREFLIGHT, dir], { cwd }));
+    return dir;
+  }
+  const check = (dir, name) => node([SAVE, dir, name, '--check'], { cwd });
+  const old = prepare({ inputs: [] });
+  for (const [name, value] of decisions) {
+    refused(save(old, name, value, { cwd }), /rehearsal/);
+    writeJson(path.join(old, name + '.json'), value);
+    refused(check(old, name), /rehearsal/);
+  }
+  for (const verdict of ['CHANGES', 'BLOCKED']) {
+    const dir = prepare({});
+    saved(save(dir, 'grill', { verdict, findings: [] }, { cwd }));
+    saved(save(dir, 'release', release({ verdict: 'HOLD' }), { cwd }));
+    for (const [name] of decisions) saved(check(dir, name));
+  }
+  for (const rehearsal of [null, { ...exception, exception: 'other' }, { ...exception, reason: ' ' },
+    { ...proof, ...exception }, { ...proof, reviewer: false }, { ...proof, result: '' }, { ...proof, question: [] },
+    { ...proof, sha256: '0'.repeat(64) }, { ...proof, path: '../plan.txt' }]) {
+    refused(save(prepare({ kind: 'generated', rehearsal }), 'grill', ready, { cwd }), /rehearsal/);
+  }
+  for (const rehearsal of [exception, proof]) {
+    const dir = prepare({ kind: 'generated', rehearsal });
+    for (const [name, value] of decisions) {
+      saved(save(dir, name, value, { cwd }));
+      saved(check(dir, name));
+    }
+    if (rehearsal === proof) {
+      const file = path.join(dir, 'load.json');
+      const load = JSON.parse(fs.readFileSync(file));
+      const [pin] = load.pinned;
+      for (const change of [{ pointer: '/inputs/0' }, { path: 'elsewhere' }, { actualSha256: '0'.repeat(64) }]) {
+        writeJson(file, { ...load, pinned: [{ ...pin, ...change }] });
+        refused(check(dir, 'grill'), /rehearsal/);
+      }
+      writeJson(file, load);
+      fs.appendFileSync(plan, ' changed');
+    } else fs.appendFileSync(request, ' ');
+    for (const [name, value] of decisions) {
+      refused(check(dir, name), /rehearsal/);
+      fs.unlinkSync(path.join(dir, name + '.json'));
+      refused(save(dir, name, value, { cwd }), /rehearsal/);
+      writeJson(path.join(dir, name + '.json'), value);
+    }
+  }
+});
+
+test('save: duplicate rehearsal or kind keys invalidate positive decisions', () => {
+  const cwd = scratchRepo('duplicate-keys');
+  writeJson(path.join(cwd, AUTHORITY), { call: 'one' });
+  const fields = '"exception":"no-scene","reason":"Standalone dialogue for the radio track."';
+  const row = `"rehearsal":{${fields}}`;
+  const control = JSON.stringify({
+    notes: [{ kind: 'one', rehearsal: null }, { kind: 'two', rehearsal: '}"rehearsal":{' }],
+    rehearsal: JSON.parse(`{${fields}}`),
+  });
+  for (const raw of [
+    `{"rehearsal":null,${row}}`,
+    `{"rehears\\u0061l":null,${row}}`,
+    `{"rehearsal":{"exception":"other",${fields}}}`,
+    `{"rehearsal":{"reason":"",${fields}}}`,
+    `{"kind":"render","kind":"generated",${row}}`,
+    control,
+  ]) {
+    const dir = tmp('duplicate-keys');
+    fs.writeFileSync(path.join(cwd, 'att/run/request.json'), raw);
+    saved(node([LOAD, dir, 'att'], { cwd }));
+    saved(node([PREFLIGHT, dir], { cwd }));
+    const expect = raw === control ? saved : result => refused(result, /rehearsal/);
+    for (const [name, value] of [['grill', { verdict: 'READY', findings: [] }], ['release', release()]]) {
+      expect(save(dir, name, value, { cwd }));
+      if (raw !== control) writeJson(path.join(dir, name + '.json'), value);
+      expect(node([SAVE, dir, name, '--check'], { cwd }));
+    }
+  }
+});
 
 test('save: RELEASE needs authority, a READY Grill, a passing or undeclared preflight and every pin matching', () => {
   const ok = releaseDir('release-ok');
@@ -363,7 +456,7 @@ test('save: stored citations name exactly the checked records, including on read
   fs.symlinkSync(other, path.join(cwd, ' reports'), 'junction');
   const { dir, all } = reviewDir('heard', { audio: true });
   for (const [kind, field, out, value] of [
-    ['release', 'authority', releaseDir('owner'), release()],
+    ['release', 'authority', releaseDir('owner', { cwd }), release()],
     ['review', 'listening', dir, review({}, all)],
   ]) {
     const rel = `reports/./clip/${field} record.json`;

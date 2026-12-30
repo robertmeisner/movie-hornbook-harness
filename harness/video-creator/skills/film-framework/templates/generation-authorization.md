@@ -2,6 +2,7 @@
 
 Status: dry-run-only | authorized-for-specified-execution | expired | exhausted (for an image packet this line keeps its prepared value and is never edited; the packet index that the project's binding skill names holds current status)
 Owner instruction/decision: <retained evidence; none means dry run only>
+Generated request [rehearsal](../../shot-previsualization/SKILL.md#record-the-rehearsal) or justified exception (separate from spend authority and provider payload): <request path and review result>
 Film and exact asset IDs: <scope>
 Tool/model/profile and evidence date: <known capability source>
 Action and allowed uploaded references: <specific files/IDs with rights qualification>

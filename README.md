@@ -346,7 +346,11 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.39 uses Hornbook 0.12.864.** When an ordinary workflow step starts a new Codex session, it stays out of your chat list. Your own conversations and earlier visible sessions stay listed, even when a step resumes one. Hornbook keeps the session IDs and logs.
+**Movie Harness 0.3.40 uses Hornbook 0.12.864.** Already planned a scene you have yet to generate? Keep it in draft. Show and review a matching local rehearsal without AI. Reuse an accurate one or build in 3D where space matters. Check heights, distances, direction and lines of sight against the plan. Add the [rehearsal record or a justified exception](harness/video-creator/skills/shot-previsualization/SKILL.md#record-the-rehearsal) to the current request, outside the provider payload. Run a fresh `film-request-preflight` before any call, even without a project script. Resolve gaps and check owner authority separately. Leave past requests and reviews intact. Never invent retrospective evidence.
+
+If every reference picture comes from earlier generated clips, look for a warning in `preflight.json`. Earlier errors can carry into the next shot. Check the [picture plan](harness/video-creator/skills/film-framework/procedures/generation-input-influence.md) against approved sources. The warning advises the reviewers and grants no permission.
+
+Since 0.3.39, when an ordinary workflow step starts a new Codex session, it stays out of your chat list. Your own conversations and earlier visible sessions stay listed, even when a step resumes one. Hornbook keeps the session IDs and logs.
 
 To resume an eligible run, use `hb run --resume <run-id> --as <you>`. Open the run in `hb ui` to read the step logs. If Codex refuses to hide a session or Hornbook cannot prepare the launcher, you will see a warning and the session can appear in the list. [How Hornbook handles the Codex chat list](https://github.com/robertmeisner/hornbook/blob/0.12.864/docs/guide/codex-chat-list.md).
 
@@ -423,7 +427,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.39` is checked with Hornbook `0.12.864`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.40` is checked with Hornbook `0.12.864`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -473,7 +477,7 @@ Task numbers such as MHH-60 and some commit IDs in these pages belong to a priva
 
 The development project uses `git:robertmeisner/hornbook@0.12.864//profiles/default` at commit `7c5960fa09257bc8880722b5dd264a70163d5a44`. The movie profile uses `git:robertmeisner/hornbook@0.12//profiles/default` so each movie can keep its own locked version.
 
-Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and to 0.12.658 in 0.3.1 and to 0.12.687 in 0.3.7 and to 0.12.818 in 0.3.31 and to 0.12.835 in 0.3.33. Version 0.3.34 used 0.12.841 and 0.3.35 used 0.12.854. Versions 0.3.36 through 0.3.38 used 0.12.855. Version 0.3.39 uses 0.12.864. An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
+Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and to 0.12.658 in 0.3.1 and to 0.12.687 in 0.3.7 and to 0.12.818 in 0.3.31 and to 0.12.835 in 0.3.33. Version 0.3.34 used 0.12.841 and 0.3.35 used 0.12.854. Versions 0.3.36 through 0.3.38 used 0.12.855. Versions 0.3.39 and 0.3.40 use 0.12.864. An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
 
 </details>
 

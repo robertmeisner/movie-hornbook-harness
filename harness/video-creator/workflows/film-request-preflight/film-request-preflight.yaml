@@ -66,6 +66,8 @@ nodes:
       Read $ARTIFACTS_DIR/load.json and $ARTIFACTS_DIR/preflight.json, then the request load.json names. Read only sources whose exact pointer in load.json has state "match", using the recorded path. Never follow links. Leave other sources unopened and list the missing evidence in notChecked. A pinned file whose state is not "match", or a failed project preflight, is at least a major finding.
 
       Apply the installed skills: .agents/skills/prompt-engineering/SKILL.md, .agents/skills/storyboard-and-continuity/SKILL.md and .agents/skills/film-framework/procedures/generation-input-influence.md (on Claude, the same paths under .claude/skills/). Check that:
+      - for generated requests (including omitted kind), follow shot-previsualization/SKILL.md under "Record the rehearsal". Inspect the shown local non-AI rehearsal at /rehearsal and its question, result and reviewer against the actual plan. Compare height, distance, direction and visibility through the move. For an exception verify its specific reason against the requested work and any cited waiver. A label cannot excuse new staging. Record evidence or gaps. Missing or contradictory staging needs CHANGES, unverifiable essential evidence needs BLOCKED. Both require HOLD;
+      - inspect preflight.json for warnings about pictures taken from earlier clips. Check the picture plan against generation-input-influence even without a warning;
       - every spoken line matches the source text exactly and is bound to its actor and approved voice sample;
       - the causal beats follow the source order: cause before reaction, permission before action, travel before arrival;
       - for a look, point or reveal that carries the story, apply film-framework/procedures/sightlines.md in the same skills folder. Find the intended target and required or forbidden views in the request or pinned sources. Check heading, gaze, camera, windows, obstructions and the next view in the actual supplied rehearsal and references. Check the moving interval as well as cut boundaries. Record evidence in checked and gaps in notChecked. A material contradiction needs CHANGES. If essential evidence cannot be inspected return BLOCKED. Neither can be READY;
@@ -77,7 +79,7 @@ nodes:
       List in checked what you verified and in notChecked what you could not verify. READY carries no blocker or major finding. Do not edit any file, call any generation or upload service, or run the project's executor.
 
   - id: save-grill
-    # hb:about Saves the independent reviewer's verdict and findings once they pass a form check. It refuses an output with the wrong shape or a READY that carries a blocker or major finding; otherwise it writes grill.json and never overwrites it.
+    # hb:about Saves the independent reviewer's verdict and findings once they pass a form check. It refuses an output with the wrong shape or a READY with a blocker, major finding or invalid generated request rehearsal record; otherwise it writes grill.json and never overwrites it.
     # hb:lane Grill
     depends_on: [grill]
     bash: |
@@ -118,6 +120,8 @@ nodes:
       You have no earlier context. You did not prepare this request and you did not grill it. You give the pre-submit release review of the exact request; you release nothing yourself.
 
       Read $ARTIFACTS_DIR/load.json, $ARTIFACTS_DIR/preflight.json, $ARTIFACTS_DIR/grill.json and the request. Open a pinned input only at the path recorded for its exact pointer in load.json in state "match". Never follow links. Report missing evidence without opening it and return HOLD. Use the release-delivery and asset-production skills installed under .agents/skills/ (on Claude, .claude/skills/). Check that:
+      - independently repeat the generated request rehearsal check in shot-previsualization/SKILL.md, including omitted kind. Inspect the matching local non-AI rehearsal against the plan for height, distance, direction and visibility, or verify the specific exception applies to this exact request. HOLD on gaps, contradictions or unverifiable evidence. Save and recheck verify fields and current bytes only. Neither rehearsal nor exception grants authority;
+      - inspect preflight.json for warnings about pictures from earlier clips and check the picture plan per film-framework/procedures/generation-input-influence.md;
       - the request names the owner's recorded authority for this exact call, and the call stays inside its cap, attempt count and retry limit; set authority to exactly the authority record's path relative to the repository root, with no other text, or to "none found";
       - every image and audio input is the exact pinned file with a matching SHA-256;
       - no credential, token, key, cookie or private URL appears in the request or prompt;
@@ -127,7 +131,7 @@ nodes:
       HOLD on a package.json error, an invalid film:preflight declaration or a failed validator. HOLD whenever authority is missing or unclear, a pinned file does not match, or a Grill blocker or major finding is open. The save step refuses a RELEASE unless it carries no blocker or major finding, authority is a relative path that names an existing file inside the repository (free text, "none found", a folder, an absolute path or a missing file is refused), grill.json has verdict READY, preflight.json shows the project preflight ok or not declared, and every pinned file in load.json is in state "match"; HOLD then applies. RELEASE still grants nothing: the owner's recorded authority does. Do not edit any file, call any generation or upload service, or run the project's executor.
 
   - id: save-release
-    # hb:about Saves the release review after checking it against the run's own records. It refuses a RELEASE unless the review has no blocker or major finding, the authority it names is an existing file in the repository, the saved Grill is READY, the project preflight is ok or not declared and every pinned file matches; a HOLD needs only the right shape. It writes release.json and never overwrites it.
+    # hb:about Saves the release review after checking it against the run's own records. It refuses a RELEASE unless the review has no blocker or major finding, the authority it names is an existing file in the repository, the saved Grill is READY, the project preflight is ok or not declared and every pinned file matches. Generated requests also need a verified rehearsal record or exception. A HOLD needs only the right shape. It writes release.json and never overwrites it.
     # hb:lane Release review
     depends_on: [release]
     bash: |

@@ -13,6 +13,23 @@ Use this before choosing images or compiling a shot request. Fill [reference-pla
 
 Record camera/place changes separately from `chronologyEpochFrom`/`To`. A cut or another location alone does not reset chronology or excuse a changed holder, duplicate prop or unexplained arrival. A genuinely new time sequence needs the reviewed transition; a label alone proves nothing. Establish travel/preparation before arrival/test. A continuous action may have an authored camera cut without restarting that action from a storyboard pose.
 
+## Trace supplied pictures
+
+Keep an approved, unfiltered original for each key character and set in the intended light. Use the accepted previous frame for pose and continuity. Compare it to the original before carrying its colour forward. Make corrections from the clean source to avoid repeatedly grading a copy. Pin comparison material separately when it stays local.
+
+In the plan, map each supplied picture's `requestPin` to the exact `load.json` pointer of its existing `{ path, sha256 }` pin. For example, with the supplied portrait and crop pinned in that order under `inputs`, copy this optional top-level field into the saved `request.json` only. Keep it out of the provider payload.
+
+```json
+{
+  "referencePictures": [
+    { "pin": "/inputs/0", "role": "identity", "source": "approved portrait A", "generations": 0, "width": 1200, "height": 1600, "transforms": [] },
+    { "pin": "/inputs/1", "role": "continuity", "source": "portrait A via take 1 and take 2 frame 18", "generations": 2, "width": 640, "height": 480, "transforms": ["crop 640x480 at 80,40", "warm grade v1"] }
+  ]
+}
+```
+
+List only pictures actually supplied. Give each a role, a traceable source including take and frame where relevant, final pixel dimensions and ordered edits (crop, resize, filter or grade, with settings). Use `[]` for no edits. Count generated clip steps from original art (zero) in whole numbers. Extracting, filtering or cropping a frame keeps its count. Zero alone says nothing about approval or filtering. Use `null` for any unknown field, including uncertain ancestry. Keep the row. Use an empty picture list only for a request with no pictures.
+
 ## Assign authority by aspect
 
 | Reference role | Binding information | Allowed flexibility |
