@@ -109,7 +109,7 @@ Settings are the owner's: ask, for example for `hb task set parallel.max <n>`. O
 
 ### Landings
 
-A pump with `--land` waits a short while for a task that is almost ready, lands what is ready together and drops a landing whose check fails. Do not land by hand beside it without a reason. Step in when:
+On origin, when no pump runs, start one before you land by hand: `hb pump --as <you> --land --continuous --detach`. Without `--land` it lands nothing, without `--continuous` it ends at its cycle limit, without `--detach` it ends with the chat; after an update it goes on only once you have run `hb start`. A pump with `--land` waits a short while for a task that is almost ready, lands what is ready together and drops a landing whose check fails. Do not land by hand beside it without a reason. Step in when:
 
 1. A task has to land now: land it yourself, since a landing by hand never waits.
 2. The pump asks for something in a `NEEDS COORDINATOR:` line, such as a failed check or a recheck.
@@ -144,7 +144,7 @@ Advice only: nothing is refused for it; review and every required check stay.
 
 When a flaw in accepted work, found at the acceptance look or later, gets a repair task of its own, link it when you file it: `hb task fixes <repair id> <repaired id> "<what was found>" --as <you>`. Only this record counts, never a line typed by hand; `hb metrics` reads it.
 
-Keep a large file worth keeping that is no deliverable, such as a render Git ignores, with `hb store put <file>`, then write the hash it prints in a tracked file or on the task.
+Keep a large file worth keeping that is no deliverable, such as a render Git ignores, with `hb store put <file>`, then write the hash it prints in a tracked file or on the task. A delivered result that must stay outside Git is reviewed and accepted by that hash: `hb guide results-outside-git`.
 
 ### Checks
 

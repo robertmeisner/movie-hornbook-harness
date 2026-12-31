@@ -1,6 +1,6 @@
 # Where each statement of the website comes from
 
-A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.873 (commit `639e27bf`). The other files are in this repository, and `npm test` looks for the quoted words in them.
+A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.879 (commit `1c912882`). The other files are in this repository, and `npm test` looks for the quoted words in them.
 
 ## Opening
 
@@ -40,6 +40,21 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 |  | docs/harbour/README.md | Use the supplied clip and program to turn the keeper's glove red |
 | There are terms for the film | docs/harbour/showcase/README.md | says what you may do with them |
 
+## Try the film checks
+
+| On the page | Proof | Words there |
+|---|---|---|
+| Stop a first watch before the answer | harness/video-creator/skills/film-framework/procedures/viewer-findings.md | Start at the beginning and stop just before the decision. Exclude the first frame, sound or caption that reveals the choice. |
+| Keep the first account separate from prompts | harness/video-creator/skills/film-framework/procedures/viewer-findings.md | Save the spontaneous account before any targeted question. |
+| Find the repair in the revised film | harness/video-creator/skills/film-framework/procedures/viewer-findings.md | Mark fixed only when the change is in the actual revised assembly with a linked explanation. Fixed awaits review. |
+| Check the repair in context | harness/video-creator/skills/film-framework/procedures/viewer-findings.md | both joins and adjacent shots in the revised assembly for the original symptom and new problems |
+| Try a phone crop with captions and controls | harness/video-creator/skills/edit-and-conform/phone-check.md | Reproduce the destination crop at the intended small display size. Include the actual captions, controls and other overlays. |
+| Read while the action moves | harness/video-creator/skills/edit-and-conform/phone-check.md | Play through at normal speed with sound, then muted, each with its intended captions. |
+| Check when the word helps | harness/video-creator/skills/edit-and-conform/phone-check.md | Check when the cue first becomes readable, how long it stays clear and whether it arrives too late to guide the eye. |
+| Follow a cue after a recut | harness/video-creator/skills/local-film-review/review.md | Never match by title, reuse the old time or clip the card to fit. |
+| Match the action across angles | harness/video-creator/skills/situational-continuity/history.md | Compare every pose across the whole shared interval, including the first reaction and any further overlap. |
+| Follow an object through a cut | harness/video-creator/skills/film-framework/procedures/viewer-findings.md | from last visible state through cause, contact, travel and release to the next visible state |
+
 ## Your part, the agents’ part
 
 | On the page | Proof | Words there |
@@ -58,6 +73,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Agents track who holds what, where the light comes from | profiles/movie/hornbook.json | Track object ID, look, holder, place, support, pose, damage, count, attachments, visibility at shot entry, key beats, exit, across scenes, even hidden |
 |  | profiles/movie/hornbook.json | before generation lock characters, costumes, props, geography, light, voices, chronology |
 | The work happens in the conversation; Hornbook’s page shows the tasks | hornbook:README.md | `hb ui`, a read-only page with a view for tasks, runs, documents, decisions, metrics and setup |
+| The picture shows the list layout of Tasks | hornbook:docs/guide/ui-tasks.md | its list layout and a task's stable address |
 | The picture of that page: a real picture of the running app with six invented tasks | made here | pictures/app.py and pictures/tasks.json, in a new project with Movie Harness 0.3.23; no workflow has worked on these tasks |
 | Whoever made a shot does not review it | profiles/movie/hornbook.json | never review or accept output you requested or generated |
 |  | harness/video-creator/skills/independent-review/SKILL.md | If you authored or directed the change, disclose it and obtain another reviewer |

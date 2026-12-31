@@ -3,7 +3,7 @@ import { NORMATIVE_SECTIONS, REQUIRED_ROLES, SECTIONS, STATUSES, canonical, norm
 import { isId } from './cache.mjs';
 import { HANDOVER_ROLES, handoverProblems, recordTasks, SELECTION_RECORD, HANDOVER_TYPES, OPEN_HANDOVERS } from './handover.mjs';
 import { git, gitEnv } from './ledger.mjs';
-import { commitList, groupable, patchGroup, patchId as computePatchId } from './patch-id.mjs';
+import { commitList, groupable, patchGroup, patchId as computePatchId, sameChanges } from './patch-id.mjs';
 import { fastLaneDiff, selectedLane } from './fast-lane.mjs';
 import { originRoute, workflowRef } from './remotes.mjs';
 import { fileListProblems } from './evidence.mjs';
@@ -890,6 +890,10 @@ function pointRead(model, requests, lenient) {
   const keep = (key, value) => { memo.set(key, value); model.ask?.store?.remember(key, value); };
   const todo = [...new Map(requests.filter((q) => pointKnown(model, q) === undefined).map((q) => [pointKey(q.kind, q.commit, q.id, q.file), q])).values()];
   const results = todo.length ? model.point.read(todo, { lenient }) : [];
+  // Requests share texts, so what a text decides is worked out once.
+  const once = (work) => { const known = new Map(); return (x) => { if (!known.has(x)) known.set(x, work(x)); return known.get(x); }; };
+  const defaultsOf = once((config) => { try { return roleDefaults(new Map([['config.yml', config ?? '']])); } catch { return {}; /* invalid defaults confer no authority */ } });
+  const versionOf = once(taskVersion);
   todo.forEach((q, i) => {
     const res = results[i];
     if (!res) return;
@@ -901,10 +905,9 @@ function pointRead(model, requests, lenient) {
       if (lenient || model.pointLenient || q.kind === 'v') return;
       throw new Error(`cannot parse the task file of ${q.id} at ledger commit ${q.commit}`);
     }
-    let defaults = {};
-    try { defaults = roleDefaults(new Map([['config.yml', res.config ?? '']])); } catch { /* invalid defaults confer no authority */ }
+    const defaults = defaultsOf(res.config);
     keep(pointKey('o', q.commit, q.id, q.file), res.task ? ownerOf({ defaults }, res.task) : '');
-    keep(pointKey('v', q.commit, q.id, q.file), res.task ? taskVersion(res.task) : null);
+    keep(pointKey('v', q.commit, q.id, q.file), res.task ? versionOf(res.task) : null);
   });
 }
 
@@ -926,10 +929,11 @@ function pointPrefetch(model) {
       if (!r.commit) continue;
       const owner = appointments.some((a) => a.delegate === r.actor?.id && (a.scope === '*' || a.scope === id) && a.order < r.order);
       const version = r.type === 'owner-decision' && r.outcome === 'accept' && r.taskVersion === undefined;
-      if (owner || version) requests.set(`${r.commit}:${id}`, { kind: owner ? 'o' : 'v', commit: r.commit, id, file: task.file });
+      if (owner || version) requests.set(`${r.commit}:${id}`, { kind: owner ? 'o' : 'v', commit: r.commit, id, file: task.file, order: r.order });
     }
   }
-  pointRead(model, [...requests.values()], true);
+  // In ledger order, neighbours share most objects: git took 12 to 14 s so, and 39 s in the order of the commit ids.
+  pointRead(model, [...requests.values()].sort((a, b) => a.order - b.order), true);
 }
 
 function pointAnswer(model, q) {
@@ -1229,12 +1233,21 @@ const REPAIR_ROUTE = (id) => `; repair them with hb run hornbook-task --task ${i
 export const OWED_REPAIR = 'accepted findings need independent repair evidence';
 
 // A REVIEW task whose only VERIFY gap is owed repair evidence, with no finding left to weigh: its next step is the repair
-// build, a hornbook-task run on its branch (DH-1705). `status` is the derived task status (hb task status --json).
+// build, a hornbook-task run on its branch (DH-1705). One more gap may stand beside it for a finding not kept: a head no
+// review covers, while it is the commit at which the claim began. Claiming landed work moves the branch there, and the
+// repair changes it anyway (DH-3115). `status` is the derived task status (hb task status --json).
 export const repairDue = (status) => {
   const reasons = status?.gates?.find((g) => g.into === 'VERIFY')?.reasons ?? [];
+  const owed = (r) => r.startsWith(`${OWED_REPAIR}: `);
+  const start = status?.claim?.baseline;
+  const untouched = !!start && start === status.inputs?.taskBranch && !!status.open?.owed?.some((e) => !e.kept);
   return status?.stage === 'REVIEW' && !status.open?.task?.length && !status.open?.code?.length
-    && reasons.length > 0 && reasons.every((r) => r.startsWith(`${OWED_REPAIR}: `));
+    && reasons.some(owed) && reasons.every((r) => owed(r) || (untouched && r === headUncovered(start)));
 };
+const headUncovered = (head) => `task branch head ${head.slice(0, 12)} is not covered by a review or recheck`;
+// Whether a due repair has a finding of this change of hands in it, so the build comes next and not the check of a kept
+// defect: the claimant starts it, and without a claim an agent who may build takes the task over first (DH-3115).
+export const repairNext = (d) => d.condition !== 'PAUSED' && repairDue(d) && d.open.owed.some((e) => !e.kept);
 // A released task whose finished work lacks only the confirmation of a defect kept from an earlier change of hands: an
 // agent may take it over like a READY one, and its next step is the independent check (DH-3087).
 export const confirmationDue = (d) => !d.claim && d.condition !== 'PAUSED' && repairDue(d) && d.open.owed.every((e) => e.kept);
@@ -1325,10 +1338,14 @@ export function asker(repo, store = memoryStore()) {
   let expected = () => [];
   let deliveries;
   let groups;
+  // The ranges that make the same change, by each of them (DH-3124).
+  let alike;
+  const sameAs = (r) => alike?.get(r.join(':')) ?? [r];
   let size = 32;
   const tried = new Set();
   // The id of a..b, computed with the ids of the deliveries still to come and remembered with them, or undefined. A range is
-  // tried in one group only, so what fails there costs one more process, not one per question.
+  // tried in one group only, so what fails there costs one more process, not one per question. One range stands for all
+  // with the same change, and its id is remembered for each.
   const grouped = (kind, a, b) => {
     const list = commits();
     const fits = ([x, y]) => !tried.has(`${x}:${y}`) && list.has(x, y);
@@ -1336,19 +1353,23 @@ export function asker(repo, store = memoryStore()) {
     deliveries ??= expected().map(({ reviewedHead, range }) => [
       [store.answer(`m:${range.base}:${reviewedHead}`) ?? list.mergeBase(range.base, reviewedHead), reviewedHead], [range.base, range.head]]);
     const known = (of, [x, y]) => store.answer(`${of}:${x}:${y}`);
-    const batch = new Map([[`${a}:${b}`, [a, b]]]);
-    for (const pair of deliveries) {
-      if (batch.size >= size) break;
+    const due = [[a, b], ...deliveries.flatMap((pair) => {
       // The context ids are asked only where the first ids differ (samePatch).
       const [x, y] = pair.map((r) => known('p', r));
-      if (kind === 'q' && (!x || !y || x === y)) continue;
-      for (const r of pair) if (known(kind, r) === undefined && fits(r)) batch.set(r.join(':'), r);
+      return kind === 'q' && (!x || !y || x === y) ? [] : pair.filter((r) => known(kind, r) === undefined && fits(r));
+    })];
+    alike ??= sameChanges(repo, due, gitEnv());
+    const batch = new Map();
+    for (const r of due) {
+      if (batch.size >= size) break;
+      const first = sameAs(r)[0];
+      batch.set(first.join(':'), first);
     }
-    if (batch.size < 2) return undefined;
+    if (batch.size < 2 && sameAs([a, b]).length < 2) return undefined;
     const ranges = [...batch.values()];
     const ids = patchGroup(repo, ranges, gitEnv(), kind === 'q');
     size = ids ? Math.min(size * 2, 256) : 32;
-    ranges.forEach((r, i) => { if (ids?.[i]) store.remember(`${kind}:${r.join(':')}`, ids[i]); else tried.add(r.join(':')); });
+    ranges.forEach((range, i) => { for (const r of sameAs(range)) if (ids?.[i]) store.remember(`${kind}:${r.join(':')}`, ids[i]); else tried.add(r.join(':')); });
     return ids?.[0];
   };
   // The commits b reaches, read with one rev-list once b was asked about more than HISTORY_AFTER times; null before that
@@ -1616,7 +1637,8 @@ function carriedCode(model, id, { repo, base, head, tip }) {
 // `historical` derives one past ledger snapshot without reading current branch refs: dependencies stay active within
 // the snapshot, recorded receipt heads and pinned commit objects are checked when locally available, and missing local
 // commit objects are surfaced in `historicalGaps`.
-export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(), ledgerOnly = false, historical = false, probe = null } = {}) {
+// `apart` leaves the task's own dependencies out of the question; only the landed rule below asks that way (DH-3111).
+export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(), ledgerOnly = false, historical = false, probe = null, apart = false } = {}) {
   if (memo.has(id)) return memo.get(id);
   const task = model.tasks.get(id);
   if (!task) throw new Error(`no task ${id}`);
@@ -1872,7 +1894,7 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
   // The first task of an early start counts as met while it is at VERIFY, for the claim only (DH-2850).
   const dependencyReasons = (first) => {
     const reasons = [];
-    for (const dep of ledgerOnly ? [] : task.meta.dependencies ?? []) {
+    for (const dep of ledgerOnly || apart ? [] : task.meta.dependencies ?? []) {
       if (of('dependency-override', (r) => r.dependency === dep).length) continue;
       if (!model.tasks.has(dep)) { reasons.push(`dependency ${dep} does not exist`); continue; }
       if (model.parentLoops.has(id) && model.parentLoops.get(dep) === model.parentLoops.get(id)) { reasons.push(`dependency ${dep} is in a cycle`); continue; }
@@ -1883,10 +1905,17 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
     }
     return reasons;
   };
+  // Dependencies hold a task back only until it has landed: until it would be at ACCEPTANCE or DONE without them (DH-3111).
+  // Only a verify or direct record can bring it there. The memo of its own keeps that answer out of every other reading.
+  const holdingBack = (first) => {
+    const reasons = dependencyReasons(first);
+    return reasons.length && of('verify').length + of('direct').length
+      && landed(deriveTask(model, id, { repo, stack: new Set([...stack].filter((x) => x !== id)), historical, apart: true }).stage) ? [] : reasons;
+  };
   if (ok) {
     if (legacyAt('IMPLEMENTING') && held) ok = gate('IMPLEMENTING', [], { legacy: true });
     else {
-      const reasons = dependencyReasons(early?.task);
+      const reasons = holdingBack(early?.task);
       if (!held) reasons.push('no active claim');
       else {
         if (!held.legacy && !reaches(held.taskVersion)) reasons.push('the claim is for another version');
@@ -2017,7 +2046,7 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
       }
       const outstanding = branchRepairs.filter((r) => !r.repair);
       if (outstanding.length) reasons.push(`${OWED_REPAIR}: ${openText(outstanding)}${REPAIR_ROUTE(id)}`);
-      if (!ledgerOnly && taskHead && !headReviewed) reasons.push(`task branch head ${taskHead.slice(0, 12)} is not covered by a review or recheck`);
+      if (!ledgerOnly && taskHead && !headReviewed) reasons.push(headUncovered(taskHead));
     }
     ok = gate('VERIFY', reasons);
   }
@@ -2126,7 +2155,8 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
       // The decision's own owner when its receipt names one; otherwise the owner in force now.
       const judge = withOwner(model, task, decision);
       if (!roleHolder(delegations, 'owner', judge, decision?.order)) reasons.push(noOwner(model));
-      if (!decision) reasons.push('no owner acceptance');
+      // An unmet dependency informs whoever accepts; it does not hold the acceptance back.
+      if (!decision) reasons.push('no owner acceptance', ...dependencyReasons());
       else {
         if (decision.order <= verify?.order) reasons.push('the acceptance must follow its verify receipt');
         if (decision.verify !== verify?.file) reasons.push('the acceptance does not bind the current verify receipt');
@@ -2142,8 +2172,8 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
   }
   // A task delivered outside the workflows (hb task direct) skips the groom, the separate READY approval, the claim and
   // the run on its direct record, marked direct, while it still has a Description, settled material findings,
-  // repair evidence for every accepted one, its counted approving review, its dependencies landed and its head on the
-  // integration branch; otherwise its READY gate names what is missing. A later verify takes its place.
+  // repair evidence for every accepted one, its counted approving review and its head on the integration branch; otherwise
+  // its READY gate names what is missing, and its unmet dependencies too. A later verify takes its place.
   const direct = last(of('direct', (r) => reaches(r.taskVersion)));
   const directOn = !!direct && !(verify && verify.order > direct.order);
   // A sibling record's head lives only in the sibling checkout, so neither its branch nor its reach is read here (DH-1817).
@@ -2158,7 +2188,7 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
     historicalGaps.push('missing-branch-fact');
     return [];
   };
-  const directMissing = !directOn ? [] : [...directGaps(task, valid, new Set([...direct.implementers, ...implementers]), direct.range, settled, keptHere), ...dependencyReasons(),
+  const directMissing = !directOn ? [] : [...directGaps(task, valid, new Set([...direct.implementers, ...implementers]), direct.range, settled, keptHere), ...holdingBack(),
     ...(valid.some((r) => r.file === direct.review.receipt && approves(r)) ? [] : [`the review ${direct.review.receipt} no longer counts`]),
     ...directReach()];
   // Without the code the card names the stage: the gates up to it were passed where the code is.
@@ -2172,7 +2202,7 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
     for (const s of ['READY', 'IMPLEMENTING', 'REVIEW', 'VERIFY', 'ACCEPTANCE']) gates.push({ into: s, ok: true, reasons: [], direct: true });
     const decision = last(of('owner-decision', (r) => r.outcome === 'accept'));
     const judge = withOwner(model, task, decision);
-    const reasons = [...(roleHolder(delegations, 'owner', judge, decision?.order) ? [] : [noOwner(model)]), ...(!decision ? ['no owner acceptance'] : [
+    const reasons = [...(roleHolder(delegations, 'owner', judge, decision?.order) ? [] : [noOwner(model)]), ...(!decision ? ['no owner acceptance', ...dependencyReasons()] : [
       ...(decision.order <= direct.order ? ['the acceptance must follow its direct record'] : []),
       ...(decision.verify !== direct.file ? ['the acceptance does not bind the current direct record'] : []),
       ...(!holdsRole(delegations, 'owner', decider(decision), judge, decision.order) ? [`${decider(decision).id} is not the owner (${roleHolder(delegations, 'owner', judge, decision.order) || 'none named'}) or a delegate`] : []),
@@ -2190,9 +2220,11 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
   const imported = !!legacy && legacy.legacyStage !== 'IDEA';
   const worked = !!firstWork || imported;
   const stage = carded ?? (passed.length ? passed[passed.length - 1].into : worked || (!legacy && task.meta.status !== 'IDEA') ? 'REFINING' : 'IDEA');
-  let fastLane = null;
+  // The fast lane's facts need the task's whole diff and few readers show them, so the first read of the field works them
+  // out (DH-3124).
   const laneSettings = selectedLane(model.hb, selected);
-  if (!historical && selected?.attestation === 'observable' && laneSettings.enabled) {
+  const fastLaneFacts = () => {
+    if (historical || selected?.attestation !== 'observable' || !laneSettings.enabled) return null;
     // The task's own patch, as lane prep compares it: from the merge base of the reviewed head with the integration branch,
     // so a refresh merge adds none of main's files (DH-1106). An eligible attestation's base stays while both still hold
     // it, so the digest survives the integration push; before that push no common ancestor is newer than the merge base.
@@ -2204,10 +2236,10 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
     const attestation = last(of('fast-lane-diff', (r) => r.taskVersion === V && r.selection === selected.file && r.base === base && r.head === reviewedHead && r.digest === diff.digest && r.attestation === 'eligible' && (!diff.supportOver || (typeof r.reason === 'string' && !!r.reason.trim()))));
     // The limits in force travel with the lane, so a build can name them to its builder before it starts (DH-2003).
     const { maxFiles, maxLines, maxSupportFiles, maxSupportLines } = laneSettings;
-    fastLane = { selected: true, limits: { maxFiles, maxLines, maxSupportFiles, maxSupportLines }, eligible: !!attestation && !diff.reason && headReviewed, reason: diff.reason ?? (!attestation ? diff.supportOver ?? 'diff attestation missing or stale' : !headReviewed ? 'revision changed after review' : null), base, ...(!diff.reason && { digest: diff.digest }), ...(!diff.reason && !attestation && diff.supportOver && { attestable: true }),
+    return { selected: true, limits: { maxFiles, maxLines, maxSupportFiles, maxSupportLines }, eligible: !!attestation && !diff.reason && headReviewed, reason: diff.reason ?? (!attestation ? diff.supportOver ?? 'diff attestation missing or stale' : !headReviewed ? 'revision changed after review' : null), base, ...(!diff.reason && { digest: diff.digest }), ...(!diff.reason && !attestation && diff.supportOver && { attestable: true }),
       // The command that attests it, named only where it would not refuse: a reviewed open task at VERIFY with an attestable diff (DH-1717).
       ...(stage === 'VERIFY' && !closed && headReviewed && !diff.reason && !attestation && { next: `hb task fast-lane-diff ${id}` }) };
-  }
+  };
   // A claim's paths follow the counted path changes recorded after it; a role change moves no paths but still joins the
   // versions the walk crosses, so a path change after a role-only save is found. Every reader of the claim (who,
   // path-ownership, a later claim's overlap check, the shared-path notes) therefore sees the claim's current snapshot.
@@ -2253,7 +2285,7 @@ export function deriveTask(model, id, { repo, memo = new Map(), stack = new Set(
   // A task imported past IDEA was refined before its first receipt here, so none shows when that began.
   const inStage = closed ? null : stageSince(valid, stage, task.meta.created_date, imported ? null : firstWork);
   const pause = closed ? null : pauseOf(valid, paused);
-  const result = { id, roles, stage: closed ? CLOSED : stage, ...(closure && { closed: closure }), ...(regrill && { regrill }), ...(declined && { declined }), ...(inStage && { stageSince: inStage }), ...(pause && { paused: pause }), ...(groomHold && { groomHold }), ...(startHold && { startHold }), ...(landYes && { landYes }), ...(!closed && stage === 'VERIFY' && historyFetch && { historyFetch }), ...(groomedAt && { groomedAt }), condition: paused ? 'PAUSED' : task.meta.condition || null, version: V, gates, fastLane, claim: claim && summarizeClaim(claim, claimPaths(claim)), released: released && summarizeClaim(released, claimPaths(released)), superseded, ignored, batchBaseline, reviewedHead, inputs, open, ...(startedOn && { startedOn }), advice: taskAdvice, answered: taskAnswered, toRecheck, recheckExempt, repairs: directed ? repairs.filter((r) => r.repair) : repairs, parent, children: [], ...(rejection && { rejection }), ...(probe && { probe: probeResult }), ...(directed && { route: 'direct', direct: { receipt: direct.file, ...(direct.repository && { repository: direct.repository, integration: direct.integration }), range: direct.range, files: direct.files, implementers: direct.implementers, review: direct.review.receipt, checks: direct.checks, checksCommit: direct.checksCommit } }), ...(historical && historicalGaps.length && { historicalGaps: [...new Set(historicalGaps)] }) };
+  const result = { id, roles, stage: closed ? CLOSED : stage, ...(closure && { closed: closure }), ...(regrill && { regrill }), ...(declined && { declined }), ...(inStage && { stageSince: inStage }), ...(pause && { paused: pause }), ...(groomHold && { groomHold }), ...(startHold && { startHold }), ...(landYes && { landYes }), ...(!closed && stage === 'VERIFY' && historyFetch && { historyFetch }), ...(groomedAt && { groomedAt }), condition: paused ? 'PAUSED' : task.meta.condition || null, version: V, gates, get fastLane() { const value = fastLaneFacts(); Object.defineProperty(result, 'fastLane', { value, writable: true }); return value; }, claim: claim && summarizeClaim(claim, claimPaths(claim)), released: released && summarizeClaim(released, claimPaths(released)), superseded, ignored, batchBaseline, reviewedHead, inputs, open, ...(startedOn && { startedOn }), advice: taskAdvice, answered: taskAnswered, toRecheck, recheckExempt, repairs: directed ? repairs.filter((r) => r.repair) : repairs, parent, children: [], ...(rejection && { rejection }), ...(probe && { probe: probeResult }), ...(directed && { route: 'direct', direct: { receipt: direct.file, ...(direct.repository && { repository: direct.repository, integration: direct.integration }), range: direct.range, files: direct.files, implementers: direct.implementers, review: direct.review.receipt, checks: direct.checks, checksCommit: direct.checksCommit } }), ...(historical && historicalGaps.length && { historicalGaps: [...new Set(historicalGaps)] }) };
   // The direct command judges groom-settled findings by this same rule; not enumerable, so status output stays as it was.
   Object.defineProperty(result, 'settled', { value: (r, f) => settled(r, f) || isApplied(r, f) });
   // Its preflight asks for the unmet dependencies too, which the gates name only once READY is met.

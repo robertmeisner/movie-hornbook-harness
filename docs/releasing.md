@@ -15,8 +15,13 @@ This page is for the maintainers of this repository. Film projects do not need i
    of the updated source. Compare its `harness.lock.json` with the generated
    `hornbook.lock.json` and check the base against step 2. Bring back only
    the generated project lock. Keep the clean build cache from step 2 for preview.
-2. Before acceptance, record the exact integrated private commit, clean
-   0.3.45 build, both domain validations and all nine film rules below.
+2. Before acceptance of **every release**, even with no website diff, follow
+   the [website checklist](site/README.md#keep-it-true). Record the comparison,
+   gaps and decision in the release evidence. For 0.3.46 check the two patches
+   together against the actual page and its sources. Require independent
+   review of the whole batch, including the exercises and browser evidence.
+   Record the exact integrated private commit, clean
+   0.3.46 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as
@@ -26,7 +31,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb tools` and `hb validate` need no more than these.
    From its root,
    with empty task-owned `HB_HOME` and `ARCHON_HOME`, run `hb build --json` using
-   Hornbook `0.12.873` at `639e27bfc4cc28c111d95bb95e7f35fe89aff8b4`. Use no
+   Hornbook `0.12.879` at `1c912882114549977391eedd552a95bb5d173ad0`. Use no
    scratch lock or warm cache. If Windows snapshot paths require long-path
    support, set `core.longpaths=true` through process-local Git environment
    configuration, leaving existing entries and Git configuration intact.
@@ -38,9 +43,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb validate --domain .` and `hb validate --domain profiles/movie` with
    the same hb. Both must report `"ok": true`, including the `version tag`
    step. The domain check prints under `bases` the Hornbook tag that the `@0.12`
-   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.873`, repeat the profile's
+   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.879`, repeat the profile's
    domain check on a scratch copy whose profile range is
-   pinned to `@0.12.873`. The pinned result decides, and the record names
+   pinned to `@0.12.879`. The pinned result decides, and the record names
    both tags.
 
    Check what the assistant receives at startup, in a scratch project that
@@ -59,8 +64,13 @@ This page is for the maintainers of this repository. Film projects do not need i
    determines how much will actually fit. For a real film that already
    has local rules, run `node test/check-movie-policy.mjs "<dir>"` to check
    the existing build without writing anything or imposing a release reserve.
+
+   Run the installed rehearsal on each scratch film build too. From this
+   repository, substitute its absolute build directory for `<dir>` and run
+   `node --input-type=module -e "import { rehearse } from './test/check-platform.mjs'; rehearse(process.argv[1])" "<dir>"`.
+   Record the result and check playback of both website films before acceptance.
    Compare the generated release lock byte for byte with the reviewed
-   project lock. Verify both upstream tags (`0.12.873` and `v0.12.873`)
+   project lock. Verify both upstream tags (`0.12.879` and `v0.12.879`)
    against the commit above. In a disposable film on older published pins
    with complete cached bases, compare the lock before and after
    `hb outdated`. Require identical bytes and check both base rows and
@@ -75,7 +85,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    After the preview, the coordinator switches the dedicated Hornbook clone
    to the tag in step 2, checks its commit and runs `hb doctor --all` before
    activating the version on private `main`. On each host that uses the
-   Archon console, follow [Hornbook’s console restart instructions](https://github.com/robertmeisner/hornbook/blob/0.12.873/CHANGELOG.md#before-you-update)
+   Archon console, follow [Hornbook’s console restart instructions](https://github.com/robertmeisner/hornbook/blob/0.12.879/CHANGELOG.md#before-you-update)
    after switching the CLI. A running console keeps its old protection
    even if you reopen the dashboard.
    Start with a clean index, verify both fetch and
@@ -202,8 +212,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    closing issues or notifying film teams.
    Then close each issue that the release answers and name the version:
    `gh issue close <number> --repo robertmeisner/movie-hornbook-harness --comment "Answered in vX.Y.Z."`.
-   If the version changes `site/`, the reel or its poster, [publish the
-   website](site/README.md#publish-it).
+   Follow the [website decision](site/README.md#publish-it). Record the deployment
+   or why none was needed, then the anonymous live checks separately.
+   Resolve failures before notifying film teams.
    Last, tell the coordinators of the film projects that they can update
    (`AGENTS.md`, rule 1). Send the message to their
    own agent sessions, never into an issue or the release notes, because it

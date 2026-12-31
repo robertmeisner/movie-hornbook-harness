@@ -1,6 +1,7 @@
 // The website in site/, which .github/workflows/pages.yml publishes. docs/site/README.md describes it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { runInNewContext } from 'node:vm'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 
 const root = new URL('../', import.meta.url)
@@ -53,6 +54,45 @@ function problems(files, added = []) {
 test('the website is complete, small and asks no other server for anything', () => {
   assert.deepEqual(reel.filter(path => !existsSync(new URL(path, root))), [])
   assert.deepEqual(problems(site, reel.map(path => 'film/' + path.split('/').at(-1))), [])
+})
+
+test('the ticket crosses the low caption, then returns after it leaves', () => {
+  const html = String(site['index.html'])
+  const script = html.match(/<script id="examples">([\s\S]*?)<\/script>/)
+  assert.ok(script, 'the phone exercise must run on the film page')
+  const nodes = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(([, id]) =>
+    [id, { setAttribute(key, value) { this[key] = value } }]))
+  const { beat, raise, hold, ticket, word, reading } = nodes
+  beat.value = html.match(/id="beat"[^>]*value="(\d+)"/)[1]
+  runInNewContext(script[1], { document: { getElementById: id => nodes[id] } })
+  assert.equal(nodes.desk.hidden, false)
+  assert.equal(ticket.transform, 'translate(120 245)')
+  assert.match(reading.textContent, /1\.5 s .*overlaps/)
+  raise.checked = true
+  raise.oninput()
+  assert.equal(ticket.transform, 'translate(120 245)')
+  assert.equal(word.transform, 'translate(110 65)')
+  assert.match(reading.textContent, /clear/)
+  raise.checked = false
+  raise.oninput()
+  assert.equal(word.transform, 'translate(110 260)')
+  for (const step of [0, 1, 2, 3, 4, 5, 6, 7, 9, 12, 9, 7, 6, 5, 3, 0]) {
+    beat.value = String(step)
+    beat.oninput()
+    assert.equal(beat['aria-valuetext'], step / 2 + ' s')
+    assert.equal(word.visibility, step >= 7 ? 'hidden' : 'visible')
+    assert.match(reading.textContent, step >= 7 ? /gone/ : [0, 6].includes(step) ? /clear/ : /overlaps/)
+    if (step === 9) {
+      assert.equal(ticket.transform, 'translate(120 245)')
+      hold.checked = true
+      hold.oninput()
+      assert.equal(word.visibility, 'visible')
+      assert.match(reading.textContent, /overlaps/)
+      hold.checked = false
+      hold.oninput()
+      assert.equal(word.visibility, 'hidden')
+    }
+  }
 })
 
 test('a broken website is refused', () => {

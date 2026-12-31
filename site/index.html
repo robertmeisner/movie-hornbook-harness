@@ -38,6 +38,7 @@
   <h1>The working steps of a film crew, written down for AI agents</h1>
   <div>
     <p class="lead">Movie Harness gives an assistant such as Claude Code or Codex the steps and checks of film work. You see a rough version early and correct the story. Then the finished pictures are made and checked.</p>
+    <p><a class="button" href="#try">Try editing The Last Tram ↓</a></p>
     <p>Movie Harness is free and open source. It contains no video service: that is a paid AI service which makes film clips from your text and pictures. You decide on the story, the payments, the uploads to such a service and the publication.</p>
     <p>It runs on <a href="https://github.com/robertmeisner/hornbook">Hornbook</a>, a tool that lets a team hand work to AI coding agents. Nothing becomes part of the project until a reviewer who did not make it has approved it and the project’s own checks have passed. Then you, or somebody you have named, accept the result.</p>
     <p class="actions"><a class="button" href="#start">Try a first scene</a> <a href="#film">Watch the film</a> <a href="https://github.com/robertmeisner/movie-hornbook-harness">Read the code</a></p>
@@ -58,6 +59,71 @@
 <section class="second" aria-labelledby="second-title">
   <h2 id="second-title">A second example: “The Last Tram”</h2>
   <p>The rest of this page uses this invented film. A small script draws every picture of it here, without AI and without a video service.</p>
+</section>
+
+<section id="try" aria-labelledby="try-title">
+  <h2 id="try-title">Take the editor’s seat</h2>
+  <div class="bench">
+    <div class="cut">
+      <div>
+        <h3>1 · Stop before the cut</h3>
+        <p>Two silent frames from the driver’s cab. What happened so far? What can’t you tell?</p>
+        <div class="pair">
+          <div class="frame"><img src="img/rehearsal-b.webp" alt="The driver reaches for a lever."></div>
+          <div class="frame"><img class="middle" src="img/rehearsal-b.webp" alt="The hand grips it. The lever still leans left."></div>
+        </div>
+      </div>
+      <details>
+        <summary>Show or hide the next shot</summary>
+        <label><input id="pull" type="checkbox" autocomplete="off"> Restore the missing movement</label>
+        <div class="pair">
+          <div class="frame"><img class="last" src="img/rehearsal-b.webp" alt="The driver pulls the lever right and the lamp lights."></div>
+          <div class="frame"><img class="middle" src="img/rehearsal-c.webp" alt="The door is open."></div>
+        </div>
+        <p>The first cut jumps from grip to open door. You can guess the cause. A later explanation can’t put the missing pull back in that moment.</p>
+        <p>Switch back and compare. This replay is informed. <b>Ask your agent</b> to pin the jump, then have an independent reviewer check every frame of the revised shot and both joins in the new film. Does the pull still precede the door, with sound in sync?</p>
+        <p>For a first impression, screen a new viewer for prior knowledge. Stop before the first revealing picture, sound or caption and save their own account before giving hints.</p>
+      </details>
+    </div>
+    <div>
+      <h3>2 · Follow the ticket</h3>
+      <p>In this phone crop a ticket sweeps across the screen and back. The caption looks clear at 0 and 3 seconds. What happens in between?</p>
+      <div class="monitor">
+        <svg viewBox="0 0 320 440" role="img" aria-label="Night tram with a passing ticket. The readout below describes the caption.">
+          <g id="word" transform="translate(110 260)">
+            <rect width="100" height="50" fill="#10242f"/>
+            <text x="50" y="34" textLength="64" lengthAdjust="spacingAndGlyphs" fill="white">RUN!</text>
+          </g>
+          <g id="ticket" transform="translate(120 245)">
+            <rect width="80" height="80" rx="5" fill="#ffc83a"/>
+            <path d="M0 16H80M0 64H80" stroke="#10242f" stroke-dasharray="5 3"/>
+            <text x="40" y="49" fill="#10242f">07</text>
+          </g>
+        </svg>
+        <div>
+          <p id="reading" role="status">1.5 s · Ticket covers “RUN!”</p>
+          <div id="desk" hidden>
+            <label for="beat">Scrub in half seconds</label>
+            <input id="beat" type="range" min="0" max="12" value="3" autocomplete="off">
+            <label><input id="raise" type="checkbox" autocomplete="off"> Raise the caption</label>
+            <label><input id="hold" type="checkbox" autocomplete="off"> Hold it for the return trip</label>
+          </div>
+          <p>The low caption disappears behind the ticket at 1.5 s. Try lifting it above the ticket’s path. Normally it ends at 3.5 s. Hold it low for more reading time and the ticket hides it again at 4.5 s.</p>
+          <p><b>Ask your agent</b> to play the new export on a phone at normal speed with controls showing and hidden, with sound and muted. Can you finish reading and still follow the action? This sketch can’t prove what fits on a device or what an audience sees.</p>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3>3 · Keep the cue with the replay</h3>
+      <p>Put “RUN!” only on the second pass of the shot. Insert a second of rain before that replay and the old cue lands on rain.</p>
+      <ol class="recut">
+        <li>0–6 s<br>Ticket</li>
+        <li>6–7 s<br>Rain</li>
+        <li>7–13 s<br>Ticket + “RUN!”</li>
+      </ol>
+      <p>Ask your agent to move the cue from 6 to 7 s, then play across the join and check the words appear only on the replay in the export.</p>
+    </div>
+  </div>
 </section>
 
 <figure class="states">
@@ -275,6 +341,26 @@
   <p>The software and its documentation, with the pictures of “The Last Tram”, are under the <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/LICENSE">MIT licence</a>. “Bring them home” and the other example films are not: <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">the README</a> says what you may do with them. The MIT licence does not cover Hornbook’s <a href="https://github.com/robertmeisner/hornbook/blob/main/TRADEMARKS.md">name and logo</a>, or the <a href="https://github.com/robertmeisner/hornbook/blob/main/THIRD-PARTY-NOTICES.md">photos behind its page</a> that you see in the picture of the tasks.</p>
 </footer>
 
+<script id="examples">
+  const get = id => document.getElementById(id);
+  const beat = get('beat'), raise = get('raise'), hold = get('hold');
+  function draw() {
+    const step = Number(beat.value);
+    const x = [0, 60, 90, 120, 150, 180, 240][6 - Math.abs(6 - step)];
+    const gone = step > 6 && !hold.checked;
+    const covered = !raise.checked && x + 80 > 110 && x < 210;
+    get('ticket').setAttribute('transform', 'translate(' + x + ' 245)');
+    get('word').setAttribute('transform', raise.checked ? 'translate(110 65)' : 'translate(110 260)');
+    get('word').setAttribute('visibility', gone ? 'hidden' : 'visible');
+    const time = step / 2 + ' s';
+    beat.setAttribute('aria-valuetext', time);
+    get('reading').textContent = time + ' · ' + (gone ? 'Caption gone' :
+      covered ? 'Ticket overlaps “RUN!”' : '“RUN!” clear');
+  }
+  beat.oninput = raise.oninput = hold.oninput = draw;
+  draw();
+  get('desk').hidden = false;
+</script>
 <script>
   // The page works without this: it only shows a copy button where the browser can copy.
   const button = document.getElementById('copy'), said = document.getElementById('copied');

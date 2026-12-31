@@ -1,6 +1,6 @@
 # The project’s website
 
-<https://robertmeisner.github.io/movie-hornbook-harness/> explains Movie Harness to people who have never heard of it, and plays the reel “Bring them home”. It is one page of plain HTML and CSS, without a build step and without requests to other servers. It names no version. Robert Meisner decided on 2026-12-23 that it goes online. This page is for the maintainers.
+<https://robertmeisner.github.io/movie-hornbook-harness/> explains Movie Harness to people who have never heard of it, and plays the reel “Bring them home”. It is one page of plain HTML, CSS and local JavaScript, without a build step and without requests to other servers. It names no version. Robert Meisner decided on 2026-12-23 that it goes online. This page is for the maintainers.
 
 | File | What it is |
 |---|---|
@@ -18,7 +18,7 @@ Open `site/index.html` in a browser. To see the reel too, copy its two files as 
 
 ## Check it
 
-Run `node --test test/site.test.mjs`. It fails when
+Run `hb slot --short -- node --test test/site.test.mjs test/doc-links.test.mjs`. It fails when
 
 - a link inside the page or a picture leads nowhere, a file is not used, or the folder is too large
 - the page asks another server for something
@@ -38,7 +38,9 @@ A release alone does not change the website. When a release changes `site/`, the
 gh workflow run pages.yml --repo robertmeisner/movie-hornbook-harness --ref main
 ```
 
-When the run has ended, open the website without signing in, play both films and open an address that does not exist. If the run has failed, correct the cause and start a new one. Do not choose **Re-run all jobs**: the same run would then hold the folder twice, and the publication can stop at that.
+Record the run, deployed commit and result separately from live verification. For a justified no-change decision, leave the existing deployment in place. If the run has failed, correct the cause and start a new one. Do not choose **Re-run all jobs**: the same run would then hold the folder twice, and the publication can stop at that.
+
+After publication of every release, open the public URL signed out. Play both films, try the interactions (repeat changed examples at both sizes), follow the links including the latest release through to the expected tag, and check a missing URL returns 404 with a working way home. Record the URL, time, results and any gaps in release evidence. Resolve failures before notifying film teams.
 
 The first command prints the commit that is online: that of the last publication that succeeded. The second shows what the website lacks:
 
@@ -51,7 +53,14 @@ Before the first publication, **Settings**, **Pages** needs the source **GitHub 
 
 ## Keep it true
 
-The test sees only words that are gone. Look at the page yourself when one of these changes:
+Before accepting **every release**, even if no website file changed, the coordinator records these checks in the release evidence.
+
+1. Name the last reviewed release and the candidate commit. Read the changes since that review, including intervening releases. If a record is missing, go back to the last documented comparison. If none exists, review the whole page against the current product and release history.
+2. Open the public page and the candidate. Match each new capability and changed example, limitation, link, requirement and supported version to what a visitor actually sees and can try. Check the sources below. A working latest link or HTTP response alone says nothing about coverage.
+3. List gaps and their disposition. If anything needs updating, include the scoped page and source changes in the reviewed release. Run [the checks](#check-it) and exercise each changed example in a real browser at desktop and narrow phone widths. Try the controls, replay and reset where offered, and check timing, readability, keyboard access and clipping. Save browser, sizes, actions and observed results with the commit. Resolve material gaps and recheck before acceptance.
+4. Otherwise record why the existing page still covers the changes and which deployment remains current. For example, a test fixture correction with unchanged instructions and examples needs no deployment. A new review exercise missing from the page needs an edit and [publication](#publish-it).
+
+Use these comparisons as a starting point.
 
 | When this changes | Look at |
 |---|---|

@@ -75,13 +75,13 @@ At least once a week run `hb outdated` and check Hornbook builder and base updat
 
 ## This release
 
-- Release: `movie-hornbook-harness-0.3.45`.
-- Lock fingerprint: `da5d0e67da2be3217e1d097f7f3159f4d1a4e76c676e93f724599a8ef55067d2`.
-- Builder version: `0.12.873`. `release.json` field `builder` holds the builder's fingerprint and revision.
+- Release: `movie-hornbook-harness-0.3.46`.
+- Lock fingerprint: `9ae71582e6658eb7d7f05586f6e708b3d0d22a4b8bb2d7777d3928783594a75f`.
+- Builder version: `0.12.879`. `release.json` field `builder` holds the builder's fingerprint and revision.
 
 ### Components
 
-The layers, each building on the next: `movie-hornbook-harness` 0.3.45 (this project), `default` 0.12.873 (`git:robertmeisner/hornbook@0.12.873//profiles/default`). A component that names no layer is shipped with hb.
+The layers, each building on the next: `movie-hornbook-harness` 0.3.46 (this project), `default` 0.12.879 (`git:robertmeisner/hornbook@0.12.879//profiles/default`). A component that names no layer is shipped with hb.
 
 - `archon`: tool, version 0.20.2, enabled, from `default`.
 - `rtk`: tool, version 1.4.0, enabled, from `default`.
@@ -93,10 +93,10 @@ The layers, each building on the next: `movie-hornbook-harness` 0.3.45 (this pro
 - `shell-guard`: plugin, version local-017788d081cc, disabled, from `default`.
 - `fun-worlds`: worlds, version local-0183e238e0c0, disabled, from `default`.
 - `policy`: policy, version local-9d0d383582a0, enabled, from `default`.
-- `backlog`: backlog, version local-1f707c21cf0a, enabled, from `default`.
-- `delivery`: plugin, version local-e6e9ff133f64, enabled, from `default`.
-- `workflows`: workflows, version local-f6824dbc6ea2, enabled, from `default`.
-- `authoring`: skills, version local-90a572c85815, enabled, from `default`.
+- `backlog`: backlog, version local-c2715d70042b, enabled, from `default`.
+- `delivery`: plugin, version local-776325ab1c64, enabled, from `default`.
+- `workflows`: workflows, version local-2a269133751e, enabled, from `default`.
+- `authoring`: skills, version local-b5f2adbf9447, enabled, from `default`.
 
 ### Workflows
 

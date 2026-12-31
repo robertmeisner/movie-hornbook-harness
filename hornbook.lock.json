@@ -1,7 +1,7 @@
 {
   "lockVersion": 1,
   "name": "movie-hornbook-harness",
-  "fingerprint": "da5d0e67da2be3217e1d097f7f3159f4d1a4e76c676e93f724599a8ef55067d2",
+  "fingerprint": "9ae71582e6658eb7d7f05586f6e708b3d0d22a4b8bb2d7777d3928783594a75f",
   "components": {
     "archon": {
       "kind": "tool",
@@ -192,9 +192,9 @@
         "type": "local",
         "path": "../../components/backlog"
       },
-      "version": "local-1f707c21cf0a",
+      "version": "local-c2715d70042b",
       "snapshot": "content",
-      "treeSha256": "1f707c21cf0a13488056dd2e1fc4dddf3f0aeace15f7f96632a6e12205a5f0b2",
+      "treeSha256": "c2715d70042b35c8fe520a56d509c0fcb53226ceb1540c5ae02f26b9a8f03346",
       "license": "project"
     },
     "delivery": {
@@ -203,9 +203,9 @@
         "type": "local",
         "path": "../../components/delivery"
       },
-      "version": "local-e6e9ff133f64",
+      "version": "local-776325ab1c64",
       "snapshot": "content",
-      "treeSha256": "e6e9ff133f645c95df0d69b064f2d0d3495089cb4253ba7b4d24749448fa112d",
+      "treeSha256": "776325ab1c64fa7c7d43281bc9a28d24634657bc3b6012abac1fc157473ca1ec",
       "license": "project"
     },
     "workflows": {
@@ -214,9 +214,9 @@
         "type": "local",
         "path": "../../components/workflows"
       },
-      "version": "local-f6824dbc6ea2",
+      "version": "local-2a269133751e",
       "snapshot": "content",
-      "treeSha256": "f6824dbc6ea23a00093504d8b6060604ae15820b9a37dc181147e0eb9f28ffdc",
+      "treeSha256": "2a269133751ec39a20aaf26ce0527822ac228f3cccebbeee853e8542cc2743b8",
       "license": "project"
     },
     "authoring": {
@@ -225,17 +225,17 @@
         "type": "local",
         "path": "../../components/authoring"
       },
-      "version": "local-90a572c85815",
+      "version": "local-b5f2adbf9447",
       "snapshot": "content",
-      "treeSha256": "90a572c85815784e0b57be2b5f9ae6ef048e2ad6425c104f8b65eab70c240d00",
+      "treeSha256": "b5f2adbf94476492762d9f70a533f0f6735c7b494aaf481e56986d9705a5190b",
       "license": "project"
     }
   },
   "bases": {
-    "git:robertmeisner/hornbook@0.12.873//profiles/default": {
-      "version": "0.12.873",
-      "tag": "v0.12.873",
-      "commit": "639e27bfc4cc28c111d95bb95e7f35fe89aff8b4"
+    "git:robertmeisner/hornbook@0.12.879//profiles/default": {
+      "version": "0.12.879",
+      "tag": "v0.12.879",
+      "commit": "1c912882114549977391eedd552a95bb5d173ad0"
     }
   }
 }
