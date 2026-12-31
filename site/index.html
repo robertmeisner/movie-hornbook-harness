@@ -25,7 +25,7 @@
   <a class="name" href="./"><img src="favicon.svg" alt="" width="34" height="34">Movie Harness</a>
   <nav aria-label="On this page">
     <a href="#film">Film</a>
-    <a href="#steps">Steps</a>
+    <a href="#try">Tram</a>
     <a href="#start">Start</a>
     <a href="#limits">Limits</a>
     <a href="https://github.com/robertmeisner/movie-hornbook-harness">GitHub</a>
@@ -34,32 +34,67 @@
 
 <main id="main">
 
+<section class="film" id="film" aria-labelledby="film-title">
+  <h1 id="film-title">Bring them home</h1>
+  <p class="lead">A boat is lost in the storm. The lighthouse keeper pulls a lever. Will the crew see the beacon?</p>
+  <p>Watch the 30-second rescue with sound or mute it. <a href="#inspect">Try two rescue edits ↓</a></p>
+  <figure>
+    <video id="player" controls playsinline preload="none" src="film/bring-them-home.mp4" poster="film/poster.webp" width="1280" height="720" aria-label="Bring them home, 30 seconds, with music and sound, without speech" aria-describedby="film-about"></video>
+    <figcaption id="film-about">Movie Harness helps AI agents check repairs and spot gaps in a story. <b>AI made the realistic scenes and all the sound.</b> They come from paid video services that are not part of Movie Harness. A small program, without AI, turned the lighthouse keeper’s glove red. <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/docs/harbour/showcase/README.md">See how it was cut</a>, or <a href="https://github.com/robertmeisner/movie-hornbook-harness#see-how-it-works">follow the whole example</a> in the README, which also says <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">what you may do with the film</a>.</figcaption>
+  </figure>
+</section>
+
+<section id="inspect">
+  <h2>What did the cut show?</h2>
+  <p>Explore stills from the <a href="#film">film</a> or pause it at the times below. If the reel won’t load, follow the shot notes.</p>
+  <div id="tools" hidden>
+    <video id="still" muted playsinline preload="auto" poster="film/poster.webp" aria-label="Selected rescue frame" width="1280" height="720"></video>
+    <p id="moment" role="status">Move the slider or choose a shot. The film will pause.</p>
+    <label for="glove">1 · Scrub the glove repair</label>
+    <input id="glove" type="range" min="128" max="199" value="164" autocomplete="off">
+    <button id="crew">2 · See crew</button> <button id="tower">Reveal tower</button>
+  </div>
+  <p><b>1 · At 5.4–8.2 s</b> compare the original glove on the left with the red repair on the right. As the light warms, do the handle and spray still match?</p>
+  <p><b>2 · At 13.35 s</b> follow the pointing hand. The sketch on the left was drawn after the film to study timing. Look at 15.23 s, then go back. Could you place the tower before you saw it?</p>
+  <p>The source showed the tower behind the crew first. This cut omits that contradiction. It still skips the turn into port.</p>
+</section>
+
 <section class="opening">
-  <h1>The working steps of a film crew, written down for AI agents</h1>
+  <h2>The working steps of a film crew, written down for AI agents</h2>
   <div>
     <p class="lead">Movie Harness gives an assistant such as Claude Code or Codex the steps and checks of film work. You see a rough version early and correct the story. Then the finished pictures are made and checked.</p>
-    <p><a class="button" href="#try">Try editing The Last Tram ↓</a></p>
     <p>Movie Harness is free and open source. It contains no video service: that is a paid AI service which makes film clips from your text and pictures. You decide on the story, the payments, the uploads to such a service and the publication.</p>
     <p>It runs on <a href="https://github.com/robertmeisner/hornbook">Hornbook</a>, a tool that lets a team hand work to AI coding agents. Nothing becomes part of the project until a reviewer who did not make it has approved it and the project’s own checks have passed. Then you, or somebody you have named, accept the result.</p>
     <p class="actions"><a class="button" href="#start">Try a first scene</a> <a href="#film">Watch the film</a> <a href="https://github.com/robertmeisner/movie-hornbook-harness">Read the code</a></p>
   </div>
 </section>
 
-<section class="film" id="film" aria-labelledby="film-title">
-  <div>
-    <h2 id="film-title">Bring them home</h2>
-    <p>Our first example: a boat is lost at sea, and somebody on shore switches on the lighthouse. In 30 seconds you also see drawn sketches beside the finished pictures, and choices made in the cut.</p>
+<section class="parts" aria-label="Who does what">
+  <div class="you">
+    <h2>Your part</h2>
+    <ul>
+      <li>Say what the film is about and who will watch it.</li>
+      <li>Look at the rough version and say, in ordinary words, what feels wrong.</li>
+      <li>Choose the story, the look and which attempt at a shot stays.</li>
+      <li>Decide about every payment, every upload to a video service and the publication.</li>
+      <li>Watch the finished film at full speed, with sound.</li>
+    </ul>
   </div>
-  <figure>
-    <video controls playsinline preload="none" src="film/bring-them-home.mp4" poster="film/poster.webp" width="1280" height="720" aria-label="Bring them home, 30 seconds, with music and sound, without speech" aria-describedby="film-about"></video>
-    <figcaption id="film-about"><b>AI made the realistic scenes and all the sound.</b> They come from paid video services that are not part of Movie Harness. A small program, without AI, turned the lighthouse keeper’s glove red. <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/docs/harbour/showcase/README.md">See how it was cut</a>, or <a href="https://github.com/robertmeisner/movie-hornbook-harness#see-how-it-works">follow the whole example</a> in the README, which also says <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">what you may do with the film</a>.</figcaption>
-  </figure>
+  <div>
+    <h2>The agents’ part</h2>
+    <ul>
+      <li>One agent, the coordinator, talks with you, writes the tasks and directs the others.</li>
+      <li>They write the script and the list of shots, and track the details from shot to shot: who holds what, in which hand, where the light comes from.</li>
+      <li>They rehearse, draw, record and cut, and prepare the requests to a video service.</li>
+      <li>They check each shot. Whoever made it does not review it.</li>
+    </ul>
+    <p class="small">No step asks you to read or change code.</p>
+  </div>
 </section>
 
-<section class="second" aria-labelledby="second-title">
-  <h2 id="second-title">A second example: “The Last Tram”</h2>
-  <p>The rest of this page uses this invented film. A small script draws every picture of it here, without AI and without a video service.</p>
-</section>
+<details id="tram">
+  <summary id="second-title">The Last Tram · editing exercises and production steps</summary>
+  <p>A script draws this invented film without AI or a video service. <a href="#steps">Jump to the production steps</a></p>
 
 <section id="try" aria-labelledby="try-title">
   <h2 id="try-title">Take the editor’s seat</h2>
@@ -136,29 +171,6 @@
     <li>Finished shot. <span>The reviewer looked at the umbrella: it is in the left hand, as in shot 2.</span></li>
   </ol>
 </figure>
-
-<section class="parts" aria-label="Who does what">
-  <div class="you">
-    <h2>Your part</h2>
-    <ul>
-      <li>Say what the film is about and who will watch it.</li>
-      <li>Look at the rough version and say, in ordinary words, what feels wrong.</li>
-      <li>Choose the story, the look and which attempt at a shot stays.</li>
-      <li>Decide about every payment, every upload to a video service and the publication.</li>
-      <li>Watch the finished film at full speed, with sound.</li>
-    </ul>
-  </div>
-  <div>
-    <h2>The agents’ part</h2>
-    <ul>
-      <li>One agent, the coordinator, talks with you, writes the tasks and directs the others.</li>
-      <li>They write the script and the list of shots, and track the details from shot to shot: who holds what, in which hand, where the light comes from.</li>
-      <li>They rehearse, draw, record and cut, and prepare the requests to a video service.</li>
-      <li>They check each shot. Whoever made it does not review it.</li>
-    </ul>
-    <p class="small">No step asks you to read or change code.</p>
-  </div>
-</section>
 
 <section class="app" aria-labelledby="app-title">
   <h2 id="app-title">Where you see the work</h2>
@@ -248,6 +260,7 @@
     </li>
   </ol>
 </section>
+</details>
 
 <section class="rules" aria-labelledby="rules-title">
   <h2 id="rules-title">Rules that every agent gets</h2>
@@ -265,7 +278,7 @@
   <div>
     <p>You need an assistant that can work with the files on your computer, for example <a href="https://claude.com/product/claude-code">Claude Code</a> or <a href="https://openai.com/codex/">Codex</a>. Open the folder of your film in it, or an empty folder, and send this message. Replace the last two sentences with your own scene.</p>
     <div class="message">
-<pre id="message">Make a first rehearsal without AI. Read project rules and check Git, existing work and permissions. Before setup or model questions, use local tools to draw a short moving sketch. During this rehearsal use only tools already on this computer. No AI media, uploads, downloads or paid calls. Give me a playable MP4 or GIF. My scene is a tram driver pulling a lever to open the door. Show the hand grip the lever, then pull, then the door opening.</pre>
+<pre id="message">Make a first rehearsal without AI. Read project rules and check Git, existing work and permissions. Before setup or model questions, use local tools to draw a short moving sketch. During this rehearsal use only tools already on this computer. No AI media, uploads, downloads or paid calls. Give me a playable MP4 or GIF. My scene is a lighthouse keeper pulling a lever to switch on the light. Show the hand grip the handle, then pull, then the light coming on.</pre>
       <p><button type="button" id="copy" hidden>Copy the message</button> <span class="small" id="copied" role="status"></span></p>
     </div>
     <p>You get a short, silent sketch of simple shapes that move. The assistant writes a small program that draws it, so no AI makes a picture.</p>
@@ -341,6 +354,45 @@
   <p>The software and its documentation, with the pictures of “The Last Tram”, are under the <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/LICENSE">MIT licence</a>. “Bring them home” and the other example films are not: <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">the README</a> says what you may do with them. The MIT licence does not cover Hornbook’s <a href="https://github.com/robertmeisner/hornbook/blob/main/TRADEMARKS.md">name and logo</a>, or the <a href="https://github.com/robertmeisner/hornbook/blob/main/THIRD-PARTY-NOTICES.md">photos behind its page</a> that you see in the picture of the tasks.</p>
 </footer>
 
+<script id="rescue">
+{
+  const get = id => document.getElementById(id)
+  const player = get('player'), still = get('still'), glove = get('glove'), moment = get('moment')
+  let time, caption
+  function select(frame, name) {
+    player.pause()
+    time = (frame + .5) / 24
+    if (still.error) return
+    still.style.visibility = 'hidden'
+    moment.textContent = 'Loading…'
+    caption = name + ' · ' + time.toFixed(2) + ' s'
+    if (still.readyState) still.currentTime = time
+    else if (!still.src) still.src = player.src
+  }
+  still.onloadedmetadata = () => { still.currentTime = time }
+  still.onseeked = () => {
+    if (still.seeking || still.error) return
+    still.style.visibility = 'visible'
+    moment.textContent = caption
+  }
+  still.onerror = () => {
+    still.hidden = true
+    moment.textContent = 'Film unavailable. Follow the shot notes below.'
+  }
+  glove.oninput = () => {
+    select(+glove.value, 'Glove · original / red repair')
+    glove.setAttribute('aria-valuetext', time.toFixed(2) + ' seconds')
+  }
+  get('crew').onclick = () => select(320, 'Crew · sketch / film')
+  get('tower').onclick = () => select(365, 'Tower ahead')
+  get('tools').hidden = false
+
+  window.onhashchange = () => {
+    if (['#try', '#steps'].includes(window.location.hash)) get('tram').open = true
+  }
+  window.onhashchange()
+}
+</script>
 <script id="examples">
   const get = id => document.getElementById(id);
   const beat = get('beat'), raise = get('raise'), hold = get('hold');

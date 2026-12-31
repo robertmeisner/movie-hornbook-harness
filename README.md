@@ -8,7 +8,7 @@ Give it a scene to make or footage to edit. For a new scene, see a moving sketch
 
 **[Watch the 30-second showcase with sound](https://robertmeisner.github.io/movie-hornbook-harness/#film)** · [Download it (MP4, 9 MB)](docs/harbour/showcase/bring-them-home.mp4) · [See how we cut it](docs/harbour/showcase/README.md) · [Download the rescue on its own (MP4, 12 MB)](docs/harbour/harbour.mp4)
 
-On [the project’s website](https://robertmeisner.github.io/movie-hornbook-harness/), try a few editing decisions yourself. Stop before a choice is revealed. What could you tell so far? Look for a repair in the new cut, see if you can read a caption at phone size and follow the action across a cut. These examples show what to ask your assistant to check in your own film.
+[Examine the rescue shots](https://robertmeisner.github.io/movie-hornbook-harness/#inspect). Slide through the pull and compare the two gloves as the light changes. Follow the pointing hand to the lighthouse, then go back. In [The Last Tram](https://robertmeisner.github.io/movie-hornbook-harness/#try), stop before a choice is revealed. What could you tell so far? Look for a repair in the new cut, see if you can read a caption at phone size and follow the action across a cut. These examples show what to ask your assistant to check in your own film.
 
 GitHub does not play the films of this repository: every other film link here opens a page where you can download the file.
 
@@ -348,7 +348,7 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.46 uses Hornbook 0.12.879.** The [website](https://robertmeisner.github.io/movie-hornbook-harness/) now lets you try the viewer, timing and continuity checks before installing anything. Trying an example yourself cannot tell you what a new viewer would notice.
+**Movie Harness 0.3.47 uses Hornbook 0.12.879.** The [website](https://robertmeisner.github.io/movie-hornbook-harness/) opens with *Bring them home*. Compare the glove repair and the cut to the lighthouse in the reel itself. Expand *The Last Tram* for the viewer, timing and continuity checks. Trying an example yourself cannot tell you what a new viewer would notice.
 
 **Requests from 0.3.45**
 
@@ -467,7 +467,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.46` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.47` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>

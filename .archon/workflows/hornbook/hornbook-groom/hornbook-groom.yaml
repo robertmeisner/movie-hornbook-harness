@@ -10,7 +10,7 @@ nodes:
     # hb:lane Prepare
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.46 375c251ced9d065e7a3446fa57b4e84f15c2b32376168769ca9c221c543ac668
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.47 c78094eac8bd88f833a146edaa5a71782432ec3791804944a096a84a2ce39ea3
       node .archon/workflows/hornbook/.shared/gate.mjs provenance "$ARTIFACTS_DIR" "$WORKFLOW_ID" hornbook-groom "$ARGUMENTS"
 
   - id: load
@@ -1908,7 +1908,7 @@ nodes:
     trigger_rule: all_done
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.46 375c251ced9d065e7a3446fa57b4e84f15c2b32376168769ca9c221c543ac668
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.47 c78094eac8bd88f833a146edaa5a71782432ec3791804944a096a84a2ce39ea3
       node .archon/workflows/hornbook/.shared/gate.mjs untouched "$ARTIFACTS_DIR"
       test -z "$(git status --porcelain)"
   - id: final-gate # hb:gate

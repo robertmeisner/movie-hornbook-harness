@@ -119,7 +119,9 @@ test('each link of the README to a place on the website leads there', () => {
 
 test('the first message on the website is the one in the README', () => {
   const words = text => text.replace(/\s+/g, ' ').split(/(?<=paid calls\.)/)[0].trim()
-  const message = words(String(site['index.html']).match(/<pre id="message">([^<]+)</)[1])
+  const sample = String(site['index.html']).match(/<pre id="message">([^<]+)</)[1]
+  const message = words(sample)
+  assert.ok(sample.endsWith(read('README.md').match(/My scene is a lighthouse keeper[\s\S]+?light coming on\./)[0].replace(/\s+/g, ' ')))
   assert.match(message, /^Make a first rehearsal.+paid calls\.$/)
   assert.equal(message, words(read('README.md').match(/^```text\n(Make a first rehearsal[\s\S]+?)^```/m)[1]))
 })
@@ -134,4 +136,93 @@ test('the words that prove each statement of the website still stand in this rep
     .map(([, , file, quote]) => file + ': ' + quote), [], 'Compare site/index.html with the new words, then correct docs/site/sources.md')
   const pinned = JSON.parse(read('hornbook.json')).extends.match(/hornbook@([\d.]+)/)[1]
   assert.ok(read('docs/site/sources.md').includes(`compared with Hornbook ${pinned} `), 'Compare the rows that begin with hornbook: with the new version, then name it in docs/site/sources.md')
+})
+
+const page = String(site['index.html'])
+function rescue(hash) {
+  const nodes = Object.fromEntries([...page.matchAll(/ id="([^"]+)"/g)].map(([, id]) => [id, { style: {}, setAttribute(key, value) { this[key] = value } }]))
+  const window = { location: { hash } }
+  const script = page.match(/<script id="rescue">([\s\S]*?)<\/script>/)
+  assert.ok(script, 'missing interactive rescue comparisons')
+  runInNewContext(script[1], { document: { getElementById: id => nodes[id] }, window })
+  return { ...nodes, window }
+}
+
+test('rescue seeks use only the selected reel frame, even when reversed before loading', () => {
+  const { player, still, glove, crew, tower, moment, tools } = rescue('')
+  assert.equal(tools.hidden, false)
+  const video = page.match(/<video id="player"[^>]+>/)[0]
+  assert.match(video, /controls .*src="film\/bring-them-home.mp4" poster="film\/poster.webp"/)
+  assert.doesNotMatch(video, /autoplay/)
+  assert.match(page, /<video id="still" muted playsinline/)
+  player.src = 'film/bring-them-home.mp4'
+  player.pause = () => { player.paused = true }
+  still.readyState = 0
+  tower.onclick()
+  assert.equal(still.src, player.src)
+  crew.onclick()
+  assert.equal(still.style.visibility, 'hidden')
+  still.readyState = 1
+  still.onloadedmetadata()
+  function check(frame, label) {
+    assert.equal(player.paused, true)
+    assert.equal(still.currentTime, (frame + .5) / 24)
+    still.seeking = true
+    still.onseeked()
+    assert.equal(still.style.visibility, 'hidden')
+    still.seeking = false
+    still.onseeked()
+    assert.equal(still.style.visibility, 'visible')
+    assert.match(moment.textContent, label)
+  }
+  check(320, /crew/i)
+  for (const button of [tower, tower, crew, tower, crew]) {
+    player.paused = false
+    button.onclick()
+    if (button === tower) check(365, /tower/i)
+    else check(320, /crew/i)
+  }
+  assert.match(page, /id="glove"[^>]*min="128" max="199"/)
+  for (const frame of [128, 164, 199, 198, 128]) {
+    glove.value = String(frame)
+    glove.oninput()
+    check(frame, /glove/i)
+  }
+  still.error = { code: 4 }
+  still.onerror()
+  crew.onclick()
+  assert.equal(still.hidden, true)
+  assert.match(moment.textContent, /unavailable/i)
+})
+
+test('old bookmarks open the optional tram lesson on arrival and navigation', () => {
+  const tram = page.match(/<details id="tram">([\s\S]+)<\/details>/)?.[1]
+  assert.ok(tram, 'the tram lesson should start closed')
+  const [opening, reveal] = tram.split('class="cut">')[1].split('<details>')
+  assert.equal(opening.match(/class="frame"/g)?.length, 2)
+  assert.match(reveal, /id="pull"[^]*?class="pair">\s*<div class="frame"><img class="last"/)
+  // Only the pull in the inner reveal can disappear, regardless of caption settings.
+  const hiding = [...String(site['style.css']).matchAll(/^([^{\n]*\.frame[^{\n]*)\{\s*display:\s*none/gm)]
+  assert.deepEqual(hiding.map(match => match[1].trim()), ['.cut details:not(:has(#pull:checked)) .frame:first-child'])
+  assert.match(tram, /<details>\s*<summary>[^<]+<\/summary>\s*<label><input id="pull" type="checkbox"/)
+  assert.match(tram, /<video controls muted playsinline[^>]*><source src="img\/rough-version.mp4"/)
+  for (const id of 'second-title try try-title pull word ticket reading desk beat raise hold app-title steps steps-title shots'.split(' '))
+    assert.ok(tram.includes(' id="' + id + '"'), id)
+  for (const id of 'main film film-title film-about rules-title start start-title message copy copied needs needs-title limits limits-title contents contents-title own own-title more-title examples'.split(' ')) {
+    assert.ok(page.includes(' id="' + id + '"'), id)
+    assert.ok(!tram.includes(' id="' + id + '"'), id)
+  }
+  assert.ok(page.indexOf('id="film"') < page.indexOf('id="tram"'))
+  assert.match(page, /href="#inspect"/)
+  for (const hash of ['#try', '#steps']) {
+    const { tram, window } = rescue(hash)
+    assert.equal(tram.open, true)
+    tram.open = false
+    window.location.hash = '#film'
+    window.onhashchange()
+    assert.equal(tram.open, false)
+    window.location.hash = hash
+    window.onhashchange()
+    assert.equal(tram.open, true)
+  }
 })

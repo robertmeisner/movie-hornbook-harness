@@ -30,6 +30,14 @@ Run `hb slot --short -- node --test test/site.test.mjs test/doc-links.test.mjs`.
 
 Links inside the site are relative, because it lives under `/movie-hornbook-harness/`. There are two exceptions: the `og:` addresses, which the preview picture needs, and the way back on the 404 page.
 
+For the rescue exercises at `#inspect`, try a cold load and a playing film.
+Move the glove slider to both ends, select the crew and tower rapidly, repeat
+and reverse. Compare the paused pictures with [the frame list](../harbour/showcase/README.md).
+Check that the player stays paused until you resume it at its old position.
+Try the times by hand without scripts and read the notes with the reel offline.
+Open `#try` and `#steps` directly and by changing the fragment after closing
+The Last Tram. Try the reveal, caption controls and rough film again.
+
 ## Publish it
 
 A release alone does not change the website. When a release changes `site/`, the reel or its poster, start the workflow once the release is on GitHub:

@@ -53,7 +53,7 @@ figcaption { margin-top: .7rem; }
 nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-inline: -.25rem; }
 nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .25rem; font-weight: 400; }
 
-main > * + * { margin-top: var(--gap); }
+main > * + *, #tram > section { margin-top: var(--gap); }
 
 /* What it is, the film, and one shot in four states */
 .opening { display: grid; gap: 1.5rem 4rem; padding-top: clamp(1rem, 3vw, 2.25rem); }
@@ -63,11 +63,16 @@ main .actions { margin-top: 1.25rem; }
 .actions a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--display); }
 .button, button { display: inline-flex; align-items: center; min-height: 48px; padding: .5rem 1.25rem; border: 0; border-radius: 2px; background: var(--blue); color: var(--paper); font-size: 1.0625rem; text-decoration: none; cursor: pointer; }
 .button:hover, button:hover { background: var(--ink); }
+.film { padding-top: 1rem; }
+#second-title { cursor: pointer; color: var(--blue); font: 600 1.5rem/1.3 var(--display); }
+#tools { margin-block: 1rem; }
+#still { max-width: 46rem; aspect-ratio: 16 / 9; }
+#glove { display: block; width: min(100%, 46rem); height: 44px; }
 .film figure { margin-top: 1.25rem; }
 .film video { aspect-ratio: 16 / 9; background: #0b1418; }
 .film figcaption { max-width: 48rem; }
 .film figcaption b { color: var(--ink); }
-main > .states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2fr); max-width: 120rem; margin-top: clamp(1.75rem, 3.5vw, 2.75rem); padding-inline: 0; }
+.states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2fr); max-width: 120rem; margin-top: clamp(1.75rem, 3.5vw, 2.75rem); padding-inline: 0; }
 .states .note, .states img, .states li:first-child { grid-column: 1 / -1; }
 .states .note { max-width: none; padding: 1rem var(--side); background: var(--sheet); font: 1.0625rem/1.5 var(--typed); }
 .states b { display: block; font-family: inherit; }
@@ -84,7 +89,7 @@ main > .states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))
 .frame img { width: 300%; }
 .middle { transform: translateX(-33.333%); }
 .last { transform: translateX(-66.667%); }
-details:not(:has(:checked)) .frame:first-child { display: none; }
+.cut details:not(:has(#pull:checked)) .frame:first-child { display: none; }
 .bench summary, .bench label { padding-block: .7rem; font: 600 1.0625rem/1.4 var(--display); cursor: pointer; color: var(--blue); }
 .bench label { display: flex; align-items: center; gap: .6rem; }
 .bench input { accent-color: var(--blue); width: 1.3rem; height: 1.3rem; }
@@ -162,8 +167,8 @@ footer p { max-width: 44rem; }
   .repair img { aspect-ratio: 16 / 9; }
 }
 @media (min-width: 56.0625rem) {
-  .film video { width: min(100%, (100vh - 11rem) * 16 / 9); } /* the buttons of the player stay on the screen of a laptop */
-  main > .states { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr); }
+  .film video { width: clamp(24rem, (100vh - 17rem) * 16 / 9, 100%); } /* leave room for the header and opening copy */
+  .states { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr); }
   .states .note { grid-column: 1; padding-block: 1.5rem; padding-right: 1.25rem; }
   .states img { grid-column: 2 / -1; height: 100%; aspect-ratio: 9 / 4; object-fit: cover; object-position: 50% 80%; }
   .states li, .states li:first-child { grid-row: 2; padding: .7rem 1rem 0; }
@@ -179,7 +184,7 @@ footer p { max-width: 44rem; }
   dl > div { grid-template-columns: 12.5rem minmax(0, 1fr); }
 }
 @media (min-width: 64rem) {
-  .opening { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); align-items: end; }
+  .opening { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); align-items: start; }
   .steps .shown { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4rem); }
   .steps .shown figure { margin-top: .4rem; }
   .app, .rules, .start, .needs, .limits, .own, .more, .kit { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: clamp(2rem, 4vw, 4rem); }

@@ -20,7 +20,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Review by somebody else and the project’s checks before a change goes in | hornbook:README.md | An agent that did not write the change reviews it, and your project's own tests and checks decide whether it goes in |
 | Acceptance comes after that, by you or somebody you name | hornbook:docs/guide/tasks.md | to accept or reject, the owner or an owner delegate |
 |  | hornbook:docs/guide/tasks.md | and the owner’s acceptance follows it |
-| No video service was used for the pictures | made here | pictures/make.py draws and measures them on this computer |
+| The Last Tram was drawn without a video service | made here | pictures/make.py draws and measures them on this computer |
 
 ## The film
 
@@ -30,6 +30,18 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Our first example: 30 seconds | docs/harbour/showcase/README.md | Watch the 30-second reel |
 | Drawn sketches beside the finished pictures | docs/harbour/showcase/README.md | Compare the pointing arm in the |
 |  | docs/harbour/showcase/README.md | The drawings are above three different |
+| The keeper grips and pulls, then the light comes on in the rehearsal prompt | README.md | Show the hand grip the handle, then pull, then the light coming on. |
+| Frame times use the middle of each picture | docs/harbour/showcase/README.md | We edited at 24 pictures per second |
+| The upper bound is excluded | docs/harbour/showcase/README.md | Frame numbers start at zero and the end of each range is the first frame left out |
+| Glove slider, frames 128–199 | docs/harbour/showcase/README.md | 128–200 |
+| Original left and local repair right, light warming at the end | made here | docs/harbour/showcase/bring-them-home.mp4 frames 128, 164 and 199 |
+| Check the motion beside the glove | docs/harbour/showcase/README.md | The spray and the handle stay in step. |
+| Crew at frame 320 (13.35 s) | docs/harbour/showcase/README.md | 257–344 |
+| The sketch was made afterwards | docs/harbour/showcase/README.md | We drew this longer rehearsal after the film to study its timing. |
+| Tower at frame 365 (15.23 s) | docs/harbour/showcase/README.md | 344–397 |
+| Hand pointing in the right panel, then the beacon beyond the boat | made here | docs/harbour/showcase/bring-them-home.mp4 frames 320 and 365 |
+| The source contradiction was removed | docs/harbour/showcase/README.md | In the source the tower passes behind the crew first. We took that part out. |
+| The turn is missing | docs/harbour/showcase/README.md | it still can’t show the missing turn into port |
 | Choices made in the cut | docs/harbour/showcase/README.md | A cut can leave out the contradiction |
 | AI made the realistic scenes and all the sound | docs/harbour/showcase/README.md | AI made all the realistic scenes and all the sound |
 | They come from paid video services | README.md | We used BytePlus for this example |
@@ -124,7 +136,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 
 | On the page | Proof | Words there |
 |---|---|---|
-| The message: the words of the README, with a scene of our own at the end | README.md | Make a first rehearsal without AI. Read project rules and check Git, existing |
+| The rehearsal message begins with the README safeguards | README.md | Make a first rehearsal without AI. Read project rules and check Git, existing |
 | The result is a film that you can play | README.md | Give me a playable MP4 or GIF |
 | Works before anything is installed | harness/video-creator/skills/film-framework/first-session.md | You can do this before installing the harness using available local tools |
 | “Using it” in the README; the assistant can do it | README.md | ## Using it |
