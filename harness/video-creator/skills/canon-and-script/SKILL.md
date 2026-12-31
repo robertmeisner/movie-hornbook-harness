@@ -23,6 +23,8 @@ Accepted treatment, film-specific visual bible, canon snapshot from the project'
 
 ## Check the narration
 
+After the read-through, [check the voice and subtitles](../audio-production/references/voice-and-captions.md) when the recording and cut are available.
+
 Imagine the speaker telling one person what happened. Use full sentences by default, varying their length and rhythm. In the speaker's own words, link what happened to why it mattered or how it felt.
 
 - Choppy draft. “Missed the last bus. Had to walk home. Halfway up the hill. Heard a bell. Dad. On his bike.”

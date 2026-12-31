@@ -75,13 +75,13 @@ At least once a week run `hb outdated` and check Hornbook builder and base updat
 
 ## This release
 
-- Release: `movie-hornbook-harness-0.3.48`.
+- Release: `movie-hornbook-harness-0.3.49`.
 - Lock fingerprint: `9ae71582e6658eb7d7f05586f6e708b3d0d22a4b8bb2d7777d3928783594a75f`.
 - Builder version: `0.12.879`. `release.json` field `builder` holds the builder's fingerprint and revision.
 
 ### Components
 
-The layers, each building on the next: `movie-hornbook-harness` 0.3.48 (this project), `default` 0.12.879 (`git:robertmeisner/hornbook@0.12.879//profiles/default`). A component that names no layer is shipped with hb.
+The layers, each building on the next: `movie-hornbook-harness` 0.3.49 (this project), `default` 0.12.879 (`git:robertmeisner/hornbook@0.12.879//profiles/default`). A component that names no layer is shipped with hb.
 
 - `archon`: tool, version 0.20.2, enabled, from `default`.
 - `rtk`: tool, version 1.4.0, enabled, from `default`.

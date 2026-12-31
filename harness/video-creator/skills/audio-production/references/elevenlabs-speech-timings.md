@@ -10,7 +10,7 @@ Read 19 December 2026 from ElevenLabs' own pages; recheck them before relying on
 2. Keep the decoded audio file unchanged with its SHA-256, and the response's alignment JSON unchanged beside it, together with the exact text sent.
 3. Turn character times into word times with one rule: a word is a run of characters in `alignment.characters` with no whitespace in it, punctuation included; its start is the start time of its first character and its end is the end time of its last character. Example from the page's own response: the characters `H`, `e`, `l`, `l`, `o` with starts 0, 0.1, 0.2, 0.3, 0.4 and ends 0.1 to 0.5 give one word, `Hello`, from 0.0 to 0.5 seconds.
 4. Word times count from the start of the returned audio. Add the clip's offset in the edit (its edit-in time, less any trimmed head) before placing a caption, title or cut against a word.
-5. These are measured timings in the sense of [audio-production](../SKILL.md#procedure) step 1, replacing the planned window for that line. They are not a listening check: step 7 still applies, and a word time does not prove the word is heard as written.
+5. These are measured timings in the sense of [audio-production](../SKILL.md#procedure) step 1, replacing the planned window for that line. They are not a listening check: [check the voice and subtitles](voice-and-captions.md) at step 7, and a word time does not prove the word is heard as written.
 
 ## Rights
 

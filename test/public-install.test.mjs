@@ -4,7 +4,11 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkRoute, beforeTag, readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
+import { checkVoiceGuide, checkRoute, beforeTag, readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
+
+test('the four film skills link to one voice and caption guide', () => {
+  checkVoiceGuide(join(import.meta.dirname, '../harness/video-creator/skills'))
+})
 
 test('the public film check follows a stable 0.12 release and verifies its commit', () => {
   const sha = 'a'.repeat(40)

@@ -29,6 +29,17 @@ export function upstreamTag(refs) {
   return [...tags.values()].sort((a, b) => b.patch - a.patch)[0]
 }
 
+export function checkVoiceGuide(skills) {
+  const guide = 'audio-production/references/voice-and-captions.md'
+  for (const skill of ['audio-production', 'edit-and-conform', 'independent-review', 'release-delivery']) {
+    const page = readFileSync(join(skills, skill, 'SKILL.md'), 'utf8')
+    const href = skill === 'audio-production' ? 'references/voice-and-captions.md' : '../' + guide
+    assert.ok([...page.matchAll(/\[[^\]\n]+\]\(([^)]+)\)/g)].some(([, link]) => link === href),
+      skill + ' needs a link to ' + guide)
+  }
+  assert.ok(readFileSync(join(skills, guide), 'utf8').trim(), guide)
+}
+
 export function verifyBuild(dir, release, hb) {
   const bases = json(join(dir, 'harness.lock.json')).bases
   // Hornbook publishes a version as 0.12.N and as v0.12.N. The commit below decides.
@@ -37,6 +48,7 @@ export function verifyBuild(dir, release, hb) {
     assert.equal(number(bases[ref]?.tag), number(tag), 'Unexpected tag for ' + ref)
     assert.equal(bases[ref].commit, commit, 'Unexpected commit for ' + ref)
   }
+  checkVoiceGuide(join(dir, 'skills'))
   const core = join(dir, 'claude/hb-core')
   checkPolicy(readFileSync(join(core, 'policy.md'), 'utf8'), json(join(core, 'policy-core-parts.json')))
   for (const path of ['skills/film-framework/first-session.md', 'skills/software-recording/SKILL.md',

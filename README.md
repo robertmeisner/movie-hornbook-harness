@@ -350,7 +350,7 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.48 uses Hornbook 0.12.879.** The [rescue exercises](https://robertmeisner.github.io/movie-hornbook-harness/#inspect) now have separate pictures. Drag through the glove repair without losing the last picture while the next loads. Switch between crew and tower without moving the glove slider. Expand *The Last Tram* for the viewer, timing and continuity checks. Trying an example yourself cannot tell you what a new viewer would notice.
+**Movie Harness 0.3.49 uses Hornbook 0.12.879.** Play the finished cut with subtitles on. Do you read “Watch” when the speaker says “Wait”? Does the same little laugh fit both a joke and a warning? [Check the voice and subtitles](harness/video-creator/skills/audio-production/references/voice-and-captions.md) and replay the repair.
 
 [Latest release](https://github.com/robertmeisner/movie-hornbook-harness/releases/latest)
 
@@ -476,7 +476,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.48` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.49` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>

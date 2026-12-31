@@ -1,6 +1,6 @@
 ---
 name: audio-production
-description: Plan or produce exact film speech, causal sound events and a separately generated continuous score without contaminating video prompts. Use when planning film dialogue timing or speech windows, placing sound events, producing a separate score cue or checking audio continuity. Not for writing the dialogue itself; use canon-and-script.
+description: Plan or produce exact film speech, causal sound events and a separately generated continuous score without contaminating video prompts. Use when planning film dialogue timing or speech windows, placing sound events, producing a separate score cue, checking vocal delivery and subtitle timing or checking audio continuity. Not for writing the dialogue itself; use canon-and-script.
 ---
 
 # Audio production
@@ -26,7 +26,7 @@ For a portrait cut, try the [phone check](../edit-and-conform/phone-check.md) to
 4. Keep film score separate from clip sound. Design continuous cue bodies with musical entry/exit, arc, transitions and motifs across generation clips; a montage can use one continuous cue. Record source pre/post trim handles separately from cue body and planned edit runtime.
 5. Video requests carry only dialogue, diegetic ambience/effects and `NO BACKGROUND MUSIC.` Music cue IDs, palettes and directions belong solely in score records/prompts.
 6. Prepare inputs and bounded cost/rights authorization before production using `asset-production`. Preserve exact supplied settings, originals, stems and parent dependencies; no secret access or paid execution follows from writing a brief. Write a [sound source record](../film-framework/procedures/sound-sources.md) beside each retained sound and run its `check .` from the project root.
-7. Repeat the narration check by listening to the actual recording across the cuts. Listen to actual stems and assembled sound when available. Check intelligibility, speech timing, voice continuity, noise, effects, crossfades and score joins. A written plan cannot qualify the mix.
+7. On playback, [check the voice and subtitles](references/voice-and-captions.md). Repeat the narration check by listening to the actual recording across the cuts. Listen to actual stems and assembled sound when available. Check intelligibility, speech timing, voice continuity, noise, effects, crossfades and score joins. A written plan cannot qualify the mix.
 
 ## Outputs and checks
 
