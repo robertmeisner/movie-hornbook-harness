@@ -1,14 +1,14 @@
 name: hornbook-selftest
 # hb:about Proves, without any AI model, that the harness's safety checks really stop a run. A message with FAIL must fail the required check, and one with REJECT must fail the verdict gate. The coordinator starts it with hb run hornbook-selftest after installing or activating a release, or when blocking is in doubt; it produces the check results and either a passed run or one blocked at the expected gate.
 description: Proves the harness gates without any model. A message containing FAIL fails the required check; a message containing REJECT fails the verdict gate. Either must block every later stage.
-provider: codex
+provider: claude
 nodes:
   - id: provenance # hb:gate
     # hb:about Checks that the harness is the release this run was built from, so the run can be traced. It records the release in provenance.json.
     # hb:lane Prepare
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.50 ad5e4c0bde54863d375ddb903390172e77f73c49ae194e75ee5995244041ebd7
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.51 a987cd3f1851f11c85476712d92383a72897bd889caa8890d86db1bc0b718d23
       node .archon/workflows/hornbook/.shared/gate.mjs provenance "$ARTIFACTS_DIR" "$WORKFLOW_ID" hornbook-selftest "$ARGUMENTS"
       node .archon/workflows/hornbook/.shared/gate.mjs run-message "$ARTIFACTS_DIR" "$ARGUMENTS"
 
@@ -57,4 +57,4 @@ nodes:
     depends_on: [verdict-gate]
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.50 ad5e4c0bde54863d375ddb903390172e77f73c49ae194e75ee5995244041ebd7
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.51 a987cd3f1851f11c85476712d92383a72897bd889caa8890d86db1bc0b718d23

@@ -17,17 +17,14 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.50 compare the live site with 0.3.49
-   and follow both rendered README links under Updating. From the installed
-   shot-previsualization, shot-technique and coded-graphics skills, open the
-   same renderer exercise. Try the synthetic pair on two local routes.
-   Record the phase timings, decoded pictures, edit and choice. Confirm a
-   masked failure with a stale PNG is rejected. Follow the installed
-   local-film-review guidance across a fractional cut. Record the frames
-   on both sides and the frame reached on returning to a note.
+   gaps and decision in the release evidence. For 0.3.51 compare the live site with 0.3.50
+   and follow every rendered README link under Updating. Confirm that
+   `harness/` is unchanged since 0.3.50 and that every AI step under
+   `provider-profiles/claude-subscription` of the clean build uses
+   `claude-opus-5-6`.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.50 build, both domain validations and all nine film rules below.
+   0.3.51 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as
@@ -138,7 +135,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `.archon/workflows/`; for the first release only, one of the five
    commits of the hb setup, `8ba5e905095948cd17dc311f312e72c6e760d29e` to
    `b212d76d6d9ccebb2c0d65fff5d16257bd9dedd1`, accepted before
-   the backlog held its first task; or one of four direct landings whose task
+   the backlog held its first task; or one of five direct landings whose task
    is DONE in `hb task status <id>`: MHH-29
    (`2c94181cab958b5ea688ede8305d93ab64b95588`) and MHH-70
    (`1d0e092d694ba6ccb19f03a3e76a99a793c1e939`), which Robert Meisner allowed
@@ -148,7 +145,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    coordinator allowed its direct landing for that change alone. The fourth
    exception covers only the accepted MHH-110 commit
    `78620354b3736d2947d72e2588faa49e4470a542`, which moved coordination
-   and subscription work to Codex.
+   and subscription work to Codex. The fifth covers only the accepted
+   MHH-166 commit `86e4fd3f77e4973acd5206b7fb5d11382fda71dd`, which moved
+   coordination, landing and AI steps to Claude.
    Any other commit was pushed to the private
    `main` without a task: it goes through a task before it is released.
    `<previous>` is the accepted commit that the body of GitHub's newest
