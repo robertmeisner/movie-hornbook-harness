@@ -7,7 +7,7 @@ description: Choose how each film shot is made (a recording of real software, gr
 
 Choose [2D or a full 3D rehearsal](../shot-previsualization/space.md#when-to-build-in-3d) before choosing software. If the camera travels past obstacles or the action depends on clearance, build the set, action and moving camera together. Reuse an existing model or rig. A timing sketch alone leaves the spatial question open.
 
-For a new scene, [show a local rehearsal without AI first](../film-framework/first-session.md#first-show-the-action). Use the result to choose how to make the final shot.
+For a new scene, [show a local rehearsal without AI first](../film-framework/first-session.md#first-show-the-action). Use the result to choose how to make the final shot. If several local tools fit, [compare them on one 3D edit](../shot-previsualization/renderer-choice.md).
 
 For a narrated film, [plan the explainer around spoken cues](../coded-graphics/explainer.md).
 

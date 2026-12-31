@@ -43,3 +43,20 @@ test('private screening routes to a guide with a consistent fictional cut and no
     assert.equal(row?.[2], order, `requests ${requests}, served ${served}`)
   }
 })
+
+test('fractional cut distinguishes the rounded seek from the first incoming picture', () => {
+  const file = new URL('../harness/video-creator/skills/local-film-review/example.json', import.meta.url)
+  const { boundary } = JSON.parse(readFileSync(file))
+  assert.ok(boundary, 'missing fractional cut probes')
+  const { rounded, inside, variable } = boundary
+  const cut = 17741 / 24
+  assert.equal(rounded, 739.208333)
+  assert.ok(17740 / 24 <= rounded && rounded < cut)
+  assert.ok(cut < inside && inside < 17742 / 24)
+
+  const { originMs, ptsMs, seekMs } = variable
+  const [previous, start, end] = ptsMs.map(t => t - originMs)
+  assert.deepEqual([previous, start, end], [0, 40, 48])
+  assert.ok(start < seekMs && seekMs < end)
+  assert.ok(start + 1000 / 48 >= end, 'half a nominal 24 fps frame skips the target')
+})

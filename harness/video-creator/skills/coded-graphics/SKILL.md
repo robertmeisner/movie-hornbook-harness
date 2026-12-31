@@ -13,7 +13,7 @@ For a film title, a showcase or a short on-screen direction, [plan and test the 
 
 For a whole film, [cut a narrated explainer to the words](explainer.md).
 
-Only for a shot built in 3D, in a tool such as three.js or Blender, [plan the camera, joins and surfaces](shots-in-3d.md).
+Only for a shot built in 3D, in a tool such as three.js or Blender, [plan the camera, joins and surfaces](shots-in-3d.md). If the renderer is undecided, [try the same 3D edit in each candidate](../shot-previsualization/renderer-choice.md).
 
 ## Combine tools when a film needs both graphics and real software
 

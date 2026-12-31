@@ -9,5 +9,10 @@
     {"chapter":"Dock","id":"B","title":"Lift the lamp","revision":1,"kind":"earlier footage","source":"old-1","in":6,"out":12}
   ],
   "pin": {"track":"current","id":"B","revision":3,"source":"boards-3","local":2,"elapsed":6,"sourceTime":12},
-  "assembled": 9
+  "assembled": 9,
+  "boundary": {
+    "rounded": 739.208333,
+    "inside": 739.229,
+    "variable": {"originMs":5000,"ptsMs":[5000,5040,5048],"seekMs":44}
+  }
 }

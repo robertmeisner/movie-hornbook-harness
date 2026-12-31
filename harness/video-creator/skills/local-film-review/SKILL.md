@@ -13,6 +13,8 @@ The director should be able to watch a scene in context, leave a note on the exa
 
 Use the [review brief](review.md) for playback and feedback, adding comparison, World or a first watch as the film needs them. Use the [six checks](scenarios.md) to try a change and decide whether to keep it. Keep code, data and feedback in the film project. Opening a review or inspecting a prompt must never send a prompt, upload, publish or generate anything.
 
+When a jump lands near a shot change, [pin a note at a cut](scenarios.md#pin-a-note-at-a-cut) to check the displayed picture and reopen the saved note.
+
 ## Explore World at the paused moment
 
 Keep the gallery local to the project and out of a blind first watch, including previews and direct links. In the editor, keep each picture’s stable link and notes with its original version. Show the stable asset ID, story state and intended use beside it. Compare two views side by side as in [check 4](scenarios.md).

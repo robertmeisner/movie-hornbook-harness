@@ -17,15 +17,17 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.49 compare the live site with 0.3.48
-   and follow the rendered README link under Updating. From each installed
-   audio, edit, independent review and delivery skill, open the same voice
-   and subtitle guide. Try a matching line, a wrong word, a late cue and
-   playback without listening access. Record the match, both faults and
-   the unchecked result with the export and times. Automated checks prove
-   reachability only. Require independent review of the whole batch.
+   gaps and decision in the release evidence. For 0.3.50 compare the live site with 0.3.49
+   and follow both rendered README links under Updating. From the installed
+   shot-previsualization, shot-technique and coded-graphics skills, open the
+   same renderer exercise. Try the synthetic pair on two local routes.
+   Record the phase timings, decoded pictures, edit and choice. Confirm a
+   masked failure with a stale PNG is rejected. Follow the installed
+   local-film-review guidance across a fractional cut. Record the frames
+   on both sides and the frame reached on returning to a note.
+   Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.49 build, both domain validations and all nine film rules below.
+   0.3.50 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as

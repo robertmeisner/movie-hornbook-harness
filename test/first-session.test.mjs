@@ -33,6 +33,14 @@ test('direct shot routes lead to the local rehearsal and the shipped example', (
   follow('shot-technique/SKILL.md', 'coded-graphics/SKILL.md#combine-tools-when-a-film-needs-both-graphics-and-real-software')
 })
 
+test('three shot routes reach the same renderer exercise and its replay', () => {
+  const exercise = 'shot-previsualization/renderer-choice.md'
+  for (const skill of ['shot-previsualization', 'shot-technique', 'coded-graphics']) {
+    follow(skill + '/SKILL.md', exercise)
+  }
+  follow(exercise, 'shot-previsualization/iteration.md#adapt-the-exercise')
+})
+
 for (const route of ['shot-previsualization/handoff.md', 'prompt-engineering/references/seedance-2.5.md']) {
   test(route + ' leads to the clean motion guide', () => {
     const guide = 'shot-previsualization/clean-motion-guide.md'
