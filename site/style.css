@@ -65,8 +65,10 @@ main .actions { margin-top: 1.25rem; }
 .button:hover, button:hover { background: var(--ink); }
 .film { padding-top: 1rem; }
 #second-title { cursor: pointer; color: var(--blue); font: 600 1.5rem/1.3 var(--display); }
-#tools { margin-block: 1rem; }
-#still { max-width: 46rem; aspect-ratio: 16 / 9; }
+#inspect figure { margin-top: 2rem; max-width: 46rem; }
+canvas { display: block; width: 100%; height: auto; margin-block: .75rem; }
+[aria-pressed="true"] { background: var(--ink); text-decoration: underline double; }
+#inspect button { padding-inline: .75rem; }
 #glove { display: block; width: min(100%, 46rem); height: 44px; }
 .film figure { margin-top: 1.25rem; }
 .film video { aspect-ratio: 16 / 9; background: #0b1418; }

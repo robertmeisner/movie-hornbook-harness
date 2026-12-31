@@ -31,6 +31,7 @@ function problems(files, added = []) {
       if (/=(?!")/.test(rest.replace(/"[^"]*"/g, '""'))) found.push(`${page}: <${tag}> has a value without double quotes`)
       const a = Object.fromEntries([...rest.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)].map(([, name, value = '']) => [name, value]))
       if (tag === 'img' && !a.alt && a.src !== 'favicon.svg') found.push(`${page}: no words for the picture ${a.src}`)
+      if (tag === 'canvas' && !a['aria-label']) found.push(page + ': no words for a canvas')
       if (tag === 'video' && !a['aria-label']) found.push(`${page}: no words for a film`)
       if (a.property === 'og:image') {
         const home = text(page).match(/"og:url" content="([^"]+)"/)?.[1]
@@ -103,7 +104,7 @@ test('a broken website is refused', () => {
     ['<a href="#gone">x</a>', /leads to no id/], ['<a href="no.html">x</a>', /is missing/], ['<a href="/x.html">x</a>', /not a relative/],
     ['<a href="http://example.org/">x</a>', /not a relative/], ['<script src="//example.org/x.js"></script>', /not a relative/],
     ['<img alt="x" srcset="p.webp 1x, https://example.org/p.webp 2x">', /not a relative/], ['<img src="p.webp">', /no words/],
-    ['<video src="p.webp"></video>', /no words/], ["<img src='https://example.org/p.webp' alt=\"x\">", /double quotes/],
+    ['<canvas></canvas>', /no words/], ['<video src="p.webp"></video>', /no words/], ["<img src='https://example.org/p.webp' alt=\"x\">", /double quotes/],
     ['<style>a { background: url(https://example.org/p.webp) }</style>', /not a relative/], ['<script>fetch("x")</script>', /may call/],
     ['<meta property="og:image" content="https://example.org/p.webp">', /not a relative/], ['<p id="a"></p>', /twice/]
   ]) assert.match(check(good + html), says, html)
@@ -140,58 +141,158 @@ test('the words that prove each statement of the website still stand in this rep
 
 const page = String(site['index.html'])
 function rescue(hash) {
-  const nodes = Object.fromEntries([...page.matchAll(/ id="([^"]+)"/g)].map(([, id]) => [id, { style: {}, setAttribute(key, value) { this[key] = value } }]))
+  const nodes = Object.fromEntries([...page.matchAll(/<[^>]* id="([^"]+)"[^>]*>/g)].map(([tag, id]) =>
+    [id, { hidden: /\shidden\b/.test(tag), style: {}, setAttribute(key, value) { this[key] = value } }]))
   const window = { location: { hash } }
+  const videos = []
+  nodes.player.src = page.match(/id="player"[^>]*src="([^"]+)"/)[1]
+  nodes.player.currentTime = 7
+  nodes.player.pause = () => { nodes.player.paused = true }
+  nodes.glove.value = page.match(/id="glove"[^>]*value="(\d+)"/)[1]
+  for (const canvas of [nodes.still, nodes.view]) {
+    canvas.frames = []
+    canvas.getContext = kind => {
+      assert.equal(kind, '2d')
+      return { drawImage(video, x, y) {
+        assert.equal(video, videos[canvas === nodes.still ? 0 : 1])
+        assert.deepEqual([x, y], [0, 0])
+        assert.ok(!video.seeking && video.readyState >= 2 && !video.error)
+        canvas.frames.push(Math.floor(video.currentTime * 24))
+      } }
+    }
+  }
+  function createElement(tag) {
+    assert.equal(tag, 'video')
+    const video = { readyState: 0, seeks: [],
+      set currentTime(time) { this.seeks.push(time); this.seeking = true },
+      get currentTime() { return this.seeks.at(-1) },
+      load() { this.readyState = 1; this.onloadedmetadata() },
+      finish(frame) {
+        assert.equal(this.currentTime, (frame + .5) / 24)
+        this.readyState = 2
+        this.seeking = false
+        this.onseeked()
+      }
+    }
+    videos.push(video)
+    return video
+  }
   const script = page.match(/<script id="rescue">([\s\S]*?)<\/script>/)
   assert.ok(script, 'missing interactive rescue comparisons')
-  runInNewContext(script[1], { document: { getElementById: id => nodes[id] }, window })
-  return { ...nodes, window }
+  runInNewContext(script[1], { document: { createElement, getElementById: id => nodes[id] }, window })
+  return { ...nodes, window, videos }
 }
 
 test('rescue seeks use only the selected reel frame, even when reversed before loading', () => {
-  const { player, still, glove, crew, tower, moment, tools } = rescue('')
+  const { player, still, glove, crew, tower, moment, tools, view, shot, shotsPanel, videos: [pull, cut] } = rescue('')
   assert.equal(tools.hidden, false)
+  assert.equal(shotsPanel.hidden, false)
   const video = page.match(/<video id="player"[^>]+>/)[0]
   assert.match(video, /controls .*src="film\/bring-them-home.mp4" poster="film\/poster.webp"/)
   assert.doesNotMatch(video, /autoplay/)
-  assert.match(page, /<video id="still" muted playsinline/)
-  player.src = 'film/bring-them-home.mp4'
-  player.pause = () => { player.paused = true }
-  still.readyState = 0
-  tower.onclick()
-  assert.equal(still.src, player.src)
-  crew.onclick()
-  assert.equal(still.style.visibility, 'hidden')
-  still.readyState = 1
-  still.onloadedmetadata()
-  function check(frame, label) {
-    assert.equal(player.paused, true)
-    assert.equal(still.currentTime, (frame + .5) / 24)
-    still.seeking = true
-    still.onseeked()
-    assert.equal(still.style.visibility, 'hidden')
-    still.seeking = false
-    still.onseeked()
-    assert.equal(still.style.visibility, 'visible')
-    assert.match(moment.textContent, label)
-  }
-  check(320, /crew/i)
-  for (const button of [tower, tower, crew, tower, crew]) {
-    player.paused = false
-    button.onclick()
-    if (button === tower) check(365, /tower/i)
-    else check(320, /crew/i)
-  }
   assert.match(page, /id="glove"[^>]*min="128" max="199"/)
-  for (const frame of [128, 164, 199, 198, 128]) {
+  function selected(first) {
+    assert.equal(crew['aria-pressed'], first)
+    assert.equal(tower['aria-pressed'], !first)
+  }
+  selected(true)
+  assert.equal(glove['aria-valuetext'], '5.35 seconds')
+  for (const source of [pull, cut]) {
+    assert.equal(source.src, player.src)
+    assert.ok(source.muted && source.playsInline && !source.autoplay)
+    source.load()
+    source.onseeked()
+  }
+  assert.deepEqual(still.frames, [])
+  assert.deepEqual(view.frames, [])
+  function picturesVisible() {
+    for (const [id, node] of Object.entries({ still, tools, view, shotsPanel })) {
+      assert.equal(node.hidden, false, id)
+      assert.notEqual(node.style.visibility, 'hidden', id)
+      assert.notEqual(node.style.display, 'none', id)
+    }
+  }
+  pull.finish(128)
+  cut.finish(320)
+  picturesVisible()
+  assert.ok(!player.paused)
+  assert.match(shot.textContent, /Crew.*13\.35/)
+  function drag(frame) {
+    player.paused = false
     glove.value = String(frame)
     glove.oninput()
-    check(frame, /glove/i)
+    assert.equal(player.paused, true)
+    assert.equal(glove['aria-valuetext'], ((frame + .5) / 24).toFixed(2) + ' seconds')
+    assert.notEqual(still.style.visibility, 'hidden', 'keep the last good glove picture during a drag')
+    assert.ok(!still.hidden && !tools.hidden)
+    assert.match(moment.textContent, /glove/i)
   }
-  still.error = { code: 4 }
-  still.onerror()
+  for (const frame of [140, 164, 199, 198, 128]) {
+    const before = moment.textContent
+    drag(frame)
+    pull.onseeked()
+    assert.equal(moment.textContent, before)
+    pull.finish(frame)
+    picturesVisible()
+    assert.equal(still.frames.at(-1), frame)
+    assert.ok(moment.textContent.includes(((frame + .5) / 24).toFixed(2)))
+  }
+  drag(150)
+  drag(199)
+  drag(160)
+  drag(160)
+  for (const button of [tower, tower, crew, tower, crew]) {
+    player.paused = false
+    const count = cut.seeks.length
+    const changing = !button['aria-pressed']
+    button.onclick()
+    picturesVisible()
+    selected(button === crew)
+    assert.equal(player.paused, true)
+    assert.equal(cut.seeks.length, count + Number(changing))
+    if (changing) cut.finish(button === tower ? 365 : 320)
+    picturesVisible()
+    assert.match(shot.textContent, button === tower ? /Tower.*15\.23/ : /Crew.*13\.35/)
+  }
+  player.paused = false
+  pull.finish(150)
+  assert.deepEqual(still.frames, [128, 140, 164, 199, 198, 128])
+  pull.finish(160)
+  picturesVisible()
+  assert.equal(still.frames.at(-1), 160)
+  assert.equal(player.paused, false)
+  assert.equal(player.currentTime, 7)
+  assert.deepEqual(view.frames, [320, 365, 320, 365, 320])
+  drag(180)
+  pull.error = { code: 4 }
+  pull.onerror()
   crew.onclick()
-  assert.equal(still.hidden, true)
+  pull.finish(180)
+  assert.equal(still.frames.at(-1), 160)
+  assert.match(moment.textContent, /unavailable/i)
+  assert.match(shot.textContent, /Crew/)
+})
+
+test('rescue inputs before metadata replace defaults and a wrong seek never becomes a picture', () => {
+  const { videos: [pull, cut], tower, crew, glove, view, still, moment } = rescue('')
+  tower.onclick()
+  crew.onclick()
+  glove.value = '199'
+  glove.oninput()
+  cut.load()
+  pull.load()
+  cut.finish(320)
+  tower.onclick()
+  crew.onclick()
+  cut.finish(365)
+  assert.deepEqual(view.frames, [320])
+  assert.equal(crew['aria-pressed'], true)
+  assert.equal(pull.currentTime, 199.5 / 24)
+  pull.seeks.push(200 / 24)
+  pull.seeking = false
+  pull.readyState = 2
+  pull.onseeked()
+  assert.deepEqual(still.frames, [])
   assert.match(moment.textContent, /unavailable/i)
 })
 

@@ -33,12 +33,14 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | The keeper grips and pulls, then the light comes on in the rehearsal prompt | README.md | Show the hand grip the handle, then pull, then the light coming on. |
 | Frame times use the middle of each picture | docs/harbour/showcase/README.md | We edited at 24 pictures per second |
 | The upper bound is excluded | docs/harbour/showcase/README.md | Frame numbers start at zero and the end of each range is the first frame left out |
-| Glove slider, frames 128–199 | docs/harbour/showcase/README.md | 128–200 |
+| Glove canvas and slider, frames 128–199 (5.35–8.31 s) | docs/harbour/showcase/README.md | 128–200 |
 | Original left and local repair right, light warming at the end | made here | docs/harbour/showcase/bring-them-home.mp4 frames 128, 164 and 199 |
+| Both pictures come from film/bring-them-home.mp4 | .github/workflows/pages.yml | docs/harbour/showcase/bring-them-home.mp4 |
+| Original at left and repair at right | docs/harbour/showcase/README.md | beside the same pull after the local edit |
 | Check the motion beside the glove | docs/harbour/showcase/README.md | The spray and the handle stay in step. |
-| Crew at frame 320 (13.35 s) | docs/harbour/showcase/README.md | 257–344 |
+| Story canvas starts with crew at frame 320 (13.35 s) | docs/harbour/showcase/README.md | 257–344 |
 | The sketch was made afterwards | docs/harbour/showcase/README.md | We drew this longer rehearsal after the film to study its timing. |
-| Tower at frame 365 (15.23 s) | docs/harbour/showcase/README.md | 344–397 |
+| Tower button selects frame 365 (15.23 s) | docs/harbour/showcase/README.md | 344–397 |
 | Hand pointing in the right panel, then the beacon beyond the boat | made here | docs/harbour/showcase/bring-them-home.mp4 frames 320 and 365 |
 | The source contradiction was removed | docs/harbour/showcase/README.md | In the source the tower passes behind the crew first. We took that part out. |
 | The turn is missing | docs/harbour/showcase/README.md | it still can’t show the missing turn into port |

@@ -30,11 +30,26 @@ Run `hb slot --short -- node --test test/site.test.mjs test/doc-links.test.mjs`.
 
 Links inside the site are relative, because it lives under `/movie-hornbook-harness/`. There are two exceptions: the `og:` addresses, which the preview picture needs, and the way back on the 404 page.
 
-For the rescue exercises at `#inspect`, try a cold load and a playing film.
-Move the glove slider to both ends, select the crew and tower rapidly, repeat
-and reverse. Compare the paused pictures with [the frame list](../harbour/showcase/README.md).
-Check that the player stays paused until you resume it at its old position.
-Try the times by hand without scripts and read the notes with the reel offline.
+For the rescue exercises at `#inspect`, compare the previous page with the staged
+candidate in a real browser. Repeat on the signed-out live page. Check desktop
+and 320, 360 and 390 CSS pixels in light and dark themes. Use touch and keyboard.
+Check focus, 44 px targets, wrapping, no horizontal scroll and the accessible
+picture descriptions, slider time and selected shot.
+
+1. Start cold with slow media. Before touching anything expect paired gloves at
+   frame 128 and crew at 320. Repeat with input before loading finishes. Compare
+   both canvases with [the reel frames](../harbour/showcase/README.md).
+2. Keep the pointer down while dragging slowly to 199 and back. Save several
+   samples **before release** showing distinct intermediate glove pixels and
+   matching times. Watch for flashes, layout shifts, repeated announcements or
+   a freeze. Reverse quickly with delayed decoding and check the last request wins.
+3. Alternate and repeat crew (320) and tower (365) during a drag. Check the
+   active button and caption against the settled picture. Each exercise keeps
+   its own position. Start the film during loading. Only deliberate input should
+   pause it. Resume at the same time and let late events arrive during playback.
+4. Try the times by hand without scripts. Block the reel and check the error
+   guidance and offline notes. Record the browser, sizes, results and gaps.
+
 Open `#try` and `#steps` directly and by changing the fragment after closing
 The Last Tram. Try the reveal, caption controls and rough film again.
 

@@ -1,24 +1,136 @@
 # Movie Harness for Hornbook
 
-What will someone take away from your film? What will keep them watching along the way? Movie Harness helps your assistant use those questions to choose what to show, what to cut and where to give a moment more time.
+A sailor points into the storm. **Where do you expect to see the lighthouse?** Watch his hand at 13 seconds. Try to answer before the picture changes.
 
-Give it a scene to make or footage to edit. For a new scene, see a moving sketch made on your computer without AI before generating anything. For a whole film, you first get a rough version made of stills and captions, so that you can correct the story before anything is finished. This kit teaches it to sketch the action, choose takes, compare cuts and fix one detail without losing a performance you like.
+Movie Harness helps you direct an AI assistant to make a scene or edit video you already have. Here’s one choice that changed our rescue.
 
-[![Bring them home. A red fishing boat climbs a wave under a stormy sky. Watch the 30-second showcase on the project’s website.](docs/harbour/showcase/poster.webp)](https://robertmeisner.github.io/movie-hornbook-harness/#film)
+[![Watch Bring them home, a 30-second rescue with sound. A red fishing boat climbs a wave under a stormy sky.](docs/harbour/showcase/poster.webp)](https://robertmeisner.github.io/movie-hornbook-harness/#film)
 
-**[Watch the 30-second showcase with sound](https://robertmeisner.github.io/movie-hornbook-harness/#film)** · [Download it (MP4, 9 MB)](docs/harbour/showcase/bring-them-home.mp4) · [See how we cut it](docs/harbour/showcase/README.md) · [Download the rescue on its own (MP4, 12 MB)](docs/harbour/harbour.mp4)
+**[Play the rescue](https://robertmeisner.github.io/movie-hornbook-harness/#film)** or [download the edited reel (MP4, 9 MB)](docs/harbour/showcase/bring-them-home.mp4).
 
-[Examine the rescue shots](https://robertmeisner.github.io/movie-hornbook-harness/#inspect). Slide through the pull and compare the two gloves as the light changes. Follow the pointing hand to the lighthouse, then go back. In [The Last Tram](https://robertmeisner.github.io/movie-hornbook-harness/#try), stop before a choice is revealed. What could you tell so far? Look for a repair in the new cut, see if you can read a caption at phone size and follow the action across a cut. These examples show what to ask your assistant to check in your own film.
+In the [original rescue (MP4, 12 MB)](docs/harbour/harbour.mp4), look through the windows around 15 seconds. The tower passes **behind** the crew. They’re pointing ahead.
 
-GitHub does not play the films of this repository: every other film link here opens a page where you can download the file.
+We took out 2.5 seconds. At picture 344 in the [edited reel](docs/harbour/showcase/README.md#how-we-made-it), we jump to picture 404 of the original. That’s 60 pictures at 24 per second. Now the pointing hand leads straight to the light ahead. We still don’t see the boat turn into port.
 
-AI generated the scene. We turned the keeper’s glove red without AI. Watch the colour change, then follow the sailor’s finger. Finally, pick the wave from one take and the hand from another. The reel shows how those two pieces fit together.
+[Try the edit yourself](https://robertmeisner.github.io/movie-hornbook-harness/#inspect). Switch from the crew to the tower and back. Then drag through the keeper’s pull. The glove changes colour between the two versions. Can you spot a difference in the spray?
 
-[Hornbook (hb)](https://github.com/robertmeisner/hornbook) keeps track of the work, who owns it and what passed review. **Movie Harness adds the filmmaking steps** an assistant like Codex or Claude Code can follow, with examples and tools to check the results. You decide the story, what to upload, what to pay for and when to publish.
+[Hornbook (hb)](https://github.com/robertmeisner/hornbook) keeps track of tasks and reviews. **Movie Harness adds the filmmaking steps** so an assistant like Codex or Claude Code can sketch the action, compare two edits and check what changed. You decide the story, what to upload, what to pay for and when to publish.
 
-An AI coordinator writes, checks and publishes the versions of Movie Harness for Robert Meisner. Robert decides what may cost money, which accounts and AI models do the work, and what is published apart from the versions, the website and the issues.
+**[Copy the setup prompt](#add-it-to-your-project)** to try a moving sketch on your computer before installing anything. For your own scene, describe one action and what should happen next. If you have footage, [try two edits of the same moment](#edit-footage-you-already-have).
 
-[Copy the setup prompt](#add-it-to-your-project) · [Edit existing footage](#edit-footage-you-already-have) · [Direct the lighthouse scene](#how-closely-should-the-movie-follow-the-sketch) · [Try one shot](#try-one-shot) · [Set up a movie project](#using-it) · [What it adds to hb](#what-this-adds-to-hornbook) · [Update](#updating) · [Latest release](https://github.com/robertmeisner/movie-hornbook-harness/releases/latest)
+For reference, see [manual setup](#using-it), [what gets installed](#what-it-installs) and [updates](#updating).
+
+## See how it works
+
+Can you tell the story of a boat lost at sea without a single line of dialogue?
+
+### 1. Rehearse the rescue
+
+The first drawing has one rule. **No lighthouse on the horizon.** If the crew can already see the way home, the light coming on won't mean much.
+
+We drew simple shapes and set them in motion. In the [eight-second rehearsal (MP4, 0.7 MB)](docs/harbour-rehearsal.mp4), look at the hand. It has to reach the handle before the lever moves. Fixing that in a drawing costs nothing in generation fees.
+
+Filmmakers call this **previs** (short for *previsualization*). It means making a rough version to plan the action. A **preview** is any early look at the work. You can preview a rehearsal or a nearly finished movie.
+
+### 2. Give the drawings a real place and time
+
+The top row is a **storyboard**, a series of pictures that tells the story. We gave each drawing to an AI image tool to make a realistic **still**, or single picture. Read across for the rescue. Look down to see what the drawings guided.
+
+| 1 · Lost at sea | 2 · On the pier | 3 · Safe in harbour |
+|:---:|:---:|:---:|
+| ![Rough layout with one small boat on rough waves and an empty horizon.](docs/harbour-approach.png) | ![Rough side view of the keeper reaching from the left to grip the lever above its pivot.](docs/harbour-switch.png) | ![Rough layout with a beam shining from the left and a boat tied up on the right.](docs/harbour-safe.png) |
+| ![A red fishing boat alone on the open ocean under dark storm clouds. No land is visible.](docs/harbour-approach.webp) | ![A keeper in a wet coat grips the lever with a turquoise glove. The pivot stays in view.](docs/harbour-switch.webp) | ![The lighthouse shines over calm water. A rope ties the red boat to the pier.](docs/harbour-safe.webp) |
+| Does the boat feel lost? | Can you see what the keeper pulls? | Can you tell the boat is safe? |
+
+[Make the same three drawings locally](harness/video-creator/skills/shot-previsualization/example.md#from-three-layouts-to-three-stills)
+
+### 3. Give the crew time to react
+
+AI made [our first film (MP4, 10 MB)](docs/harbour-film.mp4). It takes eight seconds to get from danger to safety. Try watching it once. **What's missing?** We see the light switch on, but we never see anyone notice.
+
+After making the longer film, we drew the sailor pointing and the pair standing together on the pier to study the timing. Play the comparison to see how a simple gesture becomes a moment of relief.
+
+[![A sailor points in the sketch on the left, and his companion looks the same way. In the finished shot on the right he points too, and his companion looks at him.](docs/harbour/crew.webp)](docs/harbour/comparison.mp4)
+
+[Watch both together (MP4, 8 MB)](docs/harbour/comparison.mp4) · [Watch the 13-second drawing at its own speed (MP4, 1 MB)](docs/harbour/rehearsal.mp4)
+
+**What went into the movie?** Seedance 2.5 received the three realistic pictures above, the original eight-second rehearsal and [written directions](docs/harbour/direction.txt). We asked it to use the first five seconds for the waves and lever. The directions described the crew. The longer drawing above is a separate comparison, slowed down in sections to line up with the film.
+
+The model made the whole 30-second movie in one go, including the crew, the cuts between views, the clunk, the waves and the music. We used BytePlus for this example. [How to choose a video service](harness/video-creator/skills/video-provider-selection/SKILL.md) · [How to send all the references together](harness/video-creator/skills/shot-previsualization/example.md#send-one-coherent-movie-request)
+
+### 4. Watch for what changed
+
+In the [original rescue](docs/harbour/harbour.mp4), listen for the lever locking into place. Then follow the sailor's finger. Around 15 seconds the lighthouse appears **behind** the crew even though they look ahead. Around 19 seconds the boat returns to open water and then jumps straight to the pier. The embrace makes the ending clear, but we never see the boat enter the harbour.
+
+Checking that places and actions make sense from one view to the next is called checking **continuity**. In [the showcase](docs/harbour/showcase/bring-them-home.mp4), we cut from the pointing hand straight to a view over the back of the boat. The light is ahead. Showing the actual turn into port would take another shot.
+
+**Try the check yourself.** Pause when the sailor points. Where should the light appear next? In the moving sketch, draw an arrow from his eyes towards the tower. In the generated film, check the windows behind him as well as the view ahead. [How to check where someone is looking](harness/video-creator/skills/film-framework/procedures/sightlines.md)
+
+### 5. Keep the performance and change the glove
+
+[![The same three seconds twice. On the left the keeper pulls the lever with a turquoise glove. On the right the glove is red.](docs/harbour/switch.gif)](docs/harbour/harbour.mp4)
+
+AI generated the scene. We changed the glove colour **without AI**. The keeper makes exactly the same pull on both sides. Even the ripples and the light on the handle move together.
+
+**Postproduction** means work you do after you have the footage. The keeper and the sailor both wear turquoise gloves. Changing every turquoise object would give both of them red gloves and might tint the sea.
+
+For those three seconds, we traced the glove as it closed around the handle. In our first edit, the fingertips started turning green again as the light swept past. We followed the folds through the change in light, then [checked all 72 frames](harness/video-creator/skills/film-framework/procedures/whole-shot-review.md). The red holds through the last frame (one picture in the film). The glare, creases and sound still come from the original shot.
+
+**Would someone keep watching?** Give them a chance to spot the mistake before you circle it. Replay just the tricky part, show the two versions together, then let the corrected pull play at full speed. The [viewer attention guide](harness/video-creator/skills/film-framework/procedures/viewer-attention.md) helps your assistant decide where to cut and where to give a moment more time.
+
+[See the original pull (MP4, 1 MB)](docs/harbour/switch.mp4) · [Try the colour change yourself](docs/harbour/README.md) · [Watch the finished film (MP4, 12 MB)](docs/harbour/harbour.mp4)
+
+We edited the original at 1080p. The film here is a smaller 480p viewing copy. The harness keeps these examples out of your movie project. On GitHub, open a film link to download the file.
+
+For another puzzle, try [The Last Tram](https://robertmeisner.github.io/movie-hornbook-harness/#try). Stop before the door opens. Did you actually see the driver pull the lever? Restore the missing movement, then see whether you can read a caption as a ticket crosses the screen.
+
+## How closely should the movie follow the sketch?
+
+**[Watch three sketches become three films (MP4, 29 MB)](docs/harbour/guidance/three-ways.mp4)** · [See the prompts and originals](docs/harbour/guidance/README.md)
+
+[![Three drawings of the same boat above three different films. The first is lost in spray, the second is backlit and the third is small against a red sunset.](docs/harbour/guidance/preview.webp)](docs/harbour/guidance/three-ways.mp4)
+
+**Try the comparison offline.** Download [the repository as a ZIP](https://github.com/robertmeisner/movie-hornbook-harness/archive/refs/heads/main.zip) (about 110 MB), extract the whole folder and open `docs/harbour/guidance/index.html` in your browser. Drag the timeline to compare the same instant across three films. Move the cut to see the instructions change. The [HTML file on GitHub](docs/harbour/guidance/index.html) shows source code. Keep the clips beside it.
+
+The first time we tried this, we changed the words and sent the same pictures each time. The three films looked almost identical. This time the assistant made three different moving sketches, too. Watch how much of the sea fits around the boat.
+
+There are **two separate choices**. **Visual detail** is how much the model sees. **Choreography** is how precisely you direct what happens, where the camera goes and when a scene changes. A **prompt** is the written direction sent with the pictures and video.
+
+| Visual detail | What we showed | Choreography used in this film |
+|---|---|---|
+| **Wireframe** | Seven line drawings, held like pages of a picture book | **Loose** gives the model room to invent the camera angle and rhythm. |
+| **Shaded** | Simple shapes moving through the scene | **Guided** asks for a rise and fall on a wave and a pause at the handle. Start here. |
+| **Rich** | A moving colour sketch and two realistic pictures | **Close** specifies the lever’s path and asks for a cut at three seconds. |
+
+Mix them freely. For example, try asking your assistant this.
+
+> Use the Rich sketch to keep the look of the storm. Leave the camera loose. Give the boat two and a half seconds, then cut to the keeper. The hand must grip before pulling and the light must wait for the pull. Show me the prompt before sending anything.
+
+The harness can [prepare all nine combinations](harness/video-creator/skills/shot-previsualization/guidance.md#select-real-files-offline) on your computer. The player shows these three pairs. Rich with Loose or Guided choreography was filmed in the earlier test. The remaining four combinations are prompt previews. Check the result even with close choreography. In the Rich take the light appears while the handle is still moving.
+
+## Edit footage you already have
+
+You can start with videos on your computer. A **rough cut** is a first version made by choosing which parts to keep and in what order. Try asking your assistant this.
+
+> Keep the moment when the boat comes back out of the spray. Try two views of the keeper. Change only that shot and show me what changed. Leave the originals alone.
+
+[Make the two five-second cuts](docs/harbour/edit/README.md) using the clips here. No model or account is needed. The assistant can start with a list of choices, then use Node.js and FFmpeg to make a **silent preview** in a new folder. Every choice names the source video, the exact pictures to keep and why they matter.
+
+Both cuts use the same wave. The closer view makes the fingers easier to read, but the sky changes colour. That's a decision you can make while the edit is still cheap to change. The [editing guide](harness/video-creator/skills/edit-and-conform/rough-cut.md) covers comparing takes, checking speech and keeping sound for the full edit.
+
+## Try one shot
+
+A **shot** is one uninterrupted camera view. A **cut** switches to another view. A **frame** is one picture in the moving sequence. The keeper's scene alone can use three shots. Here is one frame from each shot of a six-second rehearsal.
+
+![Three frames from the keeper rehearsal. First we see the keeper and dark tower, then the hand on the lever, then the light sweeping over the water.](docs/harbour-previs.png)
+
+Try this with your assistant after [setup](#using-it).
+
+> Rehearse the middle shot where the keeper pulls the lever. Show me the moment the glove touches the handle and the moment it pulls. Use simple shapes on my computer. Stop before uploading anything or using a paid service.
+
+The assistant can [move the camera and draw the action again](harness/video-creator/skills/shot-previsualization/example.md) until you can see the grip clearly. Drawing the frames is called **rendering**. A local check called `film-previs` reads frames you already have, checks the timing and saves the first, chosen and last picture of each shot. If two are the same frame, it saves that frame once.
+
+**Already have footage?** Try “Change the paint on the passing van. Keep the red light in the window. Show me what happens as the van goes behind the post.” The [repair example](harness/video-creator/skills/selective-video-repair/example.md) checks whether anything outside the van changed. Both examples run in a temporary folder. Ask the assistant to [check local tools and suggest an alternative if needed](harness/video-creator/skills/film-framework/first-session.md#check-local-tools). You can read the plans and use the skills without running the examples.
 
 ## Add it to your project
 
@@ -90,116 +202,6 @@ Try asking **“The keeper walks back to the hatch. Move the camera sideways so 
 A flat sketch can tell you when the light comes on. To see whether the keeper fits between the wall and the mechanism, [build the room in 3D](harness/video-creator/skills/shot-previsualization/space.md). The assistant can move a camera around the same room and check what the lens hides halfway through the shot. Simple shapes are enough for this test.
 
 [Watch the keeper walk back to the hatch](samples/lighthouse/README.md) or try the same short request with a fresh assistant. The example includes the first shot, the room plan and two editable Blender scenes. It stays in this repository. It adds no files to a film setup.
-
-## See how it works
-
-Can you tell the story of a boat lost at sea without a single line of dialogue?
-
-### 1. Rehearse the rescue
-
-The first drawing has one rule. **No lighthouse on the horizon.** If the crew can already see the way home, the light coming on won't mean much.
-
-We drew simple shapes and set them in motion. In the [eight-second rehearsal (MP4, 0.7 MB)](docs/harbour-rehearsal.mp4), look at the hand. It has to reach the handle before the lever moves. Fixing that in a drawing costs nothing in generation fees.
-
-Filmmakers call this **previs** (short for *previsualization*). It means making a rough version to plan the action. A **preview** is any early look at the work. You can preview a rehearsal or a nearly finished movie.
-
-### 2. Give the drawings a real place and time
-
-The top row is a **storyboard**, a series of pictures that tells the story. We gave each drawing to an AI image tool to make a realistic **still**, or single picture. Read across for the rescue. Look down to see what the drawings guided.
-
-| 1 · Lost at sea | 2 · On the pier | 3 · Safe in harbour |
-|:---:|:---:|:---:|
-| ![Rough layout with one small boat on rough waves and an empty horizon.](docs/harbour-approach.png) | ![Rough side view of the keeper reaching from the left to grip the lever above its pivot.](docs/harbour-switch.png) | ![Rough layout with a beam shining from the left and a boat tied up on the right.](docs/harbour-safe.png) |
-| ![A red fishing boat alone on the open ocean under dark storm clouds. No land is visible.](docs/harbour-approach.webp) | ![A keeper in a wet coat grips the lever with a turquoise glove. The pivot stays in view.](docs/harbour-switch.webp) | ![The lighthouse shines over calm water. A rope ties the red boat to the pier.](docs/harbour-safe.webp) |
-| Does the boat feel lost? | Can you see what the keeper pulls? | Can you tell the boat is safe? |
-
-[Make the same three drawings locally](harness/video-creator/skills/shot-previsualization/example.md#from-three-layouts-to-three-stills)
-
-### 3. Give the crew time to react
-
-AI made [our first film (MP4, 10 MB)](docs/harbour-film.mp4). It takes eight seconds to get from danger to safety. Try watching it once. **What's missing?** We see the light switch on, but we never see anyone notice.
-
-For the longer story, we drew the sailor pointing and the pair standing together on the pier. Play the comparison to see how a simple gesture becomes a moment of relief.
-
-[![A sailor points in the sketch on the left, and his companion looks the same way. In the finished shot on the right he points too, and his companion looks at him.](docs/harbour/crew.webp)](docs/harbour/comparison.mp4)
-
-[Watch both together (MP4, 8 MB)](docs/harbour/comparison.mp4) · [Watch the 13-second drawing at its own speed (MP4, 1 MB)](docs/harbour/rehearsal.mp4)
-
-**What went into the movie?** Seedance 2.5 received the three realistic pictures above, the original eight-second rehearsal and [written directions](docs/harbour/direction.txt). We asked it to use the first five seconds for the waves and lever. The directions described the crew. The longer drawing above is a separate comparison, slowed down in sections to line up with the film.
-
-The model made the whole 30-second movie in one go, including the crew, the cuts between views, the clunk, the waves and the music. We used BytePlus for this example. [How to choose a video service](harness/video-creator/skills/video-provider-selection/SKILL.md) · [How to send all the references together](harness/video-creator/skills/shot-previsualization/example.md#send-one-coherent-movie-request)
-
-### 4. Watch for what changed
-
-Turn up the sound. Listen for the lever locking into place. Then follow the sailor's finger. Around 15 seconds the lighthouse appears **behind** the crew even though they look ahead. Around 19 seconds the boat returns to open water and then jumps straight to the pier. The embrace makes the ending clear, but we never see the boat enter the harbour.
-
-Checking that places and actions make sense from one view to the next is called checking **continuity**. In [the showcase](docs/harbour/showcase/bring-them-home.mp4), we cut from the pointing hand straight to a view over the back of the boat. The light is ahead. Showing the actual turn into port would take another shot.
-
-**Try the check yourself.** Pause when the sailor points. Where should the light appear next? In the moving sketch, draw an arrow from his eyes towards the tower. In the generated film, check the windows behind him as well as the view ahead. [How to check where someone is looking](harness/video-creator/skills/film-framework/procedures/sightlines.md)
-
-### 5. Keep the performance and change the glove
-
-[![The same three seconds twice. On the left the keeper pulls the lever with a turquoise glove. On the right the glove is red.](docs/harbour/switch.gif)](docs/harbour/harbour.mp4)
-
-AI generated the scene. We changed the glove colour **without AI**. The keeper makes exactly the same pull on both sides. Even the ripples and the light on the handle move together.
-
-**Postproduction** means work you do after you have the footage. The keeper and the sailor both wear turquoise gloves. Changing every turquoise object would give both of them red gloves and might tint the sea.
-
-For those three seconds, we traced the glove as it closed around the handle. In our first edit, the fingertips started turning green again as the light swept past. We followed the folds through the change in light, then [checked all 72 frames](harness/video-creator/skills/film-framework/procedures/whole-shot-review.md). The red holds through the last frame. The glare, creases and sound still come from the original shot.
-
-**Would someone keep watching?** Give them a chance to spot the mistake before you circle it. Replay just the tricky part, show the two versions together, then let the corrected pull play at full speed. The [viewer attention guide](harness/video-creator/skills/film-framework/procedures/viewer-attention.md) helps your assistant decide where to cut and where to give a moment more time.
-
-[See the original pull (MP4, 1 MB)](docs/harbour/switch.mp4) · [Try the colour change yourself](docs/harbour/README.md) · [Watch the finished film (MP4, 12 MB)](docs/harbour/harbour.mp4)
-
-We edited the original at 1080p. The film here is a smaller 480p viewing copy. The harness keeps these examples out of your movie project.
-
-## How closely should the movie follow the sketch?
-
-**[Watch three sketches become three films (MP4, 29 MB)](docs/harbour/guidance/three-ways.mp4)** · [See the prompts and originals](docs/harbour/guidance/README.md)
-
-[![Three drawings of the same boat above three different films. The first is lost in spray, the second is backlit and the third is small against a red sunset.](docs/harbour/guidance/preview.webp)](docs/harbour/guidance/three-ways.mp4)
-
-**Try the comparison offline.** Download [the repository as a ZIP](https://github.com/robertmeisner/movie-hornbook-harness/archive/refs/heads/main.zip) (about 110 MB), extract the whole folder and open `docs/harbour/guidance/index.html` in your browser. Drag the timeline to compare the same instant across three films. Move the cut to see the instructions change. The [HTML file on GitHub](docs/harbour/guidance/index.html) shows source code. Keep the clips beside it.
-
-The first time we tried this, we changed the words and sent the same pictures each time. The three films looked almost identical. This time the assistant made three different moving sketches, too. Watch how much of the sea fits around the boat.
-
-There are **two separate choices**. **Visual detail** is how much the model sees. **Choreography** is how precisely you direct what happens, where the camera goes and when a scene changes. A **prompt** is the written direction sent with the pictures and video.
-
-| Visual detail | What we showed | Choreography used in this film |
-|---|---|---|
-| **Wireframe** | Seven line drawings, held like pages of a picture book | **Loose** gives the model room to invent the camera angle and rhythm. |
-| **Shaded** | Simple shapes moving through the scene | **Guided** asks for a rise and fall on a wave and a pause at the handle. Start here. |
-| **Rich** | A moving colour sketch and two realistic pictures | **Close** specifies the lever’s path and asks for a cut at three seconds. |
-
-Mix them freely. For example, try asking your assistant this.
-
-> Use the Rich sketch to keep the look of the storm. Leave the camera loose. Give the boat two and a half seconds, then cut to the keeper. The hand must grip before pulling and the light must wait for the pull. Show me the prompt before sending anything.
-
-The harness can [prepare all nine combinations](harness/video-creator/skills/shot-previsualization/guidance.md#select-real-files-offline) on your computer. The player shows these three pairs. Rich with Loose or Guided choreography was filmed in the earlier test. The remaining four combinations are prompt previews. Check the result even with close choreography. In the Rich take the light appears while the handle is still moving.
-
-## Edit footage you already have
-
-You can start with videos on your computer. A **rough cut** is a first version made by choosing which parts to keep and in what order. Try asking your assistant this.
-
-> Keep the moment when the boat comes back out of the spray. Try two views of the keeper. Change only that shot and show me what changed. Leave the originals alone.
-
-[Make the two five-second cuts](docs/harbour/edit/README.md) using the clips here. No model or account is needed. The assistant can start with a list of choices, then use Node.js and FFmpeg to make a **silent preview** in a new folder. Every choice names the source video, the exact pictures to keep and why they matter.
-
-Both cuts use the same wave. The closer view makes the fingers easier to read, but the sky changes colour. That's a decision you can make while the edit is still cheap to change. The [editing guide](harness/video-creator/skills/edit-and-conform/rough-cut.md) covers comparing takes, checking speech and keeping sound for the full edit.
-
-## Try one shot
-
-A **shot** is one uninterrupted camera view. A **cut** switches to another view. A **frame** is one picture in the moving sequence. The keeper's scene alone can use three shots. Here is one frame from each shot of a six-second rehearsal.
-
-![Three frames from the keeper rehearsal. First we see the keeper and dark tower, then the hand on the lever, then the light sweeping over the water.](docs/harbour-previs.png)
-
-Try this with your assistant after [setup](#using-it).
-
-> Rehearse the middle shot where the keeper pulls the lever. Show me the moment the glove touches the handle and the moment it pulls. Use simple shapes on my computer. Stop before uploading anything or using a paid service.
-
-The assistant can [move the camera and draw the action again](harness/video-creator/skills/shot-previsualization/example.md) until you can see the grip clearly. Drawing the frames is called **rendering**. A local check called `film-previs` reads frames you already have, checks the timing and saves the first, chosen and last picture of each shot. If two are the same frame, it saves that frame once.
-
-**Already have footage?** Try “Change the paint on the passing van. Keep the red light in the window. Show me what happens as the van goes behind the post.” The [repair example](harness/video-creator/skills/selective-video-repair/example.md) checks whether anything outside the van changed. Both examples run in a temporary folder. Ask the assistant to [check local tools and suggest an alternative if needed](harness/video-creator/skills/film-framework/first-session.md#check-local-tools). You can read the plans and use the skills without running the examples.
 
 ## What this adds to Hornbook
 
@@ -348,7 +350,18 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.47 uses Hornbook 0.12.879.** The [website](https://robertmeisner.github.io/movie-hornbook-harness/) opens with *Bring them home*. Compare the glove repair and the cut to the lighthouse in the reel itself. Expand *The Last Tram* for the viewer, timing and continuity checks. Trying an example yourself cannot tell you what a new viewer would notice.
+**Movie Harness 0.3.48 uses Hornbook 0.12.879.** The [rescue exercises](https://robertmeisner.github.io/movie-hornbook-harness/#inspect) now have separate pictures. Drag through the glove repair without losing the last picture while the next loads. Switch between crew and tower without moving the glove slider. Expand *The Last Tram* for the viewer, timing and continuity checks. Trying an example yourself cannot tell you what a new viewer would notice.
+
+[Latest release](https://github.com/robertmeisner/movie-hornbook-harness/releases/latest)
+
+**If you use the Archon console, start `hb ui` again on every computer after updating the Hornbook CLI.** Read the terminal. Hornbook 0.12.879 stops an unprotected console when it can confirm it started it and no workflow is running there. Otherwise it tells you how to end it. Follow those instructions as soon as its runs finish. Until then other websites may still reach it. Open the console link again for a protected console.
+
+Restarting or turning off the dashboard alone can leave the old console running. If you are updating from before 0.12.722, restart the computer first. See [Hornbook’s update instructions](https://github.com/robertmeisner/hornbook/blob/0.12.879/CHANGELOG.md#before-you-update).
+
+For a proxy or tunnel, remove `WEB_UI_ORIGIN` from the project’s `.env` files and set it in the terminal where you start `hb ui`. Use the address you open in your browser. Keep the console local. Exposing it to a network lets others run commands on your computer. The protection applies only to [the console Hornbook starts](https://github.com/robertmeisner/hornbook/blob/0.12.879/docs/guide/runs.md#seeing-what-is-going-on).
+
+<details>
+<summary>Examples and release notes from previous versions</summary>
 
 **Requests from 0.3.45**
 
@@ -373,12 +386,6 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 - **Can the action continue across the cut?** If someone lifts a plank, follow their grip, both ends of the plank and what supports it on either side of the cut. If the new angle hides the lift, ask for a view that shows it. If time has passed, check that viewers can tell.
 - **Should the next clip use the previous picture?** For continuous action, check the last frame you actually kept and the movement around it. If the exit is unclear, resolve it first. A new angle can call for the same pose without reusing the picture. Record what you used or left out and why.
-
-**If you use the Archon console, start `hb ui` again on every computer after updating the Hornbook CLI.** Read the terminal. Hornbook 0.12.879 stops an unprotected console when it can confirm it started it and no workflow is running there. Otherwise it tells you how to end it. Follow those instructions as soon as its runs finish. Until then other websites may still reach it. Open the console link again for a protected console.
-
-Restarting or turning off the dashboard alone can leave the old console running. If you are updating from before 0.12.722, restart the computer first. See [Hornbook’s update instructions](https://github.com/robertmeisner/hornbook/blob/0.12.879/CHANGELOG.md#before-you-update).
-
-For a proxy or tunnel, remove `WEB_UI_ORIGIN` from the project’s `.env` files and set it in the terminal where you start `hb ui`. Use the address you open in your browser. Keep the console local. Exposing it to a network lets others run commands on your computer. The protection applies only to [the console Hornbook starts](https://github.com/robertmeisner/hornbook/blob/0.12.879/docs/guide/runs.md#seeing-what-is-going-on).
 
 Since 0.3.41 you can ask “Are our film tools up to date?” without changing the film. Hornbook also shows progress during a long upgrade preview.
 
@@ -410,6 +417,8 @@ If a restart cut off a run on an older release, use the new CLI on the same comp
 
 - [Ask about prior exposure](harness/video-creator/skills/canon-and-script/SKILL.md#ask-about-prior-exposure) before sharing a script or cut. Use a new reader if you reorder the clues.
 - If a label on screen explains what happened and nobody says it aloud, check that viewers can explain what it means.
+
+</details>
 
 Before you update from version 0.3.31 or later, read the first two of the five points below. If you use an older version, read all five.
 
@@ -467,7 +476,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.47` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.48` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -501,6 +510,8 @@ The [MIT License](LICENSE) covers the software and documentation. Keep the notic
 - What the programs in `harness/` draw for you is yours, also where it looks like a picture of the harbour example.
 
 # Developing this harness
+
+An AI coordinator writes, checks and publishes the versions of Movie Harness for Robert Meisner. Robert decides what may cost money, which accounts and AI models do the work, and what is published apart from the versions, the website and the issues.
 
 The following sections are for people who maintain this package. Movie projects can stop here.
 

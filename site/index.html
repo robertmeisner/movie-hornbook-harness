@@ -45,18 +45,28 @@
 </section>
 
 <section id="inspect">
-  <h2>What did the cut show?</h2>
-  <p>Explore stills from the <a href="#film">film</a> or pause it at the times below. If the reel won’t load, follow the shot notes.</p>
-  <div id="tools" hidden>
-    <video id="still" muted playsinline preload="auto" poster="film/poster.webp" aria-label="Selected rescue frame" width="1280" height="720"></video>
-    <p id="moment" role="status">Move the slider or choose a shot. The film will pause.</p>
-    <label for="glove">1 · Scrub the glove repair</label>
-    <input id="glove" type="range" min="128" max="199" value="164" autocomplete="off">
-    <button id="crew">2 · See crew</button> <button id="tower">Reveal tower</button>
-  </div>
-  <p><b>1 · At 5.4–8.2 s</b> compare the original glove on the left with the red repair on the right. As the light warms, do the handle and spray still match?</p>
-  <p><b>2 · At 13.35 s</b> follow the pointing hand. The sketch on the left was drawn after the film to study timing. Look at 15.23 s, then go back. Could you place the tower before you saw it?</p>
-  <p>The source showed the tower behind the crew first. This cut omits that contradiction. It still skips the turn into port.</p>
+  <h2>Try two edits</h2>
+  <p>These controls pause the <a href="#film">film</a>. Without them, pause at the times below or follow the notes offline.</p>
+  <figure>
+    <h3>Check the glove repair</h3>
+    <p>At 5.35–8.31 s compare the original on the left with the red glove on the right. Do the spray and handle still match?</p>
+    <div id="tools" hidden>
+      <canvas id="still" width="1280" height="720" role="img" aria-label="Original and repaired gloves pulling the lever"></canvas>
+      <label for="glove">Drag through time</label> · <span id="moment">Loading…</span>
+      <input id="glove" type="range" min="128" max="199" value="128" autocomplete="off">
+      Cool light <span style="float:right">Warm light</span>
+    </div>
+  </figure>
+  <figure>
+    <h3>Follow the pointing hand</h3>
+    <p>Where should the light be? Compare the crew at 13.35 s with the view at 15.23 s. We drew the sketch on the left after the film to study timing.</p>
+    <div id="shotsPanel" hidden>
+      <canvas id="view" width="1280" height="720" role="img" aria-label="Crew pointing in sketch and film"></canvas>
+      <button id="crew">Crew points</button> <button id="tower">Tower ahead</button>
+      <p id="shot">Loading…</p>
+    </div>
+    <p>The source showed the tower behind the crew first. This cut removes that contradiction but still skips the turn into port.</p>
+  </figure>
 </section>
 
 <section class="opening">
@@ -357,35 +367,58 @@
 <script id="rescue">
 {
   const get = id => document.getElementById(id)
-  const player = get('player'), still = get('still'), glove = get('glove'), moment = get('moment')
-  let time, caption
-  function select(frame, name) {
-    player.pause()
-    time = (frame + .5) / 24
-    if (still.error) return
-    still.style.visibility = 'hidden'
-    moment.textContent = 'Loading…'
-    caption = name + ' · ' + time.toFixed(2) + ' s'
-    if (still.readyState) still.currentTime = time
-    else if (!still.src) still.src = player.src
+  const player = get('player'), glove = get('glove'), crew = get('crew'), tower = get('tower')
+  const time = frame => (frame + .5) / 24
+  function picture(canvas, caption, initial) {
+    const video = document.createElement('video'), ink = canvas.getContext('2d')
+    let wanted = initial, pending, shown, failed
+    function seek() {
+      if (failed || !video.readyState || pending || shown === wanted) return
+      pending = wanted
+      video.currentTime = time(pending)
+    }
+    video.onerror = () => {
+      failed = true
+      caption.textContent = 'Film unavailable. Use the notes.'
+    }
+    video.onloadedmetadata = seek
+    video.onseeked = () => {
+      if (!pending || video.seeking || video.error || failed) return
+      const frame = pending
+      pending = null
+      if (frame !== wanted) return seek()
+      if (video.readyState < 2 || Math.floor(video.currentTime * 24) !== frame) return video.onerror()
+      try { ink.drawImage(video, 0, 0) }
+      catch { return video.onerror() }
+      shown = frame
+      const name = frame === 320 ? 'Crew pointing' : frame === 365 ? 'Tower ahead' : 'Glove'
+      caption.textContent = name + ' · ' + time(frame).toFixed(2) + ' s'
+      if (frame >= 320) canvas.setAttribute('aria-label', frame === 320 ? 'Crew pointing in sketch and film' : name)
+    }
+    video.muted = video.playsInline = true
+    video.preload = 'auto'
+    video.src = player.src
+    return frame => {
+      player.pause()
+      wanted = frame
+      seek()
+    }
   }
-  still.onloadedmetadata = () => { still.currentTime = time }
-  still.onseeked = () => {
-    if (still.seeking || still.error) return
-    still.style.visibility = 'visible'
-    moment.textContent = caption
+  const repair = picture(get('still'), get('moment'), +glove.value)
+  const story = picture(get('view'), get('shot'), 320)
+  function position() {
+    glove.setAttribute('aria-valuetext', time(+glove.value).toFixed(2) + ' seconds')
   }
-  still.onerror = () => {
-    still.hidden = true
-    moment.textContent = 'Film unavailable. Follow the shot notes below.'
+  function mark(first) {
+    crew.setAttribute('aria-pressed', first)
+    tower.setAttribute('aria-pressed', !first)
   }
-  glove.oninput = () => {
-    select(+glove.value, 'Glove · original / red repair')
-    glove.setAttribute('aria-valuetext', time.toFixed(2) + ' seconds')
-  }
-  get('crew').onclick = () => select(320, 'Crew · sketch / film')
-  get('tower').onclick = () => select(365, 'Tower ahead')
-  get('tools').hidden = false
+  position()
+  mark(true)
+  glove.oninput = () => { position(); repair(+glove.value) }
+  crew.onclick = () => { mark(true); story(320) }
+  tower.onclick = () => { mark(false); story(365) }
+  get('tools').hidden = get('shotsPanel').hidden = false
 
   window.onhashchange = () => {
     if (['#try', '#steps'].includes(window.location.hash)) get('tram').open = true
