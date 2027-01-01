@@ -15,6 +15,8 @@ For a material action across a cut, use [storyboard-and-continuity](../storyboar
 
 Across neighbouring scenes, check [situational continuity](../situational-continuity/SKILL.md) even without a visible transfer. Can the actor perceive the cue and respond with the limbs still free? Use the [worked contact cases](contact-cases.md) when movement seems to skip, a push looks doubtful or loose material crosses a foot. Follow the carry through the first step after release.
 
+When the same grip could mean opposite actions, [compare the two screen movements](contact-cases.md#the-signal) before judging cause.
+
 When a load disappears from view, [trace the whole outline through occlusion](../motion-reference-planning/references/layout-check.md).
 
 ## Assess the depicted action

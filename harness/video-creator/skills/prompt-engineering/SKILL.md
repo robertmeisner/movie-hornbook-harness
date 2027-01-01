@@ -37,6 +37,8 @@ Once a project has chosen ComfyUI for a still or clip, keep the request so it ca
 
 For a motion guide, [match each role to the current attachment order](../motion-reference-planning/references/layout-check.md).
 
+For small reactions, [give the performer a goal and a competing impulse](../physical-plausibility/contact-cases.md#the-signal). Fix the cues that carry the story and leave incidental timing free.
+
 ## Procedure
 
 Before compiling a production request, establish [source-pinned visual coverage](../film-framework/procedures/reference-authority-and-transitions.md#production-visual-coverage-admission). The exact authored shots and critical states determine the requirements; the caller cannot erase them by shortening a list, labelling every object offscreen or relabelling an identity board as geometry. Independent content qualification limits what each actual media hash may establish. A complete prompt, valid image bytes or unrelated PASS is insufficient. Compare the records as that section says, on local inputs before upload and on the final resolved request/binding before submission, both before credential/network access.

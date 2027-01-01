@@ -356,7 +356,16 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.58 uses Hornbook 0.12.900.** For a new film, follow [Using it](#using-it). Coming from 0.3.57 or earlier? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012900). Test in a disposable copy and review both locked versions before switching.
+**Movie Harness 0.3.59 uses Hornbook 0.12.900.** For a new film, follow [Using it](#using-it). Coming from 0.3.58 or earlier? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012900). Test in a disposable copy and review both locked versions before switching.
+
+**Did the hand help or cause the trouble?** An actor can glance at a partner just before a lift or during it. Either can look natural. Reaching before the surprise gives it away. And if the hand starts the obstruction instead of reacting to it, the story changes.
+
+Try this offline from your installed film folder with Node 22 or later. Run just the line for your agent before opening the script or the answer.
+
+- Codex — `node .agents/skills/physical-plausibility/reaction-exercise.mjs`
+- Claude Code — `node .claude/skills/physical-plausibility/reaction-exercise.mjs`
+
+Compare row five of A and B. What can you tell from the grip alone? Then read both sequences in order. Decide what moved first and what cleared the signal. Add ` --reveal` to the same command to check your answer. Read [The signal](harness/video-creator/skills/physical-plausibility/contact-cases.md#the-signal) in the installed skill’s `contact-cases.md`. These samples show order only. Watch a real take at normal speed and leave the cause open if you can’t see the approach or release.
 
 **Will the tray clear the post?** A porter walks past a post. The tray looks clear before and after the crossing, yet its edge can pass through the post between those frames. [Trace the whole path](harness/video-creator/skills/motion-reference-planning/references/layout-check.md#try-it-offline) at tray height. From your installed film folder, run the offline example for your agent with Node 22 or later.
 
@@ -547,7 +556,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.58` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.59` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>

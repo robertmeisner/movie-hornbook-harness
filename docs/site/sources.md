@@ -49,6 +49,9 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Compare the keeper at the same angle | harness/video-creator/skills/motion-reference-planning/references/wide-still.md | Put the approved face beside an approved full figure at the planned angle |
 | A hidden edge leaves placement open | harness/video-creator/skills/motion-reference-planning/references/wide-still.md | Defer placement until the edge is visible or independently established. |
 | Imagined reply over crew and tower | made here | The latch exercise adapted to the rescue |
+| Imagined blackout at the beacon | made here | Apply the signal rehearsal to the keeper |
+| Same grip, opposite causes | harness/video-creator/skills/physical-plausibility/reaction-exercise.mjs | The screen falls before the hand reaches it. The grip lifts it to the catch |
+| Spring restores the light | harness/video-creator/skills/physical-plausibility/reaction-exercise.mjs | After release the spring extends and the screen rebounds without the hand. |
 | Imagined tray at the lighthouse | made here | Apply the porter example to a proposed turn |
 | A corner can hit between clear endpoints | harness/video-creator/skills/motion-reference-planning/references/layout-check.md | At 0.8 the tray hits between clear endpoints while the porter clears. |
 | Check the whole turn | harness/video-creator/skills/motion-reference-planning/references/layout-check.md | Sweep the entire interval between samples, including turns and overhang. |

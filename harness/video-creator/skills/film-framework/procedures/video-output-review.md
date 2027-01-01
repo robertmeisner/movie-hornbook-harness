@@ -1,5 +1,7 @@
 # Video output review
 
+For a small reaction, watch once at normal speed before inspecting contact. After the fresh reading, [check what caused the movement](../../physical-plausibility/contact-cases.md#the-signal) and record any director choice separately.
+
 Before showing the script or request, get the fresh reading in [situational continuity](../../situational-continuity/SKILL.md). For neighbouring scenes compare it with the intended action, cue and supports, even if only dialogue or occlusion changed. Keep any missing context explicit.
 
 For a single clip, use the written request. If it names a viewer goal, identify the clue, timing or obstruction that helps or hurts that goal. Cite what you inspected and state what remains unknown. Keep the existing verdict criteria. A requested comparison from sample frames cannot establish an unprompted reaction or the effect of a whole film. For an audience cut with playback available, [test a first watch](viewer-attention.md#test-a-first-watch) before inspecting individual frames.

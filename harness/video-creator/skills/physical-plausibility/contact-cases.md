@@ -34,3 +34,17 @@ For a simple section through the right footprint, put the floor at 0 mm. Model t
 At the turn the tail is the only driver. Compare both marks frame by frame from above to check order and horizontal separation. A low side view across the sole checks vertical clearance at 24. A wider side view through 38 shows whether the hips stay supported.
 
 The section ignores compression, curled fringe and motion between samples. A clear sample cannot clear a stride. Replay both versions in the delivered camera through the adjacent cut. Without footage these are teaching decisions only. No screening has taken place.
+
+## The signal
+
+**Direction.** Help your partner see the signal. You want to check they’re all right, but you’re afraid to look away from the light. On the first bell a screen slips down across the light. Once it blocks the signal, grip the lower rail and lift it until the catch clicks. Let go and say “Clear.” Finish the line before the second bell.
+
+A glance before the lift or a glance during the lift can both work. Keep either if the cue, grip and line still read. A reach before the first bell gives away the surprise. Repair the anticipation and replay. Leave small shifts of weight and gaze free. Avoid repeating blink or breath cues. Preserve deliberate choreography, including any glance timed to a musical beat.
+
+**Try both actions blind.** In either `.agents/skills/physical-plausibility` or `.claude/skills/physical-plausibility`, run `node reaction-exercise.mjs` offline. Each row of [the exercise](reaction-exercise.mjs) is one ordered sample from a fixed side view. The top catch holds the screen up. At low the rail just touches a stiff spring. Pressing to bottom compresses it. Compare row five in each sequence. Can that pose alone identify the action?
+
+Read each sequence straight through. What moved first? What started the screen moving? What cleared the view? Decide which action answers an unexpected obstruction, then run `node reaction-exercise.mjs --reveal` for the key. These scripted samples teach order only. They cannot establish playback timing, physical forces or audience comprehension.
+
+**Guide.** Watch once at normal speed before stepping through anything. If cause is unclear, check the approach and release against the rail and spring. If the grip is hidden, record UNCERTAIN and seek a synchronized side view. Keep the question open until the missing movement is visible.
+
+**Finished take.** Repeat that first pass with final sound and the adjoining cut. Observation at the first bell — the screen falls before the reach. The grip carries it up to the click. A fingertip brushes the latched rail on release. The line ends before the second bell. Director’s choice — keep the brush because the rail stays put and the signal remains clear.

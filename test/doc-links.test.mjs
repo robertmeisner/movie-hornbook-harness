@@ -40,4 +40,11 @@ test('every installed film script that a page names is in the package', () => {
     .matchAll(/\.archon\/workflows\/hornbook\/([\w/-]+\.mjs)/g)].map(([, script]) => ({ name, script })))
   assert.ok(named.some(({ script }) => script === 'film-tools.mjs'))
   assert.deepEqual(named.filter(({ script }) => !existsSync(new URL('harness/video-creator/workflows/' + script, root))), [])
+  const updating = text(new URL('README.md', root)).split('## Updating')[1].split(/^## /m)[0]
+  for (const agent of ['agents', 'claude']) {
+    const scripts = [...updating.matchAll(/\bnode \.(agents|claude)\/skills\/([\w/-]+\.mjs)/g)]
+      .filter(([, host]) => host === agent).map(([, , script]) => script)
+    assert.ok(scripts.includes('physical-plausibility/reaction-exercise.mjs'), agent)
+    assert.deepEqual(scripts.filter(script => !existsSync(new URL('harness/video-creator/skills/' + script, root))), [])
+  }
 })

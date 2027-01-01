@@ -17,12 +17,28 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.58 compare both the reviewed
-   and deployed 0.3.57 pages with this revision. Try the boat and
+   gaps and decision in the release evidence. For 0.3.59 compare both the reviewed
+   and deployed 0.3.58 pages with this revision. Try the boat and
    lighthouse exercises at desktop and phone widths. Record what changed,
    both films, the controls and the limits of sampling. Follow every rendered README
    link under Updating. Open the linked pages in the installed skills.
    Work through their examples by hand and record the results.
+
+   - Run both reaction commands under Updating from a clean film. Compare
+     the installed outputs before and after adding `--reveal` to each.
+     Before revealing, confirm row five matches and leaves the cause open.
+     In A the screen falls first and the hand lifts it. In B the hand pulls
+     it down and the spring returns it after release. Try both readings
+     in the imagined blackout on the page alongside the four earlier choices.
+   - Follow [The signal](../harness/video-creator/skills/physical-plausibility/contact-cases.md#the-signal)
+     from both installed roots. Keep either glance if the grip and line
+     still read between bells. Repair a reach before the first bell.
+     Hide the grip and hold judgment pending a synchronized view.
+     Separate what happened from the decision to keep the fingertip brush.
+     Record independent review of direction, exercise and packaging together,
+     including fixes and rechecks.
+
+   Retain the 0.3.58 checks.
 
    - In a clean film run both [Updating](../README.md#updating) layout commands
      and compare their output.
@@ -115,7 +131,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    and high effort everywhere else. Film projects keep their own settings.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.58 build, both domain validations and all nine film rules below.
+   0.3.59 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as

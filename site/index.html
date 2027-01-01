@@ -40,7 +40,7 @@
  <p>Watch the 30-second rescue with sound or mute it. <a href="#inspect">Try two rescue edits ↓</a></p>
  <figure>
   <video id="player" controls playsinline preload="none" src="film/bring-them-home.mp4" poster="film/poster.webp" width="1280" height="720" aria-label="Bring them home, 30 seconds, with music and sound, without speech" aria-describedby="film-about"></video>
-  <figcaption id="film-about"><b>AI made the realistic scenes and all the sound.</b> They come from paid video services that are not part of Movie Harness. A small program, without AI, turned the lighthouse keeper’s glove red. <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/docs/harbour/showcase/README.md">See how it was cut</a>, or <a href="https://github.com/robertmeisner/movie-hornbook-harness#see-how-it-works">follow the example</a>. See <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">what you may do with the film</a>.</figcaption>
+  <figcaption id="film-about"><b>AI made the realistic scenes and all the sound.</b> Paid video services supplied them separately. Code alone turned the keeper’s glove red. <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/docs/harbour/showcase/README.md">See how it was cut</a>, or <a href="https://github.com/robertmeisner/movie-hornbook-harness#see-how-it-works">follow the example</a>. See <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">what you may do with the film</a>.</figcaption>
  </figure>
 </section>
 
@@ -69,7 +69,11 @@
   <p>Imagine a shot of the turn from above, then a replay. Cut the shot. Still need the drawing? Yes, for the replay. Cut both to retire it. Check the new cut.</p>
  </figure>
  <figure class="bench">
-  <h3>Imagine four edits. Choose, then check.</h3>
+  <h3>Imagine five edits. Choose, then check.</h3>
+  <details id="signal">
+   <summary>One still. A hand grips a screen blocking the beacon. Did the keeper cause the blackout or fix it?</summary>
+   <p>The still fits both. Watch before and after. The screen falls and the keeper lifts it. Or the keeper pulls it down and a spring lifts it on release.</p>
+  </details>
   <details id="wide">
    <summary>Wide shot. The keeper looks younger. A mat must fit inside the door. Its centre does, but one edge is hidden. Animate?</summary>
    <p>Wait. Even in the same coat, compare face and build at the same angle. See or verify every edge against the sill.</p>
@@ -308,7 +312,7 @@
 <section class="start" id="start" aria-labelledby="start-title">
  <h2 id="start-title">Start</h2>
  <div>
-  <p>You need an assistant that can work with the files on your computer, for example <a href="https://claude.com/product/claude-code">Claude Code</a> or <a href="https://openai.com/codex/">Codex</a>. Open your film folder or an empty one. Send this message. Change the last two sentences to try your scene.</p>
+  <p>Use an assistant with access to local files, like <a href="https://claude.com/product/claude-code">Claude Code</a> or <a href="https://openai.com/codex/">Codex</a>. Open your film folder or an empty one. Send this message. Change the last two sentences to try your scene.</p>
   <div class="message">
 <pre id="message">Make a first rehearsal without AI. Read project rules and check Git, existing work and permissions. Before setup or model questions, use local tools to draw a short moving sketch. During this rehearsal use only tools already on this computer. No AI media, uploads, downloads or paid calls. Give me a playable MP4 or GIF. My scene is a lighthouse keeper pulling a lever to switch on the light. Show the hand grip the handle, then pull, then the light coming on.</pre>
    <p><button type="button" id="copy" hidden>Copy the message</button> <span class="small" id="copied" role="status"></span></p>
@@ -321,11 +325,11 @@
 <section class="needs" id="needs" aria-labelledby="needs-title">
  <h2 id="needs-title">What it needs</h2>
  <dl>
-  <div><dt>Computer</dt><dd>Windows or Linux with a 64-bit Intel or AMD processor, or a Mac with Apple silicon. Before each release GitHub tests the installation on all three, without an assistant, and <a href="https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml">shows the result</a>. On a Mac the work of the agents has not been tested yet.</dd></div>
-  <div><dt>Disk space</dt><dd>20 GB free. With less, Hornbook starts no run, because every run works in a copy of the project. For a small film you can set a lower number.</dd></div>
-  <div><dt>Programs</dt><dd>Git, Node.js and FFmpeg, on Windows also Git Bash. <a href="https://github.com/robertmeisner/movie-hornbook-harness#using-it">The README</a> says which version of Node.js. The agents draw with what is on your computer, for example a C++ compiler, Blender or a browser.</dd></div>
+  <div><dt>Computer</dt><dd>Windows or Linux with a 64-bit Intel or AMD processor, or a Mac with Apple silicon. Before each release GitHub tests the installation on all three, without an assistant, and <a href="https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml">shows the result</a>. Agent work is untested on Mac.</dd></div>
+  <div><dt>Disk space</dt><dd>20 GB free for project copies. Below that, runs stop before starting. Small film? You can lower the limit.</dd></div>
+  <div><dt>Programs</dt><dd>Git, Node.js and FFmpeg, on Windows also Git Bash. <a href="https://github.com/robertmeisner/movie-hornbook-harness#using-it">The README</a> says which version of Node.js. Agents use local tools like a C++ compiler, Blender or a browser.</dd></div>
   <div><dt>An assistant</dt><dd>Claude Code or Codex, installed and signed in.</dd></div>
-  <div><dt>Money</dt><dd>Movie Harness and Hornbook are free. The steps that use AI run on your own account and can cost money, and a video service charges its own price.</dd></div>
+  <div><dt>Money</dt><dd>Movie Harness and Hornbook are free. AI may cost you money on your account. Video services charge separately.</dd></div>
  </dl>
 </section>
 
@@ -349,9 +353,9 @@
    <div><dt>Story and plan</dt><dd>The script, the list of shots and the way to make each one</dd></div>
    <div><dt>Rehearsal</dt><dd>The rough version, moving sketches, and whether a reach or a route is possible at all</dd></div>
    <div><dt>Shots and sound</dt><dd>Recordings of software, graphics drawn by code, speech, music, requests to a video service</dd></div>
-   <div><dt>Cut and repair</dt><dd>A first cut from footage that you already have, and the repair of one detail</dd></div>
+   <div><dt>Cut and repair</dt><dd>A first cut from your footage and a repair to one detail</dd></div>
    <div><dt>Review and delivery</dt><dd>How a second agent reviews, and what still stops a delivery</dd></div>
-   <div><dt>From one day to the next</dt><dd>How to take up a film again, and how to update</dd></div>
+   <div><dt>From one day to the next</dt><dd>How to resume and update</dd></div>
   </dl>
  </div>
 </section>
@@ -469,7 +473,6 @@
  get('desk').hidden = false;
 </script>
 <script>
- // The page works without this: it only shows a copy button where the browser can copy.
  const button = document.getElementById('copy'), said = document.getElementById('copied');
  if (navigator.clipboard) {
   button.hidden = false;

@@ -50,8 +50,10 @@ picture descriptions, slider time and selected shot.
 4. Try the times by hand without scripts. Block the reel and check the error
    guidance and offline notes. Record the browser, sizes, results and gaps.
 5. At each width choose before opening each imagined rescue question.
-   Toggle all four answers independently with touch, Enter and Space, also
-   without scripts. Keep the wide still on hold for the younger appearance
+   Toggle all five answers independently with touch, Enter and Space, also
+   without scripts. For the imagined blackout, leave the grip undecided
+   until movement distinguishes lifting a fallen screen from pulling it
+   down and letting the spring lift it. Keep the wide still on hold for the younger appearance
    and hidden mat edge. For the tray, clear endpoints and a safe keeper still
    leave the turn unknown. Check for advice to trace the whole load past the
    post at its height. Keep all four pictures and split only if the reply
