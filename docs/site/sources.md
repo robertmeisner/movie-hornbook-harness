@@ -49,6 +49,11 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Compare the keeper at the same angle | harness/video-creator/skills/motion-reference-planning/references/wide-still.md | Put the approved face beside an approved full figure at the planned angle |
 | A hidden edge leaves placement open | harness/video-creator/skills/motion-reference-planning/references/wide-still.md | Defer placement until the edge is visible or independently established. |
 | Imagined reply over crew and tower | made here | The latch exercise adapted to the rescue |
+| Imagined guide for the missing turn | made here | Apply fictional sheet P to a proposed insert |
+| Input pixel floor | harness/video-creator/skills/motion-reference-planning/references/video-input-check.md | 100000 → 400000 |
+| Output choice cannot clear the input | harness/video-creator/skills/motion-reference-planning/references/video-input-check.md | A 3840×2160 output, cheap quote or ready upload changes none of these decisions. |
+| Stop on failure | harness/video-creator/skills/motion-reference-planning/references/video-input-check.md | HTTP 202 with a failed job stops immediately. Preserve the error and reconcile charges. |
+| Trace the original job after timeout | harness/video-creator/skills/motion-reference-planning/references/video-input-check.md | Never guess a job or replay creation to discover an ID. |
 | Four pictures exceed three slots | harness/video-creator/skills/film-framework/procedures/multi-shot-request.md | The required reverse puts the pair one image over. |
 | Keep the reply intact and check playback | harness/video-creator/skills/film-framework/procedures/multi-shot-request.md | Watch and listen through both sides of every join on the actual assembled revision at speed. |
 |  | harness/video-creator/skills/film-framework/procedures/multi-shot-request.md | an explicit sound bridge carries the approved performance or effect once across the join |

@@ -33,6 +33,8 @@ If you have no eligible ModelArk asset or permitted URL, rule out that direct re
 
 Follow [reference preflight](../film-framework/procedures/provider-reference-preflight.md) and give [prompt engineering](../prompt-engineering/SKILL.md) the selected mode and ordered mappings. Inspect and hash the exact files before upload. For inline bytes verify the decoded content, for URLs verify the served file and access window, and for asset IDs trace the upload receipt to the file hash and account. Match each to its final field and position. Map each approved voice to its speaker and line. Keep the score separate. Complete independent request review, preflight and execution authorization before submitting.
 
+[Read the job state and recover the same attempt](../motion-reference-planning/references/video-input-check.md#read-the-result-and-recover). A terminal failure in a 202 response stops creation work. Hold an uncertain ID without guessing or resubmitting.
+
 Keep a redacted copy of the sent request, job ID, status and charge evidence. A queued job or timeout is pending. Reconcile the original job and cost before considering another submission. On success save the unchanged original and its hash. Check the actual duration, resolution and audio tracks. Watch the motion and cuts, and listen for native effects, speech and unwanted music before output review.
 
 Never retry or switch automatically. Record what failed and what would change, preserve prior attempts, and recheck the new recipient, rights, bindings, sound, price and remaining authorization. A provider switch does not reset the attempt limit.

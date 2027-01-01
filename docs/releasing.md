@@ -17,12 +17,28 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.56 compare the last reviewed
-   0.3.55 page and the deployed page with this revision. Try the boat and
+   gaps and decision in the release evidence. For 0.3.57 compare both the reviewed
+   and deployed 0.3.56 pages with this revision. Try the boat and
    lighthouse exercises at desktop and phone widths. Record what changed,
    both films, the controls and the limits of sampling. Follow every rendered README
    link under Updating. Open the linked pages in the installed skills.
    Work through their examples by hand and record the results.
+
+   - Run both [Updating](../README.md#updating) commands in a clean film with
+     both agent roots. Compare the installed [offline exercise](../harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#try-it-offline)
+     results. With 3840 × 2160 output, expect zero creates for small
+     (100,000 pixels), missing rule, swap, drop, drift, stale ID and reordered
+     slots. Check the three sequence holds before binding. At the 400,000
+     pixel boundary expect one create, lookup of job-7 and output review.
+   - Follow the same request through [recovery](../harness/video-creator/skills/video-provider-selection/SKILL.md#verify-the-request-and-recover-the-take).
+     HTTP 202 with failure stops after one create and no lookup. Each timeout
+     stays pending after one create. Only the unique ID permits lookup of
+     job-7. Reconcile missing or ambiguous IDs without resending. All charges
+     remain unknown and no take is accepted. Record independent review of
+     input checks and recovery together, including fixes and rechecks.
+     Try the fictional turn on the page alongside the five existing examples.
+
+   Retain these checks for 0.3.56.
 
    - In the installed [wide still exercise](../harness/video-creator/skills/motion-reference-planning/references/wide-still.md#draw-the-practice-set),
      compare A with B’s changed proportions, C’s crossing edge and D’s
@@ -83,7 +99,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    and high effort everywhere else. Film projects keep their own settings.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.56 build, both domain validations and all nine film rules below.
+   0.3.57 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as

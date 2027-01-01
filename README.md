@@ -299,7 +299,7 @@ Check for `d523ca31488b6104e2132e68e7c856f5c2c8623f`. In the steps below, replac
 4. Run `hb apply --as codex:director` with that same name. If a download breaks off, fix the cause, recheck both addresses and repeat the same command to fetch what is missing. If hb reports `backlog init failed` and says the release is active, save the listed setup files locally as below. Keep the stash, fix the reported cause and recheck the route before retrying `hb apply --as codex:director`. Confirm the backlog with `hb doctor --all`. Look for “Roles for new tasks” in the output of `hb apply` and run `hb task who` to verify the recorded defaults. If roles were not recorded or a required default is missing, run `hb start --as codex:director`, follow its instructions to record the authorized roles and check `hb task who` again before continuing. Leave any owner decision to the person responsible for the film.
    On success, `hb apply` prints `Integration branch recorded:` and the name of a branch. If that is not `main`, write the name after `"target":` in `hornbook.json` and use it in place of `main` below. Follow the “Setup files to save” commands in order. Review `git diff --cached --name-status` and stop unless only setup files are staged. Commit them, for example with `git commit -m "Set up Movie Harness"`, and send that commit to the remote you chose under your project's rules: `git push origin HEAD:main`, or `git push hb-private HEAD:main` for the private workflow remote. Name the remote every time. `pushDefault` and `-u` in step 2 work only in this copy: in another one a plain `git push` can still go to a public `origin`.
    If you made a stash, confirm it is still the newest entry and run `git stash apply --index` once after saving setup. Verify the staged work with `git diff --cached`. Keep the stash until verified. On interruption or conflict, keep the entry and check `git status` and `hb doctor --all` before continuing. If the release is already active, finish saving its setup files without initializing again.
-5. Run `hb doctor --all` to check the setup. With the private workflow remote, run `hb sync` first, or `hb doctor --all` still says `not pushed`. Look for `drift none` and read the remaining steps too. **Before running any workflow**, run `hb --version` with that same command. Compare its version and revision with the Hornbook entry under `bases` in `hornbook.lock.json`. If they differ, stop. Check out the matching Hornbook tag in the separate clone, verify its commit and repeat both checks. An older command can pass the file check but send options the installed engine refuses. Files can match even when Codex has yet to load the rules or Claude Code has yet to load its plugins. The person who owns the folder should review project trust, startup hooks and any proposed user-wide tool changes. Check again in a new session. Open the [first-session guide](harness/video-creator/skills/film-framework/first-session.md) or [try the lever shot](#try-one-shot).
+5. Run `hb doctor --all` to check the setup. With the private workflow remote, run `hb sync` first, or `hb doctor --all` still says `not pushed`. Look for `drift none` and read the remaining steps too. **Before running any workflow**, run `hb --version` with that same command. Compare its version and revision with the Hornbook entry under `bases` in `hornbook.lock.json`. If they differ, stop. Check out the matching Hornbook tag in the separate clone, verify its commit and repeat both checks. An older command can pass the file check but send options the installed engine refuses. Files can match even when Codex has yet to load the rules or Claude Code has yet to load its plugins. The person who owns the folder should review project trust, startup hooks and any proposed user-wide tool changes. Check again in a new session. Open the [first-session guide](harness/video-creator/skills/film-framework/first-session.md) or [try the lever shot](#try-one-shot). To check a video guide offline, try the [local exercise under Updating](#updating).
 
 ### Who chooses the AI and the budget?
 
@@ -356,7 +356,18 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.56 uses Hornbook 0.12.900.** For a new film, follow [Using it](#using-it). Coming from 0.3.55? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012900). Test in a disposable copy and review both locked versions before switching.
+**Movie Harness 0.3.57 uses Hornbook 0.12.900.** For a new film, follow [Using it](#using-it). Coming from 0.3.56, 0.3.55 or earlier? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012900). Test in a disposable copy and review both locked versions before switching.
+
+**Can we send this video guide?** Before uploading, [check the decoded input](harness/video-creator/skills/motion-reference-planning/references/video-input-check.md). In the fictional example, 400 × 250 gives only 100,000 pixels per frame. Asking for 3840 × 2160 output cannot meet a 400,000-pixel input minimum. Check the replacement frame by frame and match the upload IDs to the reviewed files and slots.
+
+A ready upload means storage succeeded. A quote gives a price. Neither proves a finished take. Even HTTP 202 can carry a failed job. Stop, keep the error and reconcile charges. On timeout [trace the original attempt](harness/video-creator/skills/video-provider-selection/SKILL.md#verify-the-request-and-recover-the-take) without resending. Retrieve and review a successful render before accepting it.
+
+**Try it offline after setup or update.** From your film folder, open `references/video-input-check.md` inside the installed `motion-reference-planning` skill and [try the example](harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#try-it-offline). With Node 22 or later, run the line for your agent from the film folder.
+
+- Codex — `node .agents/skills/motion-reference-planning/video-input-exercise.mjs`
+- Claude Code — `node .claude/skills/motion-reference-planning/video-input-exercise.mjs`
+
+The fake service gets zero requests for the small guide. At 800 × 500 it gets one and the output awaits review. Look for a stop on failure and pending timeouts. No case accepts a take or contacts a service.
 
 After installation, try these two exercises locally with your assistant. Under `.agents/skills/` or `.claude/skills/`, open the files below. No upload is needed.
 
@@ -529,7 +540,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.56` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.57` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>

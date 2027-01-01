@@ -6,6 +6,8 @@ Inspect reference content against the written locks as a separate check. For exa
 
 For several shots in one request, [check timing and combined limits](multi-shot-request.md) on the whole group. Repeat for each proposed split before accepting its bindings.
 
+For each video use the [decoded guide check](../../motion-reference-planning/references/video-input-check.md) before upload and again on the final bindings. Keep the stream report with the packet.
+
 ## Input limits of a dated provider route
 
 These limits were checked on 18 October 2026 for Seedance 2.5 through Cuddler. The visual coverage and mode evidence below supplements them.
