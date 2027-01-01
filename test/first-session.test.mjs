@@ -26,6 +26,15 @@ test('direct shot routes lead to the local rehearsal and the shipped example', (
     follow(skill + '/SKILL.md', first + '#first-show-the-action')
   }
   follow(first, 'shot-previsualization/example.md')
+  const movement = read(first).split('## First show the action')[1].split('\n## ')[0]
+  const steps = movement.split(/^\d+\. /m).slice(1)
+  const script = steps.findIndex(step => step.includes('story-check.md#read-the-action)'))
+  const board = steps.findIndex(step => step.includes('story-check.md#show-the-whole-board)'))
+  const motion = steps.findIndex(step => step.includes('shot-previsualization/example.md)'))
+  assert.ok(script >= 0 && script < board && board < motion,
+    'Movement needs the isolated script and complete board checks before the moving example')
+  follow(first, 'canon-and-script/story-check.md#read-the-action')
+  follow(first, 'canon-and-script/story-check.md#show-the-whole-board')
   follow('shot-previsualization/example.md', 'shot-previsualization/previs.cpp')
   for (const skill of ['coded-graphics', 'shot-technique']) {
     follow(skill + '/SKILL.md', first + '#check-local-tools')

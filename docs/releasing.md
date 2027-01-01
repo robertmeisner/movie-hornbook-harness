@@ -17,13 +17,30 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.54 compare the deployed
-   0.3.52 page with both the untagged 0.3.53 candidate and the reviewed tree.
-   No tag was made for 0.3.53. Record its failed first workflow, the corrected
-   client and upgrade order, the 400-byte reserve and all seven changes below. Read “Check the cut” and
-   the limits of sampling at both sizes. Follow every rendered README
+   gaps and decision in the release evidence. For 0.3.55 compare the last reviewed
+   0.3.54 page and the deployed page with this revision. Try the boat and
+   lighthouse exercises at desktop and phone widths. Record what changed,
+   both films, the controls and the limits of sampling. Follow every rendered README
    link under Updating. Open the linked pages in the installed skills.
    Work through their examples by hand and record the results.
+
+   - Check the climber’s easy escape with isolated script readers, then
+     fresh viewers of the whole unmarked board and a separate owner pass.
+     Save all free retellings before questions. Hold new story motion for
+     missing pictures or an open cause. Distinguish the pre-install sketch,
+     early local work without provider questions and edits of existing film.
+   - Follow the loose bit at 52 and 112 through C1, C2 and C3. Recheck
+     the new joins, retire the request only after the replay goes and
+     keep the hidden hand-off open. Try the clapper with the old line
+     and picker. Check both again after the approved changes.
+   - Compare the same 101-target synthetic grid with 0.3.54 on Windows.
+     Record FFmpeg launches and compare pictures, labels, first and last
+     frames and half-second times. Check the reported 104 to 12 launches
+     without promising a speedup. Run the installed switch example.
+     Match each account to delivered frames 5–7 where present, keep A’s
+     revisit separate and leave normal-speed legibility for fresh playback.
+
+   Retain these checks for the improvements shipped in 0.3.54.
 
    - Explain how a black frame between samples gets flagged and what
      the reviewer must judge. Name a change the scan can miss.
@@ -48,7 +65,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    and high effort everywhere else. Film projects keep their own settings.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.54 build, both domain validations and all nine film rules below.
+   0.3.55 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as

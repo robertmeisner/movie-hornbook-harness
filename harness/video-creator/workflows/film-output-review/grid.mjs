@@ -88,14 +88,22 @@ const paths = new Map(selected.map((n, i) => [n, f('samples', sampled[i])]));
 fs.copyFileSync(paths.get(0), f('first-native.png'));
 fs.copyFileSync(paths.get(frames.length - 1), f('last-native.png'));
 
-grid.forEach((g, i) => {
-  g.sourceImage = paths.get(g.index);
-  g.sha256 = sha(g.sourceImage);
-  const name = `tile-${String(i + 1).padStart(4, '0')}`;
-  const label = `grid ${g.targetSeconds.toFixed(1)}s / PTS ${g.time.toFixed(6)}s / n ${g.index}`;
-  fs.writeFileSync(f('labels', `${name}.ass`), labelFile(376, 212, [{ x: 0, y: 0, label }]));
-  run('ffmpeg', ['-hide_banner', '-v', 'error', '-nostdin', '-i', path.relative(dest, g.sourceImage), '-vf', `scale=376:212:force_original_aspect_ratio=decrease,pad=376:212:(ow-iw)/2:(oh-ih)/2,ass=filename=labels/${name}.ass:alpha=1`, '-frames:v', '1', `tiles/${name}.png`]);
-});
+// One process per sheet. Give repeated samples separate inputs so each target gets its own label.
+const perSheet = 4 * 3;
+for (let start = 0; start < grid.length; start += perSheet) {
+  const inputs = [], outputs = [];
+  grid.slice(start, start + perSheet).forEach((g, i) => {
+    g.sourceImage = paths.get(g.index);
+    g.sha256 = sha(g.sourceImage);
+    const name = `tile-${String(start + i + 1).padStart(4, '0')}`;
+    const label = `grid ${g.targetSeconds.toFixed(1)}s / PTS ${g.time.toFixed(6)}s / n ${g.index}`;
+    fs.writeFileSync(f('labels', `${name}.ass`), labelFile(376, 212, [{ x: 0, y: 0, label }]));
+    inputs.push('-threads', '1', '-i', path.relative(dest, g.sourceImage));
+    outputs.push('-map', `${i}:v:0`, '-vf', `scale=376:212:force_original_aspect_ratio=decrease,pad=376:212:(ow-iw)/2:(oh-ih)/2,ass=filename=labels/${name}.ass:alpha=1`,
+      '-frames:v', '1', '-threads', '1', `tiles/${name}.png`);
+  });
+  run('ffmpeg', ['-hide_banner', '-v', 'error', '-nostdin', '-filter_threads', '1', ...inputs, ...outputs]);
+}
 if (!writes((args) => run('ffmpeg', ['-hide_banner', '-v', 'error', ...args]), 'labels/tile-0001.ass')) die(NO_FONT);
 run('ffmpeg', ['-hide_banner', '-v', 'error', '-nostdin', '-framerate', '2', '-i', 'tiles/tile-%04d.png', '-vf', 'tile=4x3', '-fps_mode', 'passthrough', 'sheets/sheet-%03d.png']);
 const manifest = {

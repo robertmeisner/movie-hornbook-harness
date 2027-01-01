@@ -9,7 +9,7 @@ description: Rehearse shots, timing and camera moves locally. Use when starting 
 
 **When depth matters, [build a full 3D scene](space.md#when-to-build-in-3d).** Put the actors, objects and camera in the same editable space. Use this for a moving viewpoint, hidden surfaces, reach around objects or a route through a building. Check the actual motion from more than one angle. Preserve limb lengths and test which surfaces hide others during a turn. A layout made of flat layers cannot prove a 3D crossing. The flat example below is useful for timing.
 
-For a new scene, [show a local moving sketch without AI first](../film-framework/first-session.md#first-show-the-action). Start with the decision that would cost most to change later. Can the audience see what caused the light to come on? Is the reveal worth a cut? Would a longer hold make the ending feel lonely or just slow? A rough moving version of the scene, or *previs*, lets you try those choices in source.
+For a new scene, [check the script and whole board](../canon-and-script/story-check.md) before motion, then [show a local moving sketch without AI](../film-framework/first-session.md#first-show-the-action). Defer provider choices. Start with the decision that would cost most to change later. Can the audience see what caused the light to come on? Is the reveal worth a cut? Would a longer hold make the ending feel lonely or just slow? A rough moving version of the scene, or *previs*, lets you try those choices in source.
 
 Read the [world, scene and asset links](../film-framework/procedures/film-library.md) and [test the layout](../film-framework/procedures/physical-plausibility.md#before-the-first-sketch) first. A local rehearsal can use estimated distances and simple shapes. State the assumptions. Check real sizes, architecture, access, body reach and contact in motion before handing it on.
 
@@ -59,7 +59,7 @@ Use the [technique and tool search](../shot-technique/SKILL.md). A small local C
 
 ## 3. Show the cheapest useful version first
 
-1. **To judge the story and its order, start with a reel of stills**, one picture or line of text per shot with its length in seconds. Aim to show the owner the whole film within about 15 minutes of the first idea. Use the pictures you already have and a line of text for the rest. List the shots in `plan.json`. Picture paths start at its folder.
+1. **To judge the story and its order, start with a reel of stills.** For the owner's first draft, list one picture or line of text per shot with its length in seconds in `plan.json`. Use text only where a picture is still missing. Picture paths start at the plan's folder. Aim to show the owner the whole film within about 15 minutes of the first idea.
 
    ```json
    [
@@ -69,7 +69,9 @@ Use the [technique and tool search](../shot-technique/SKILL.md). A small local C
    ]
    ```
 
-   Run `node reel.mjs plan.json reel-1.mp4` with the path to this skill's [`reel.mjs`](reel.mjs). It needs only Node and FFmpeg. It makes one silent film and never replaces an earlier one, so give each draft the next number. Say in `draft` what is not real yet. Watch the reel, then show it through [owner viewing](../film-framework/procedures/owner-viewing.md). Draw motion, record and add sound only after the owner has seen it, and only for the shots that stay.
+   Run `node reel.mjs plan.json reel-1.mp4` with the path to this skill's [`reel.mjs`](reel.mjs). It needs only Node and FFmpeg. It makes one silent film and never replaces an earlier one, so give each draft the next number. Say in `draft` what is not real yet. Watch the reel, then show it through [owner viewing](../film-framework/procedures/owner-viewing.md).
+
+   Replace every placeholder with a rough drawing. For the unmarked viewer reel use only `seconds` and `picture`. Before drawing motion, recording or adding sound, [show the whole board](../canon-and-script/story-check.md#show-the-whole-board) to fresh viewers and separately to the owner. Resolve material story gaps and proceed only with the shots that stay.
 2. Let the viewer's decision [set the detail of the first rehearsal](guidance.md#choose-detail-for-the-first-rehearsal). Inspect one strong frame per shot at viewing size, with a second view when an overlap is ambiguous. A tiny thumbnail should still tell you where to look. If approval was requested before full motion, stop at the key frames. Use the existing [owner viewing](../film-framework/procedures/owner-viewing.md) route for creative decisions.
 3. Before a long render, [let other work on the computer go first](../film-framework/procedures/long-jobs.md). Render the hardest moving interval, usually contact, a crossing, or the end of a camera move. Scrub before, through and after it. Check for skating, weightless starts, changing scale, a cut that hides a missing cause or a reveal that arrives too early.
 4. Play the entire rough cut at speed, first silently for visual clarity, then with the retained guide sound where available. Record what you could actually see and hear. Watch the last shot flow into the next scene. Try a different cut length if the intended feeling is unclear.

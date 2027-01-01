@@ -9,6 +9,18 @@ For a physical scene, [test the geometry](../film-framework/procedures/physical-
 
 When a look, point or reveal matters, [reconstruct the line of sight](../film-framework/procedures/sightlines.md) from the actual frames before comparing it to the plan. Follow the background through the gesture, the cut and the next view. Record any impossible change of position and any evidence you could not see.
 
+For an early story review, keep the briefed reviewer separate from the [fresh readers and still viewers](../canon-and-script/story-check.md). Check each material cause and both sides of each repair before recommending polish.
+
+## Sampled first watches
+
+The editor keeps the test private. Follow [first-watch screening](../film-framework/procedures/viewer-attention.md#test-a-first-watch). Fix the viewer list and exact export hash first. Present the sequence in order, unmarked, without highlighting a moment. Save everyone's independent retelling and picture-only answers before cues, discussion or replay. Keep the original words. For each pass record the zero-based decoded frame indices actually received in order, including any extras. Verify delivery from the receiving side. Generated sheets, a send list or a nominal interval cannot establish receipt. Leave unknown delivery pending.
+
+After all first reactions, step through the **assembled export** to locate the approach, first touch, every contact pose, release and result. Record indices and presentation times. Intersect each delivery with the verified contact frames. An empty overlap rules out a sampled sighting, even if the viewer guessed right. Retain a conflicting claim verbatim and flag it for investigation. A hit makes observation possible. Only report it as seen if the account describes it. Keep inference and uncertainty separate.
+
+Run `node coverage.mjs` beside [coverage.mjs](coverage.mjs) with Node 22 or later. In this synthetic 24 fps example the half-second grid skips switch contact at frames 5–7. Extra samples were generated, but only B received frame 6 and reported touch. A inferred it from the light. Then A saw frames 4–8 on a targeted revisit. Keep both verdicts under A. The revisit adds no vote. Neither verdict establishes normal-speed legibility. Test that separately with fresh viewers watching uninterrupted playback.
+
+For another check, import `coverage` and pass the example's shape with the export hash as `cut`, stable viewer aliases, initial generated indices and chronological responses. Use `seen`, `inferred` or `unclear` for contact. Append to the private history and save each JSON result separately. The example checks the supplied record only. It cannot authenticate delivery, identity, freshness or the pictures.
+
 ## Inputs and independence
 
 Receive only the written task contract, identified diff/snapshot and minimum necessary raw artifacts. Do not inherit the author's conclusions as evidence. If you authored or directed the change, disclose it and obtain another reviewer. Write only under the project's review reports (`reports/reviews/` in the domain layout); tools may emit check reports and the project's declared state outputs. Use [review](../film-framework/templates/review.md).

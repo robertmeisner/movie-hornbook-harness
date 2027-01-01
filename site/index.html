@@ -40,13 +40,13 @@
   <p>Watch the 30-second rescue with sound or mute it. <a href="#inspect">Try two rescue edits ↓</a></p>
   <figure>
     <video id="player" controls playsinline preload="none" src="film/bring-them-home.mp4" poster="film/poster.webp" width="1280" height="720" aria-label="Bring them home, 30 seconds, with music and sound, without speech" aria-describedby="film-about"></video>
-    <figcaption id="film-about">Movie Harness helps AI agents check repairs and spot gaps in a story. <b>AI made the realistic scenes and all the sound.</b> They come from paid video services that are not part of Movie Harness. A small program, without AI, turned the lighthouse keeper’s glove red. <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/docs/harbour/showcase/README.md">See how it was cut</a>, or <a href="https://github.com/robertmeisner/movie-hornbook-harness#see-how-it-works">follow the whole example</a> in the README, which also says <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">what you may do with the film</a>.</figcaption>
+    <figcaption id="film-about"><b>AI made the realistic scenes and all the sound.</b> They come from paid video services that are not part of Movie Harness. A small program, without AI, turned the lighthouse keeper’s glove red. <a href="https://github.com/robertmeisner/movie-hornbook-harness/blob/main/docs/harbour/showcase/README.md">See how it was cut</a>, or <a href="https://github.com/robertmeisner/movie-hornbook-harness#see-how-it-works">follow the example</a>. See <a href="https://github.com/robertmeisner/movie-hornbook-harness#license">what you may do with the film</a>.</figcaption>
   </figure>
 </section>
 
 <section id="inspect">
   <h2>Try two edits</h2>
-  <p>These controls pause the <a href="#film">film</a>. Without them, pause at the times below or follow the notes offline.</p>
+  <p>Controls pause the <a href="#film">film</a>. Or pause at these times.</p>
   <figure>
     <h3>Check the glove repair</h3>
     <p>At 5.35–8.31 s compare the original on the left with the red glove on the right. Do the spray and handle still match?</p>
@@ -65,16 +65,17 @@
       <button id="crew">Crew points</button> <button id="tower">Tower ahead</button>
       <p id="shot">Loading…</p>
     </div>
-    <p>The source showed the tower behind the crew first. This cut removes that contradiction but still skips the turn into port.</p>
+    <p>The cut drops an earlier view of the tower behind the crew. Show a fresh viewer only the film. Ask “What happened?” Save their words before asking which way the boat turned. The film skips that turn.</p>
+    <p>Imagine adding a brief overhead view of the turn and replaying it. Cross out the insert. Which view must you still draw? The replay needs the same overhead picture. Drop the replay too. Now retire that request and check the new cut.</p>
   </figure>
 </section>
 
 <section class="opening">
   <h2>The working steps of a film crew, written down for AI agents</h2>
   <div>
-    <p class="lead">Movie Harness gives an assistant such as Claude Code or Codex the steps and checks of film work. You see a rough version early and correct the story. Then the finished pictures are made and checked.</p>
-    <p>Movie Harness is free and open source. It contains no video service: that is a paid AI service which makes film clips from your text and pictures. You decide on the story, the payments, the uploads to such a service and the publication.</p>
-    <p>It runs on <a href="https://github.com/robertmeisner/hornbook">Hornbook</a>, a tool that lets a team hand work to AI coding agents. Nothing becomes part of the project until a reviewer who did not make it has approved it and the project’s own checks have passed. Then you, or somebody you have named, accept the result.</p>
+    <p class="lead">Movie Harness guides Claude Code or Codex through film work. Fix the story before making final pictures.</p>
+    <p>Movie Harness is free and open source. Paid AI services can make clips from text and pictures.</p>
+    <p>It runs on <a href="https://github.com/robertmeisner/hornbook">Hornbook</a>, which assigns work to AI agents. Work needs independent approval and passing project checks. You or your delegate accept it.</p>
     <p class="actions"><a class="button" href="#start">Try a first scene</a> <a href="#film">Watch the film</a> <a href="https://github.com/robertmeisner/movie-hornbook-harness">Read the code</a></p>
   </div>
 </section>
@@ -203,8 +204,8 @@
     <li class="shown">
       <div>
         <h3>See the whole film in a rough version</h3>
-        <p>Each shot gets a length, a caption and a picture, or a line of text where there is no picture yet. One command turns that list into a silent film.</p>
-        <p>You see it before final pictures and sound, because only you can say whether it is the right story. The agents do not wait for your answer: they go on with work that your remarks would not undo.</p>
+        <p>One command makes a silent draft from shot lengths, captions and pictures. Text can fill gaps for you.</p>
+        <p>Before animating a new story, check the script with isolated readers. Show fresh viewers the whole story in plain stills, one per shot. Collect retellings before hints. Show the board to the owner separately. Resolve story gaps before motion. For edits, inspect existing footage.</p>
       </div>
       <figure>
         <video controls muted playsinline preload="none" poster="img/rough-version.webp" width="640" height="360" aria-label="Rough version of The Last Tram, 20 seconds, silent" aria-describedby="shots"><source src="img/rough-version.mp4" type="video/mp4"></video>
@@ -244,7 +245,7 @@
       <div>
         <h3>Have each shot checked by somebody else</h3>
         <p><code>film-output-review</code> takes a picture every half second and measures the sound. An agent that did not make the clip compares both with the request.</p>
-        <p>It proposes to keep the clip, to reject it or to ask you. It decides nothing.</p>
+        <p>Batching pictures can speed up the contact sheet. The reviewer advises. You decide.</p>
       </div>
       <figure>
         <img src="img/every-half-second.webp" width="752" height="378" loading="lazy" alt="Four pictures from the finished shot, half a second apart. The person walks to the open door of the tram. In the first two the umbrella is yellow, in the last two it is green. A red circle marks the first green umbrella.">
@@ -288,13 +289,13 @@
 <section class="start" id="start" aria-labelledby="start-title">
   <h2 id="start-title">Start</h2>
   <div>
-    <p>You need an assistant that can work with the files on your computer, for example <a href="https://claude.com/product/claude-code">Claude Code</a> or <a href="https://openai.com/codex/">Codex</a>. Open the folder of your film in it, or an empty folder, and send this message. Replace the last two sentences with your own scene.</p>
+    <p>You need an assistant that can work with the files on your computer, for example <a href="https://claude.com/product/claude-code">Claude Code</a> or <a href="https://openai.com/codex/">Codex</a>. Open your film folder or an empty one. Send this message. Change the last two sentences to try your scene.</p>
     <div class="message">
 <pre id="message">Make a first rehearsal without AI. Read project rules and check Git, existing work and permissions. Before setup or model questions, use local tools to draw a short moving sketch. During this rehearsal use only tools already on this computer. No AI media, uploads, downloads or paid calls. Give me a playable MP4 or GIF. My scene is a lighthouse keeper pulling a lever to switch on the light. Show the hand grip the handle, then pull, then the light coming on.</pre>
       <p><button type="button" id="copy" hidden>Copy the message</button> <span class="small" id="copied" role="status"></span></p>
     </div>
-    <p>You get a short, silent sketch of simple shapes that move. The assistant writes a small program that draws it, so no AI makes a picture.</p>
-    <p>This first try works without Movie Harness. When you want to install it, follow <a href="https://github.com/robertmeisner/movie-hornbook-harness#using-it">“Using it” in the README</a>, or send your assistant that link and ask it to show you the changes before it makes them.</p>
+    <p>A local program draws this silent setup sketch without AI. No provider choice needed.</p>
+    <p>Try it before installation. To install, follow <a href="https://github.com/robertmeisner/movie-hornbook-harness#using-it">“Using it” in the README</a>, or send your assistant that link and ask it to show you the changes before it makes them.</p>
   </div>
 </section>
 
@@ -317,7 +318,7 @@
     <li><b>It does not keep your film from the AI service.</b> The agents that review read the request and look at pictures from your film through your Claude or Codex account.</li>
     <li><b>It cannot judge taste.</b> A review compares a shot with the request and the plan. Whether it moves anybody is for you and your viewers to say.</li>
     <li><b>It does not hear.</b> It measures loudness and silence. Voices, music and mood need a person who listens.</li>
-    <li><b>Half-second samples can miss a flash.</b> Even the frame scan of the cut can miss slow drift. Watch the film at normal speed.</li>
+    <li><b>Half-second samples can miss a flash or grip.</b> Compare the frames each viewer received with their account. Guessing the grip from the light doesn’t count as seeing it. Frame scans can miss slow drift. Watch the film at normal speed.</li>
   </ul>
 </section>
 

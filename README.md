@@ -356,7 +356,15 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.54 uses Hornbook 0.12.900.** The 0.3.53 candidate never got a tag. Its setup used an older command that could not start a workflow on Archon 0.21.2. This release fixes setup and includes the [400-byte project rule reserve](#what-changes-in-my-project) and all seven improvements since 0.3.52. You can try each one with your assistant.
+**Movie Harness 0.3.55 uses Hornbook 0.12.900.** Try these three checks with your assistant after installation.
+
+- **Would the climber wait for rescue?** Give isolated readers [only the dialogue and visible actions](harness/video-creator/skills/canon-and-script/story-check.md#read-the-action). Ask “Tell me what happened in your own words.” Save every answer before asking about the rope. Before animating a new story, show [one plain still per shot in order](harness/video-creator/skills/canon-and-script/story-check.md#show-the-whole-board) to fresh viewers and separately to the owner. Collect free retellings and picture-only answers before giving clues. If the rope offers an easy escape, settle why the climber waits before moving on.
+- **Which picture can you drop?** In the [workshop cut](harness/video-creator/skills/motion-reference-planning/references/cut-reference-audit.md#try-the-workshop-cut), the loose drill bit needs a view from above at frames 52 and 112. Cut the brief insert. The replay still needs that view. Remove the replay too, retire the request and check each new join. Now [replace the bell with a clapper](harness/video-creator/skills/motion-reference-planning/references/cut-reference-audit.md#try-the-signal-in-the-workshop). Does the next line still mention ringing? Does the picker still offer the bell?
+- **Check a contact sheet.** Ask for the [first and last frames and half-second samples](harness/video-creator/skills/film-framework/procedures/video-output-review.md). Preparing them can be quicker. One Windows trial with 101 synthetic sample targets took 12 FFmpeg launches instead of 104 for identical pictures. Try the [switch example](harness/video-creator/skills/independent-review/SKILL.md#sampled-first-watches). Compare the frames each viewer actually received with contact at frames 5–7 and their own words. A inferred touch from the light. Only B received frame 6 on the first pass and described the touch. Test normal-speed playback separately with fresh viewers.
+
+The [setup sketch](#add-it-to-your-project) works before installation. Keep the [first local rehearsal](harness/video-creator/skills/film-framework/first-session.md#first-show-the-action) free of provider questions. A first draft for the owner can use text for missing pictures. The story check needs the whole board, even for a question about movement. Only a standalone technical study without story action can go straight to permitted motion. For an edit, start with the existing footage.
+
+**Updating from 0.3.52 or earlier?** The 0.3.53 candidate never got a tag. Its setup used an older command that could not start a workflow on Archon 0.21.2. Version 0.3.54 fixed setup and included the [400-byte project rule reserve](#what-changes-in-my-project) and these seven improvements.
 
 - **Catch a flash between samples.** A single black frame can fall between two pictures taken half a second apart. Run `film-cut-review` on the edited film and [inspect the frames around each flagged change](harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md#judge-the-places-between-samples). Was the flash intentional?
 - **Find missing music under dialogue.** Export voice, music and effects separately. [Check them against the planned pauses](harness/video-creator/skills/film-framework/procedures/sound-stems.md#export-and-plan), then listen to the finished mix at the times in the report.
@@ -514,7 +522,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.54` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.55` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>

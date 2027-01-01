@@ -44,6 +44,9 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Hand pointing in the right panel, then the beacon beyond the boat | made here | docs/harbour/showcase/bring-them-home.mp4 frames 320 and 365 |
 | The source contradiction was removed | docs/harbour/showcase/README.md | In the source the tower passes behind the crew first. We took that part out. |
 | The turn is missing | docs/harbour/showcase/README.md | it still can’t show the missing turn into port |
+| Free retelling before asking about the turn | harness/video-creator/skills/canon-and-script/story-check.md | Save each free retelling verbatim before anyone gets a prompt. |
+| A hypothetical insert and replay need one view until both are cut | harness/video-creator/skills/motion-reference-planning/references/cut-reference-audit.md | R still needs the detached view. |
+|  | harness/video-creator/skills/motion-reference-planning/references/cut-reference-audit.md | The exposed overhead view has no users left. |
 | Choices made in the cut | docs/harbour/showcase/README.md | A cut can leave out the contradiction |
 | AI made the realistic scenes and all the sound | docs/harbour/showcase/README.md | AI made all the realistic scenes and all the sound |
 | They come from paid video services | README.md | We used BytePlus for this example |
@@ -101,7 +104,10 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | 2. Length, caption, picture or a line of text; one command makes a silent film | harness/video-creator/skills/shot-previsualization/SKILL.md | one picture or line of text per shot with its length in seconds |
 |  | harness/video-creator/skills/shot-previsualization/SKILL.md | It makes one silent film |
 | 2. Before final pictures, finished sound and review | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | This comes before final rendering, finished sound and independent review |
-| 2. The agents do not wait for the answer | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | it goes on with work that your remarks would not undo |
+| 2. Check script and stills before new story motion | harness/video-creator/skills/film-framework/first-session.md | Give isolated readers only dialogue and neutral visible actions. |
+|  | harness/video-creator/skills/film-framework/first-session.md | to fresh viewers and separately to the owner. Use one unmarked still per shot in order. |
+|  | harness/video-creator/skills/film-framework/first-session.md | Resolve material gaps before motion |
+| 2. Existing footage | harness/video-creator/skills/film-framework/first-session.md | For an edit or repair, inspect the existing footage instead of rebuilding it. |
 | 3. Simple shapes, on your computer, without AI | harness/video-creator/skills/film-framework/first-session.md | Show a short local rehearsal without AI as the first result for a new scene |
 | 3. `film-previs`: first, last and one in between | harness/video-creator/workflows/film-local/README.md | Each shot contributes its first, key and last frames |
 | 4. One way for each shot | harness/video-creator/skills/shot-technique/SKILL.md | Choose how each film shot is made |
@@ -110,6 +116,8 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | 4. Agents that did not write the request read it; it is not sent to the video service | harness/video-creator/workflows/design.md | an independent Grill and a pre-submit release review of the exact request. No provider call |
 | 5. `film-output-review`: every half second, first and last, sound measured | harness/video-creator/workflows/design.md | The deterministic 0.5-second frame grid with first and last frames |
 |  | harness/video-creator/workflows/design.md | it records the ffmpeg calls, integrated LUFS |
+| 5. Batch the pictures | harness/video-creator/workflows/film-output-review/grid.mjs | One process per sheet. |
+|  | README.md | 12 FFmpeg launches instead of 104 for identical pictures |
 | 5. Compared with the request by an agent that did not make it | harness/video-creator/workflows/film-output-review/film-output-review.yaml | A fresh reviewer that did not make the output compares it with the request |
 | 5. Proposes to keep, to reject or to ask you | harness/video-creator/workflows/film-output-review/film-output-review.yaml | enum: [select, reject, owner-decision] |
 | 6. `film-repair-check` fails on a change outside the allowed area | harness/video-creator/workflows/film-local/README.md | Any outside change or no inside change fails the command |
@@ -182,6 +190,8 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Compares with the request and the plan; taste stays with people | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | only you can say whether it is the right story |
 | Measures loudness and silence; a person listens | harness/video-creator/workflows/design.md | silences |
 |  | README.md | Someone still needs to listen |
+| Check delivery and distinguish inference from observation | harness/video-creator/skills/independent-review/SKILL.md | Verify delivery from the receiving side. |
+|  | harness/video-creator/skills/independent-review/SKILL.md | Only report it as seen if the account describes it. |
 | Samples can miss something between them | profiles/movie/hornbook.json | Samples never prove motion or sound |
 |  | harness/video-creator/skills/film-framework/procedures/video-output-review.md | A grid may miss a cut or contact between samples |
 | The scan can miss slow drift | harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md | The extra sheets can miss small changes, slow drift and held frames. |

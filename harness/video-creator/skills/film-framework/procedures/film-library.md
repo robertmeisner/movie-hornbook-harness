@@ -16,7 +16,7 @@ When lines depend on how a recurring prop or room works, draw it before you writ
 
 1. Start from the approved references and the world guide. Note what they leave open and mark every size you had to guess as an estimate.
 2. Draw the prop at the scale of the hand that uses it, or the room at the scale of a person in it. Draw each state the story needs from the same view, for example the lever up and pulled down.
-3. Write the lines and check each one against the drawings. Can the hand reach the part, does the part move that way and is it in that state now? If not, change the line or propose a new drawing.
+3. Write the lines and check each one against the drawings. Can the hand reach the part, does the part move that way and is it in that state now? If not, revise the draft or propose a new drawing. For an approved line, [trace the conflict through the cut and every lookup](../../motion-reference-planning/references/cut-reference-audit.md). Keep the line intact until its owner approves a revision.
 
 The drawing is a proposal. It settles no canon and does not replace the [moving rehearsal](../first-session.md#first-show-the-action), which still comes first for a new scene.
 

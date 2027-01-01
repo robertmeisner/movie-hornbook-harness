@@ -66,6 +66,8 @@ Before rejecting an unusual contact as an unrequested addition, trace the exact 
 
 ## Production visual coverage admission
 
+[Audit the current cut](../../motion-reference-planning/references/cut-reference-audit.md) before selecting sources and after each recut. Link repeated uses to the same missing view while checking each occurrence and join separately.
+
 Before production upload or generation, join three separate records for the clip. The package has no form and no program for them. Keep them as tables beside the request in `films/<film-id>/generation-plans/`, unless the project's binding skill names another place or form:
 
 1. **Source requirements:** the exact authored shot IDs and requested interval; pinned production, ledger and lock sources; place/epoch; required identity, set/support/anchor, critical prop/attachment/count, entry composition and intended exit/continuation aspects. Account for each critical source state; [what needs a picture of its own](#what-needs-a-picture-of-its-own) says which these are. Nonapplicability or offscreen visibility needs an individual source-located judgment; an empty object list, omitted shot or blanket offscreen clause does not erase requirements.

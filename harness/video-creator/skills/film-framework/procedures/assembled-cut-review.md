@@ -77,6 +77,8 @@ The save step refuses any verdict but BLOCKED unless the reviewer viewed every g
 
 ## Judge the places between samples
 
+For a brief causal gesture, [check what each viewer received](../../independent-review/SKILL.md#sampled-first-watches). Keep technical sheets away from fresh viewers until independent responses are saved. Inspect exact poses on this assembled export even if the grid and change detector find nothing. Check readability separately at normal speed.
+
 Open `changes.json`. Even if there are no places, check that `edl.sha256` matches `joins.json` and the `/edl` pin in `load.json`. A **single** looks different from both neighbours while those neighbours look alike. A **hop** is a much bigger change than the usual movement nearby, away from a listed cut. Look especially for a shot that moves again just after the cut. The record names the nearest earlier join or place within half a second. The thresholds are first guesses from one film.
 
 Open each sheet and read the frame numbers and times. Compare the strongest change with the action on either side, the brief and the edit list. A stray black picture or a shot that jumps into position can be a fault. An intended flash is fine. Give one criterion under the place id (such as `P001`) with what you saw and why it fits or fails.

@@ -17,6 +17,8 @@ When a jump lands near a shot change, [pin a note at a cut](scenarios.md#pin-a-n
 
 ## Explore World at the paused moment
 
+From the paused scene, [show missing or conflicting views and compare the cast with the setting](../motion-reference-planning/references/cut-reference-audit.md). Return to each affected moment to check the choice at viewing size.
+
 Keep the gallery local to the project and out of a blind first watch, including previews and direct links. In the editor, keep each picture’s stable link and notes with its original version. Show the stable asset ID, story state and intended use beside it. Compare two views side by side as in [check 4](scenarios.md).
 
 - **Film look.** Lead with reviewed or approved high-quality stills, including generated stills, that show material, scale, light and finish for this state. Leave drafts, retired art and audio out of the default picks. If none fits, show **Missing look still** even with a complete model.

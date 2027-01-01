@@ -20,6 +20,12 @@ Check separately which part carries the load, which braces it, which only guides
 
 ## Speech, action and sound
 
+For each [story repair](../../canon-and-script/story-check.md#check-a-repair-in-context), compare the changed line with both neighbouring pictures. Mark each person's first possible sight or hearing and first response. Test the reverse direction too. Explain any difference by position, attention, masking or timing.
+
+Time the spoken line at natural pace. Compare actual progress against a fixed landmark at the first and last words and across the join. If “Stop before the gate” takes two seconds but the runner passes the post after one, check when the warning becomes usable and allow time to react. Rework the timing or action if the stop is impossible. Keep estimates pending until playback.
+
+Inspect the last intact prop, the act that changes it and the first altered state. A crack visible before the blow spoils the reveal. A broken cup after the cut alone cannot show who struck it.
+
 A long shot may contain both an instruction and a response in the wrong order. For every causal sound or action, compare its timestamp with the exact relevant speech start/end. Name a before/after anchor to a line/action ID; "inside this shot" does not establish causality.
 
 Video requests contain exact dialogue and diegetic sound plus `NO BACKGROUND MUSIC.` Score cue IDs, palette and directions stay in separate music records. Continuous cues can span many clips or a montage. Pre/post source handles are trimmed outside the cue body and never added to planned edit runtime.

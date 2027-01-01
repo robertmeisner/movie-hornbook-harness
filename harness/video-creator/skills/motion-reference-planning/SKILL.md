@@ -11,7 +11,7 @@ For Seedance and other stateless video models, prepare a self-contained visual p
 
 Read the current task and [reference authority](../film-framework/procedures/reference-authority-and-transitions.md). For a static repair, use [annotated photo guides](references/annotated-photo-guides.md) below. When choosing a motion route, read its relevant row in [dated capabilities](references/capabilities-20261018.md). The evidence distinguishes documented modes from proposed experiments and current local/tool support. Refresh the selected surface's schema before execution. An API key or model name establishes neither compatible controls nor permission to use them.
 
-Before drawing entry poses, [decide what crosses the cut](../film-framework/procedures/reference-authority-and-transitions.md#decide-what-crosses-the-cut).
+Before requesting new views, [walk the current cut and check the replay](references/cut-reference-audit.md). Before drawing entry poses, [decide what crosses the cut](../film-framework/procedures/reference-authority-and-transitions.md#decide-what-crosses-the-cut).
 
 ## Optional offline cut exercise
 
