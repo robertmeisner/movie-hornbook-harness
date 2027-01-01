@@ -28,6 +28,8 @@ For example, first [rehearse without AI](../film-framework/first-session.md#firs
 
 Keep both sources and their rights and independent reviews separate. With FFmpeg, join the two approved ranges into a new five-second viewing copy. Map source timestamps to edit frames, documenting any repeats or drops. Check the join at 47/48, last frame 119 and playback. Save the command, tool version and output hash. Never present a drawn screen as proof that the software worked.
 
+Two shots stay the usual way to show both; the other way is a single 3D shot that [lands on a real software page](shots-in-3d.md#land-on-a-real-software-page).
+
 ## Build two independent passes
 
 1. Follow [Prepare and submit an attempt](../film-framework/procedures/coded-and-recorded-output-review.md#prepare-and-submit-an-attempt) for the attempt path and `-text` rules before staging or hashing. Commit the scene and render script. Pin exact tool versions, fonts and other inputs. If using three.js, the project must supply the pinned local file beforehand; fetching it is not a render step. Load everything before frame one and stop if a font or asset is missing.

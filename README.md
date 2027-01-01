@@ -350,7 +350,15 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.51 uses Hornbook 0.12.879.** It changes only how this package is maintained. A film on 0.3.50 gains nothing new from it. If you come from an older version, two checks are worth a try. Can you uncover a signal without moving the camera? [Try the same edit in two local renderers](harness/video-creator/skills/shot-previsualization/renderer-choice.md) and check that each delivered a new picture. When a cut falls between whole seconds, [review it locally](harness/video-creator/skills/local-film-review/SKILL.md). Step across the cut and check that returning to a note shows the frame you marked.
+**Movie Harness 0.3.52 uses Hornbook 0.12.879.** It answers seven reports from teams that make films with it. Your assistant gets new guides and examples. The workflows, models and spending limits are the same as in 0.3.50. Here is one thing to try for each answer:
+
+- **Compare the voice with the picture.** The narrator says “The harbour gate is shut.” Is it shut in the picture at that moment? Ask your assistant to [check each spoken claim against the exported film](harness/video-creator/skills/audio-production/references/voice-and-captions.md#compare-spoken-claims-with-the-picture). Have it also list how long each title stays on screen. [About two words a second](harness/video-creator/skills/coded-graphics/titles.md#mark-a-readable-interval) is a first guess to start from.
+- **Recheck a shot after you trim it.** A door clicks, someone turns and a caption follows. Shorten the shot, then ask whether [the click, the turn and the caption](harness/video-creator/skills/local-film-review/review.md#follow-a-click-through-a-trim) still fit together.
+- **End a 3D camera move on real software.** The camera can now fly through a drawn scene and land on a page of real software in one shot. Before you plan one, ask your assistant to go through [the seven conditions](harness/video-creator/skills/coded-graphics/shots-in-3d.md#land-on-a-real-software-page). The first one: the page is an unaltered recording.
+- **Draw a prop before its dialogue.** Do the next lines depend on how a lever or a room works? Ask for [a drawing of each state](harness/video-creator/skills/film-framework/procedures/film-library.md#draw-it-before-the-dialogue) first and check every line against it. Before the work starts, ask for [the plan in four short lines](harness/video-creator/skills/film-framework/first-session.md#start-with-one-decision). It names what needs your yes.
+- **Count what viewers noticed by themselves.** Show a few people a cut and ask only “What happened so far?” Your assistant [keeps those answers apart](harness/video-creator/skills/film-framework/procedures/viewer-findings.md#test-what-was-clear-then) from the ones people gave after a hint, and notes who heard the sound.
+- **Check the public page of a finished film.** Once a film is online, ask your assistant to [look at the page signed out](harness/video-creator/skills/release-delivery/public-page.md#check-the-public-page) and compare the title, links, captions and the rest with what you approved. It changes nothing there and answers no viewer without your yes.
+- **Find out why a contact looks muddy.** When a hand and a handle blur together in a motion guide (the moving sketch a video service gets as a reference), compare the same picture before and after the export. [Step 4 of the guide](harness/video-creator/skills/shot-previsualization/clean-motion-guide.md#prepare-a-clean-motion-guide) says whether to change the render, the export or the light.
 
 [Latest release](https://github.com/robertmeisner/movie-hornbook-harness/releases/latest)
 
@@ -362,6 +370,11 @@ For a proxy or tunnel, remove `WEB_UI_ORIGIN` from the project’s `.env` files 
 
 <details>
 <summary>Examples and release notes from previous versions</summary>
+
+**Requests from 0.3.50**
+
+- **Uncover a signal without moving the camera.** [Try the same edit in two local renderers](harness/video-creator/skills/shot-previsualization/renderer-choice.md) and check that each delivered a new picture.
+- **Review a cut that falls between whole seconds.** [Review it locally](harness/video-creator/skills/local-film-review/SKILL.md). Step across the cut and check that returning to a note shows the frame you marked.
 
 **Requests from 0.3.45**
 
@@ -476,7 +489,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.51` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.52` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>

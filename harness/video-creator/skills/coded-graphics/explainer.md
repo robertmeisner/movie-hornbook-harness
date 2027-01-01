@@ -57,7 +57,7 @@ In a new film, the owner has had the first look at the whole story before this.
 
 Open on the strongest picture with the headline already legible on the first visible frame. No blank lead-in. Set the headline in the edit. Check raster images at the closest zoom: never give a crop more output pixels in either dimension than it contains. Reframe or obtain a larger source instead.
 
-To show an interface, use only an authorized [real software recording](../software-recording/SKILL.md) with demo data. Preserve the actual controls, wording and logos. Never substitute a screenshot or invent branding. Keep commentary outside the software frame. For an explanation instead, use a separate shot labelled “Diagram” with blocks and arrows that cannot pass for controls.
+To show an interface, use only an authorized [real software recording](../software-recording/SKILL.md) with demo data. Preserve the actual controls, wording and logos. Never substitute a screenshot or invent branding. Such a recording may also be the page on which a 3D camera move [lands](shots-in-3d.md#land-on-a-real-software-page). Keep commentary outside the software frame. For an explanation instead, use a separate shot labelled “Diagram” with blocks and arrows that cannot pass for controls.
 
 Finish 60 seconds with sound at delivery size (the whole film if shorter). **Do not extend the cut until it passes these checks:**
 

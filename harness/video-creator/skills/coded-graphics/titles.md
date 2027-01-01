@@ -11,6 +11,8 @@ Use the editor's existing title layer for a simple caption. Consider local Hyper
 3. At 1920 × 1080 try a 90 px heading and 56 px supporting line with roughly 100 px side margins. Start with one licensed local face in two weights. Break at a natural phrase. Reserve caption space. Check the actual tallest letters, descenders and punctuation.
 4. Choose a quiet part of the frame. Test the brightest wave and the darkest shadow under the same words. Use a dark backing behind light text if the background changes. Keep faces, the direction of a glance, contact points and comparison labels clear. Move a title once into place and let it settle.
 
+As a provisional starting number, allow about two words a second for each text. Count only the time in which the whole text is fully readable, without its entry and exit. Allow longer when the picture also needs attention. Before anyone watches the cut, list every text with its number of words and its readable time, and check the list against this number. It is only a first guess: if a real viewer could not finish a text, shorten it or hold it longer, whatever the number says. Subtitles that follow speech are exempt. Check those by [reading along](../audio-production/references/voice-and-captions.md#read-along).
+
 ## Make a separate local layer
 
 This example uses HyperFrames 0.10.57 with local GSAP 3.14.2. Neither is required or bundled. Use only an approved, already provisioned local tool, browser and fonts. Work in isolated scratch with telemetry off and no network access. Skip installers, remote scripts and font downloads. If anything is missing, use the existing editor or record the gap.

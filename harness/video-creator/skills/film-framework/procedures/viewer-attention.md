@@ -103,7 +103,7 @@ For a concern about an earlier moment, [test only what was clear then](viewer-fi
 1. Before playback, decide where to stop. For an ordinary first watch, show the whole cut. To test a choice that depends on a screen result, mark a pause just before the decision. Give only the context viewers would ordinarily have. Keep the goal and expected answer out of the introduction.
 2. Play the exact cut once at normal speed to the chosen point. Ask “What stayed with you? Where did you want to keep watching, move on or have more time? What made you feel that?” Let them say that nothing did. Ask which moment they remember.
 3. At a planned pause, also ask “What happened? Which item did it affect? What on screen tells you that? What does it mean for the choice? What can’t you tell?”
-4. Save all first answers, including the account of the choice, before any discussion, replay or continuation. Only then locate the remembered moment together on replay.
+4. Save all first answers, including the account of the choice and what each viewer actually heard and read, before any discussion, replay or continuation. Only then locate the remembered moment together on replay.
 
 Repeating “Q7” or picking “Wait” proves little. Can they point to the clue for a delay and tell it apart from a guess about the cause?
 

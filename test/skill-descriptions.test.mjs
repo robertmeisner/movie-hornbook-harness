@@ -94,6 +94,15 @@ test('a carry across a cut reaches both skills and the video reviewer', () => {
   assert.ok(prompt.includes(screen), 'review prompt must reach the same exercise');
 });
 
+test('publishing a film or answering its viewers leads to the public page check', () => {
+  const release = registry.skills.find(s => s.id === 'release-delivery');
+  assert.ok(release.triggers.includes("checking a film's public page or replies to its viewers"), 'release-delivery lacks the public page trigger');
+  const step7 = readFileSync(path.join(SKILLS, FRAMEWORK, release.file), 'utf8').match(/^7\. .*$/m)[0];
+  assert.ok(step7.includes('(public-page.md)'), 'step 7 does not link the page');
+  const template = readFileSync(path.join(SKILLS, FRAMEWORK, 'templates/release.md'), 'utf8');
+  assert.ok(template.includes('(../../release-delivery/public-page.md)'), 'the release template does not link the page');
+});
+
 test('a coordinator resuming a film can find the check-only route before activation', () => {
   const update = registry.skills.find(s => s.id === 'harness-update');
   assert.ok(update.triggers.includes('checking for updates'), 'missing check-only trigger');

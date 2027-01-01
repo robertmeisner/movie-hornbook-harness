@@ -6,7 +6,7 @@ Before generating an opening, state what the audience sees/hears first, the prot
 
 Use the current approved source, not an older export. Find the place that it reserves for the title, and read the review of the actual images there before implementation. Where bright image detail sits behind the lettering, the title needs local contrast; do not regenerate artwork to make lettering.
 
-Title, chronology cards and credits belong to editing as exact text/vector layers. They are not in-world objects or requests for the video generator to spell words. Test readability, contrast, mobile/small preview, safe margins, fade/cut behavior, audio tail and duration in the actual export. Do not count a mock-up as finished footage.
+Title, chronology cards and credits belong to editing as exact text/vector layers. They are not in-world objects or requests for the video generator to spell words. Before anyone watches the cut, check how long each text stays against the [starting reading time](../../coded-graphics/titles.md#mark-a-readable-interval). Test readability, contrast, mobile/small preview, safe margins, fade/cut behavior, audio tail and duration in the actual export. Do not count a mock-up as finished footage.
 
 Proposed final card: where the project has one, its binding skill holds the current proposed wording (for example a creator line, a generative-AI line and the tool names).
 

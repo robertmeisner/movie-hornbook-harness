@@ -117,6 +117,8 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | 6. The first two tries were refused, the second for one pixel in one picture | made here | 144 pictures; comment in pictures/make.py; try 1: 7,964 pixels outside; try 2: 1 pixel, picture 75; try 3: 838,865 inside, 0 outside |
 | 7. `film-cut-review`: films of a few minutes, a longer one by hand; pictures of the film above the originals | harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md | about 8 minutes 19 seconds. Review a longer one by hand |
 |  | README.md | shows the frames at every join above the original frames they came from |
+| 7. The agents check that the picture shows what a voice says at that moment | harness/video-creator/skills/audio-production/references/voice-and-captions.md | Measure when it is heard in the final mix and open the frame of the export at that time. Does the frame show what the voice says? |
+| 7. After a trim they check every sound, action and caption of the shot again | harness/video-creator/skills/local-film-review/review.md | You shortened a shot or put in a new take. Check every sound, action and caption that belongs to it before you go on. |
 | 7. You decide on the publication and its place | harness/video-creator/skills/film-framework/procedures/owner-viewing.md | Your publication instruction names the version and destination |
 
 ## Rules

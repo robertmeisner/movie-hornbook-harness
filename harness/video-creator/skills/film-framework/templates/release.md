@@ -34,6 +34,7 @@ Require every planned cue and check all actual audio. Mark an absent category in
 | Independent review | <verdict and revision> | <status> |
 
 Release check: <exact command, time, exit code, result lines; expected rejection is not readiness>
+[Public page check, posts and replies](../../release-delivery/public-page.md): <the approved value of each platform field; when viewed signed out with captions on, and the result by item, or pending, with the scheduled date, time and time zone; for each post and reply, the note just before sending and the result after it>
 Temporary/reference-only content: <clearly labelled>
 
 ## Owner viewing note

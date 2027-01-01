@@ -12,11 +12,20 @@ test('the generated file example has a section to link to', () => {
   assert.ok(headings.includes(section), 'explainer.md needs the section #' + section)
 })
 
-for (const from of ['coded-graphics/SKILL.md', 'software-recording/SKILL.md']) {
-  test(from + ' leads to the generated file example', () => {
+const landing = [new URL('coded-graphics/shots-in-3d.md', skills), 'land-on-a-real-software-page']
+for (const [from, to, heading] of [
+  ['coded-graphics/SKILL.md', page, section],
+  ['software-recording/SKILL.md', page, section],
+  ['shot-technique/SKILL.md', ...landing],
+  ['coded-graphics/explainer.md', ...landing],
+  ['software-recording/SKILL.md', ...landing],
+  ['coded-graphics/SKILL.md', ...landing],
+  ['film-framework/procedures/coded-and-recorded-output-review.md', ...landing],
+]) {
+  test(from + ' leads to #' + heading, () => {
     const source = new URL(from, skills)
     const links = [...readFileSync(source, 'utf8').matchAll(/\]\(([^)]+)\)/g)]
       .map(([, href]) => new URL(href, source).href)
-    assert.ok(links.includes(page.href + '#' + section), from + ' needs a link to #' + section)
+    assert.ok(links.includes(to.href + '#' + heading), from + ' needs a link to #' + heading)
   })
 }

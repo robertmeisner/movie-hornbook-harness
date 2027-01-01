@@ -1,6 +1,6 @@
 ---
 name: release-delivery
-description: Prepare a versioned review or final film delivery, report concrete release blockers and publish only within explicit owner authorization. Use when preparing a review copy or final delivery of a film, listing what blocks a film release, checking final voices and subtitles or a publish request arrives. Not for assembling or conforming the edit; use edit-and-conform.
+description: Prepare a versioned review or final film delivery, report concrete release blockers and publish only within explicit owner authorization. Use when preparing a review copy or final delivery of a film, listing what blocks a film release, checking final voices and subtitles, checking a film's public page or replies to its viewers, or a publish request arrives. Not for assembling or conforming the edit; use edit-and-conform.
 ---
 
 # Release delivery
@@ -20,7 +20,7 @@ Review the opening/title/end card with [the editorial card procedure](../film-fr
    Before sealing the manifest, retain immutable hash-addressed copies of the exact review/check receipts and input manifests it depends on. Point delivery evidence pins to those retained copies, recording each original path separately; mutable latest reports or ongoing reviewer files are not stable delivery dependencies. Rehash every delivered file and retained receipt after packaging. If a report changes during capture, fail the package check and create a superseding manifest revision with complete retained evidence rather than overwriting the original. As a regression case, exercise a delivery whose evidence points to a report that changes later, which must fail, and one with an immutable snapshot, which must pass; later notes must not invalidate an accepted delivery's evidence.
 5. Inspect the exact package, watch the whole film and listen to all audio and obtain independent review. Up to about 8 minutes 19 seconds, that includes an [assembled cut review](../film-framework/procedures/assembled-cut-review.md) of the exact film in the package; compare the joins of a longer film with the original clips by hand. For each packaged version, [check the voice and subtitles](../audio-production/references/voice-and-captions.md). Checks from another revision do not cover a later export. [Recheck personal claims](../canon-and-script/personal-claims.md) throughout the exact export, including long films reviewed by hand.
 6. Give the owner plain English viewing steps, what changed, what was checked, unfinished work and any concrete creative/publication decision. Never ask for code review.
-7. Publish/upload/share externally or tag a release only after explicit recorded owner instruction covering destination and version. No plan, dry run or local review delivery grants that permission; credentials stay owner-held.
+7. Publish/upload/share externally or tag a release only after explicit recorded owner instruction covering destination and version. No plan, dry run or local review delivery grants that permission; credentials stay owner-held. To prepare the entry, check the public page or handle viewers' comments, follow [the public page](public-page.md).
 
 ## Outputs and handover
 

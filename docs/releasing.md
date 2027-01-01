@@ -17,14 +17,22 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.51 compare the live site with 0.3.50
-   and follow every rendered README link under Updating. Confirm that
-   `harness/` is unchanged since 0.3.50 and that every AI step under
+   gaps and decision in the release evidence. For 0.3.52 compare the live site with 0.3.51
+   and follow every rendered README link under Updating. In the installed
+   skills, open the page behind each of these links. Work through three of
+   its examples by hand: compare the harbour gate and the boots card in
+   the fictional review entry with its times, work out the row
+   “shorter, both kept” of the trimmed click from the take frames, and
+   count the first answers about the falling cup. Record what you
+   calculated and any difference from the page. On the website read
+   “Check the cut” at both sizes. Confirm that the results of the
+   after-landing checks are recorded on MHH-159, MHH-160, MHH-161 and
+   MHH-164; do not run them again. Confirm that every AI step under
    `provider-profiles/claude-subscription` of the clean build uses
    `claude-opus-5-6`.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.51 build, both domain validations and all nine film rules below.
+   0.3.52 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as

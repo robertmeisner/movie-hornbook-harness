@@ -37,7 +37,7 @@ Check permission for the cut, each original, the list, identifying metadata and 
    }
    ```
 
-   In the brief, name what the picture alone cannot explain: fades, layers, titles, speed changes and black on purpose.
+   In the brief, name what the picture alone cannot explain: fades, layers, titles, speed changes and black on purpose. For a narrated cut, also list each [spoken claim about the screen](../../audio-production/references/voice-and-captions.md#compare-spoken-claims-with-the-picture) (state, count, name or order) with its measured time. The reviewer cannot hear the voice and compares each listed claim with the frame at its time.
 6. Commit the rules, film, list, sources and request. Check that a fresh checkout supplies every file with matching bytes, not just LFS pointers. The request has no pin for the film, so compare it with your working copy.
 
 From that revision the coordinator sends the **cut's folder**, not `run/` or a file (use the project's coordinator ID):

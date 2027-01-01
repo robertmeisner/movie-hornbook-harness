@@ -18,6 +18,8 @@ Have the editor [screen a new viewer](viewer-attention.md#test-a-first-watch) be
 
 Ask “What happened so far?” Save the spontaneous account before any targeted question. Save follow-ups separately before replay, explanation or continuation. Silence or an omitted detail proves neither confusion nor understanding. Record any exposure, keep affected answers as informed and repeat with a clean viewer or leave pending. A technical reconstruction cannot supply a first watch.
 
+Report order, cause and intention separately. Count unprompted answers only among viewers who met that condition: stills or playback, sound heard, text shown. Mark the others in that count as not mentioned, unclear or contradicted. Name everyone else as not exposed or not asked. List answers after a hint or explanation apart. A sound known only from a written cue stays untested until a fresh viewer hears it in the final mix of the cut.
+
 ## Recheck the repair
 
 For a confirmed problem the editor tries the smallest change against the same source. From the private note let the coordinator jump to the exact original and revised moments using approved mappings. Check both landings. Flag missing versions or mappings as unresolved. Keep prior pins, accounts and reports. Show what was confirmed, changed, rechecked and still open with evidence beside each version.
@@ -37,3 +39,5 @@ Synthetic examples in seconds. Ranges exclude the end time, so 00–06 withholds
 | Fold | A 21 | B 20–22 | map=opens, visible force=no | Open | Editor to check what exposes the route. |
 | Latch | A 30 | C 31–33 | edit=alternate, release=yes, A pull=missing | Open | Editor to restore the pull before the gate opens in the main cut. |
 | Latch repair | A 30 | D 30–32 | edit=mapped, reviewer=fresh, pull=restored, release=31, joins=2/2, regressions=0 | Closed | Keep the original jump linked for comparison. |
+| Falling cup | A 36 | A 00–38 | viewed=playback, sound=not heard, order=3/3, unprompted cause=1/3, cause not mentioned=2/3, cause after reading "[door slams]"=3/3, intention=not asked | Open | Sound to test the slam in the final mix. |
+| Falling cup repair | A 36 | D 00–38 | edit=mapped, reviewer=fresh, separate viewer=fresh, final mix=heard, unprompted cause=slam, joins=2/2, regressions=0 | Closed | Keep the three earlier accounts unchanged. |

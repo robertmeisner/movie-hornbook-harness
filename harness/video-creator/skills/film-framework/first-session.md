@@ -28,7 +28,14 @@ You can do this before installing the harness using available local tools. Respe
 
 1. Read the project's agent instructions and film binding, then use its existing status and backlog commands. Find the current owner, active task, last decision, accepted sources and unresolved holds. Check which tools and integrations are actually available. A skill can describe a tool without installing it.
 2. **New film.** Use [production intake](../production-intake/SKILL.md) to record the audience, intended effect, delivery length, rights and constraints. Offer one proposal. **Resuming.** Read the last handoff, check the exact revision and open the current media before replacing anything. Report a missing source or decision instead of guessing.
-3. Put the next action in the existing task. For example, “Harbour B. We want someone new to feel the wait and see that the keeper made the light come on. Try a closer view of the grip. Editor, check whether the cut still leaves time to wonder if the pull worked.” Use the [job template](templates/job.md) for a larger job. Keep existing folders. Create only the record or asset the next step needs.
+3. Put the next action in the existing task. Then tell the owner the plan in at most four short lines. A small repair needs only its next step.
+
+   > - **We test:** will someone new feel the wait and see that the keeper made the light come on?
+   > - **We have:** the rehearsal of Harbour B and the approved lever drawings.
+   > - **Next:** I try a closer view of the grip, on this computer and at no cost.
+   > - **Needs your yes:** a paid video clip of this shot, later. I will name the price first.
+
+   Use the [job template](templates/job.md) for a larger job. Keep existing folders. Create only the record or asset the next step needs.
 
 | Immediate need | Start here | Bring back |
 |---|---|---|

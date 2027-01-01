@@ -19,7 +19,7 @@ The harness requires no listed tool. The film project's binding skill lists the 
 
 ## Techniques
 
-Choose one kind of picture per shot. When a shot mixes two, split it into two shots.
+Choose one kind of picture per shot. When a shot mixes two, split it into two shots. One mix is allowed as a single shot: a camera move through a 3D scene that [lands on a real software page](../coded-graphics/shots-in-3d.md#land-on-a-real-software-page).
 
 | Kind of picture | Fits | Does not fit | Hand-off |
 |---|---|---|---|

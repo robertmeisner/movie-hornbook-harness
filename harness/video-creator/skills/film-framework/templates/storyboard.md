@@ -9,6 +9,9 @@ Viewer goal: <what draws them in, what changes for them and which moment to test
 |---|---|---|---|---|---|---|---|---|
 | <shot ID / clip ID> | <0-6 / 0-6> | <camera> | <observable> | <states> | <line ID, start/end> | <event/action/line + timestamp> | <IDs; qualification> | <recording, code graphics, generated clip, still or edit; tool; one-line reason, or the owner question it waits on> |
 
+Sound, text and edit events, one line each: <event ID, the same as in its [sound event sheet](sound-event.md) if there is one, and shot ID · made in the shot, as a separate file or in the edit · start and end in frames or seconds of the named shot or file, or the event it follows, by how much and how long it lasts; for a separate file also the shot frame or event it starts on; planned or measured · spare frames before and after the used part of the shot or file, none for an event made in the edit · what is still undecided>
+Work out each event's time in the cut from this line. The sound event sheet keeps the detailed windows. [Plan post-production](../../local-film-review/review.md#plan-post-production) helps to choose where an event is made; a separate file and the edit both count as In post there.
+
 ## Optional moving rehearsal
 
 Question for the viewer and review hold: <decision, details that must be visible, what is still a placeholder or undecided, responsible person, next step> ([how much detail](../../shot-previsualization/guidance.md#choose-detail-for-the-first-rehearsal))

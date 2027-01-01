@@ -1,6 +1,6 @@
 # Make a 3D shot move, join and look real
 
-Use this for a shot with a camera in a 3D scene, built in a tool such as three.js or Blender. Flat graphics do not need it. The frame, render and hand-off rules in [coded-graphics](SKILL.md) still apply. First settle [the set and route in 3D](../shot-previsualization/space.md#when-to-build-in-3d), [scale and supports](../film-framework/procedures/physical-plausibility.md#before-the-first-sketch) and [what each person can see](../film-framework/procedures/sightlines.md#agree-on-one-fact-the-audience-must-understand).
+Use this for a shot with a camera in a 3D scene, built in a tool such as three.js or Blender; if the camera ends on a page of real software, [these conditions](#land-on-a-real-software-page) decide first whether the shot is allowed at all. Flat graphics do not need it. The frame, render and hand-off rules in [coded-graphics](SKILL.md) still apply. First settle [the set and route in 3D](../shot-previsualization/space.md#when-to-build-in-3d), [scale and supports](../film-framework/procedures/physical-plausibility.md#before-the-first-sketch) and [what each person can see](../film-framework/procedures/sightlines.md#agree-on-one-fact-the-audience-must-understand).
 
 ## Before polishing
 
@@ -45,5 +45,17 @@ Repair in this order. A later step cannot hide an earlier fault.
 Set exposure with a matte mid-grey card in the main light. It must not glow. Remove the card, then leave the exposure alone while you tune materials.
 
 Finally inspect one locked frame and one short move at delivery size. The still shows shape, contact and exposure. The move shows crawling texture, flicker and highlights that stick to the surface instead of sliding.
+
+## Land on a real software page
+
+A camera may fly through a drawn scene and arrive at a page of real software. The shot is allowed when that page is an unaltered recording that the viewer can really read. All seven conditions must hold. If one cannot, use [two separate shots](SKILL.md#combine-tools-when-a-film-needs-both-graphics-and-real-software).
+
+1. **Record first.** Take the page from a [software recording](../software-recording/SKILL.md) with demo data that has already been reviewed and accepted. Draw nothing on it and retouch nothing.
+2. **Hand off a render.** [Submit the move](SKILL.md#hand-off-the-attempt) with `kind` set to `"render"`. In `inputs`, pin the recording's original and the recording's own `request.json`. In `brief`, name that recording and its accepted review, by run ID or by the path of the review record. Also say which recording frame the page shows at which shot frame.
+3. **Show a state or an action.** One frame of the recording shows only a state. When the film claims that something happens in the software, the recording advances with the shot. Compute its frame from the shot's frame number.
+4. **Keep the colours true.** Leave the page unlit. The renderer's colour look (tone mapping, or a view such as Blender's AgX) must not change it. At the landing, keep the pixel filter narrow enough that dark text stays as dark as in the recording. In Blender, ease **Filter Size** from its default down to 0.01 as the camera arrives: the default turns black text grey, and a narrow filter during the flight makes edges jagged.
+5. **Have enough pixels.** At the closest view the page covers no more output pixels, in width or height, than the capture has. Otherwise record it larger or stop farther away.
+6. **Let the viewer read.** Bring the camera square to the page and to rest before anything must be read. [Mark a readable interval](titles.md#mark-a-readable-interval) says how long to hold.
+7. **Compare the landing.** Put the lossless last frame, not one from the export, beside the matching recording frame at full size. An export with 4:2:0 colour slightly softens coloured text. The words, colours and layout must be the same.
 
 Ideas credited to MengTo/Skills (MIT), revision `edf092b8dcd15d886a0e0c213bde7f0bb5d34d33`, folder `agent-skills/procedural-film`: `block-first-person-camera-motion`, `design-motion-for-shot-transitions`, `light-photorealistic-threejs-sets` and `direct-procedural-short-films`.

@@ -35,4 +35,8 @@ test('worked decisions follow the evidence available for that symptom and cut', 
   check('Latch', 'A 30', 'C 31–33', ['edit=alternate', 'release=yes', 'A pull=missing'], 'Open')
   check('Latch repair', 'A 30', 'D 30–32', ['edit=mapped', 'reviewer=fresh', 'pull=restored',
     'release=31', 'joins=2/2', 'regressions=0'], 'Closed')
+  check('Falling cup', 'A 36', 'A 00–38', ['viewed=playback', 'sound=not heard', 'order=3/3', 'unprompted cause=1/3',
+    'cause not mentioned=2/3', 'cause after reading "[door slams]"=3/3', 'intention=not asked'], 'Open')
+  check('Falling cup repair', 'A 36', 'D 00–38', ['edit=mapped', 'reviewer=fresh', 'separate viewer=fresh',
+    'final mix=heard', 'unprompted cause=slam', 'joins=2/2', 'regressions=0'], 'Closed')
 })

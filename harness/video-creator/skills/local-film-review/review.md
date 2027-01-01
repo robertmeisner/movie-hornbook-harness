@@ -20,7 +20,7 @@ Give the director a private **Post-production** panel separate from feedback. Ke
 
 On a compact timeline, click a cue to seek, replay with enough pre-roll to see the lead-in and play through the transition, then show and offer a jump to the next cue. Export one row per occurrence in cut order. Include the assignment, stable occurrence and part IDs, cut and part revisions, matching source media digest, trim, local and cut ranges with clock units, exact text and language where applicable, purpose, editor action and status.
 
-Show a rehearsal placeholder separately from planned work. Seeing the placeholder leaves the final card due. Mark it verified only after checking the exact words, placement and timing on the delivered frames. Listen for sound cues in the delivered mix. Record which delivery passed and recheck after a recut.
+Show a rehearsal placeholder separately from planned work. Seeing the placeholder leaves the final card due. Mark it verified only after checking the exact words, placement and timing on the delivered frames. Listen for sound cues in the delivered mix. Record which delivery passed and [recheck after a recut](#follow-a-click-through-a-trim).
 
 ### Two returns to the present
 
@@ -43,6 +43,35 @@ Use the measured assembly for each cut. Here the parts play at normal speed with
 | short | [1, 3) | unresolved |
 
 Try removing C, replacing its media with c4 under the same ID, or trimming C to end at cut second 12. In each trial keep card-2 visible as unresolved and withhold its seek and placement until the editor explicitly remaps and checks it. Never match by title, reuse the old time or clip the card to fit.
+
+### Follow a click through a trim
+
+You shortened a shot or put in a new take. Check every sound, action and caption that belongs to it before you go on. In this example a door clicks, someone turns towards it and a caption follows the click.
+
+Take 1 has 120 frames, numbered from 0. All ranges are whole frames, start included and end excluded.
+
+| Event | Where it is made | When |
+|---|---|---|
+| click | in the shot | take frames [30, 34) |
+| turn | in the shot | take frames [54, 66) |
+| caption | in the edit | starts 6 frames after the click starts, lasts 36 |
+
+The shot starts at frame 100 of the cut and plays at normal speed. To find an event in the cut, take its frame in the take, subtract the first take frame you use and add 100. In the first cut the click starts at 30 - 20 + 100 = 110. The spare frames are the unused ones before and after the part you use.
+
+| Cut | Part used | click | turn | caption | Unused take frames before and after |
+|---|---|---|---|---|---|
+| first cut | take 1 [20, 92) | [110, 114) | [134, 146) | [116, 152) | 20 and 28 |
+| shorter, both kept | take 1 [26, 80) | [104, 108) | [128, 140) | [110, 146) | 26 and 40 |
+| shorter, click lost | take 1 [36, 92) | unresolved | [118, 130) | unresolved | 36 and 28 |
+| new take | take 2, not measured | unresolved | unresolved | unresolved | unresolved |
+
+- **Both kept.** Move the caption with the click. Any later shot that moved needs the same check from its own new start.
+- **Click lost.** An event that is missing or only partly inside the used part is unresolved. The turn still plays, but nothing causes it now, so the editor decides whether it stays. Hold the caption back. Either use the spare frames to bring the click back, add the click as a separate file, or drop the caption and look at the turn again.
+- **Click heard twice.** If you add a separate click, silence the one in the shot wherever both would play. Listen across the cut again whenever you restore frames or change the take.
+- **New take.** Its old frame numbers mean nothing, even if the action looks the same. Find the click and the turn in the new take, write down their frames and its length, then work out the row again.
+- **Separate voice.** A voice recording has its own clock, so this sum does not place it. Play it against the new picture, set it by ear and note where it now starts.
+
+Keep the decisions that the change did not touch: where each event is made, the words of the caption and its distance from the click. Update the event's line in the [storyboard](../film-framework/templates/storyboard.md) and mark its time as measured only after checking the new cut.
 
 ## Follow one note through review
 

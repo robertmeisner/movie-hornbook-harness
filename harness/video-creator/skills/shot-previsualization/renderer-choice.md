@@ -28,7 +28,7 @@ Give each attempt a unique ID and an empty output folder. Record the tool versio
 
 Use process and renderer events to separate phases. If launch and render share a single timer, record the combined span alongside the row and mark both phases unknown. Mark skipped steps inapplicable. Never count a span twice.
 
-Check the actual renderer exit and its own completion evidence for this attempt when available. Require success through conversion, fresh files at the expected paths and a full decode at 320 × 180. Compare both pictures with the predictions above.
+Check the actual renderer exit and its own completion evidence for this attempt when available. Require success through conversion, fresh files at the expected paths and a full decode at 320 × 180. Compare both pictures with the predictions above. This scene has no shadows, so a moving guide also needs the [contact check on its actual export](clean-motion-guide.md).
 
 **Try a false success.** Leave the valid initial PNG in place. Give the edit a missing input so the renderer fails, then let a wrapper report success after listing the old PNG. Reject the edit even if that PNG decodes. Save the failing exit and missing fresh output as evidence. Keep the last verified view.
 

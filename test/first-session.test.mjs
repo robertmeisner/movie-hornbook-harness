@@ -58,6 +58,8 @@ test('direct rehearsal and returned video review use the same physical scene che
   const library = 'film-framework/procedures/film-library.md'
   for (const path of [first, 'asset-production/SKILL.md', 'knowledge-upkeep/SKILL.md',
     'canon-and-script/SKILL.md', 'storyboard-and-continuity/SKILL.md']) follow(path, library)
+  for (const path of ['film-framework/procedures/new-film.md', 'creative-development/SKILL.md',
+    'canon-and-script/SKILL.md']) follow(path, library + '#draw-it-before-the-dialogue')
   follow(library, 'film-framework/templates/WORLD.md')
   follow(library, 'asset-production/trace.mjs')
   const roles = JSON.parse(read('film-framework/roles/registry.json')).agents

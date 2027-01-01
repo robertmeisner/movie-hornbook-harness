@@ -10,6 +10,18 @@ The lore steward cites each rule, who accepted it and its scope. Keep the **worl
 
 > **Example proposal.** The bay lies west of the harbour. From the inbound boat the light is ahead, on the port side of the entrance. The keeper can reach the switch from the walkway around the lens. Estimated room dimensions await a plan. The storm in scene A affects visibility. It does not move the tower.
 
+## Draw it before the dialogue
+
+When lines depend on how a recurring prop or room works, draw it before you write them. Otherwise a character may say something that the object makes impossible.
+
+1. Start from the approved references and the world guide. Note what they leave open and mark every size you had to guess as an estimate.
+2. Draw the prop at the scale of the hand that uses it, or the room at the scale of a person in it. Draw each state the story needs from the same view, for example the lever up and pulled down.
+3. Write the lines and check each one against the drawings. Can the hand reach the part, does the part move that way and is it in that state now? If not, change the line or propose a new drawing.
+
+The drawing is a proposal. It settles no canon and does not replace the [moving rehearsal](../first-session.md#first-show-the-action), which still comes first for a new scene.
+
+Skip the drawing for an object seen once, lines that do not depend on it, a small repair, accurate drawings that already exist, or a film led by evidence or sound.
+
 ## Where the files go
 
 - Keep each reusable file once in `assets/`. For a new layout, put the material **and its references** together by stable ID, for example `assets/sources/lever/side.png` and `assets/sources/lever/handle.svg`. Keep source, candidate, audio and edit ownership as assigned. Use the existing audio path and [source record](sound-sources.md) for retained sound where required. Link shared files by ID. Leave private or restricted bytes in approved storage with an exact locator and hash. Never move originals, commit private media or upload to organise a library.
