@@ -1,6 +1,6 @@
 // Saves a film workflow node's structured output as <artifactsDir>/<name>.json after checking its shape and the rules
 // that the run's own records in the same artifacts folder settle (load.json, grid/manifest.json, grid/probe.json,
-// frames.json for a render or recording, joins.json for a cut, preflight.json, grill.json), and checks that a cited listening or authority record exists in the repository.
+// frames.json for a render or recording, joins.json and changes.json for a cut, preflight.json, grill.json), and checks that a cited listening or authority record exists in the repository.
 // Run it from the repository root, as the workflow's bash nodes do.
 // Usage: printf '%s' "$out" | node save.mjs <artifactsDir> <review|grill|release>
 //        node save.mjs <artifactsDir> <name> --check   (final gate: the saved record exists and passes the same checks)
@@ -100,15 +100,35 @@ function checkReview(v) {
     if (kind === 'cut') {
       const cut = read('joins.json');
       const ids = Array.isArray(cut?.joins) ? cut.joins.map((j) => j?.id) : [];
+      const pin = load.pinned?.find((p) => p.pointer === '/edl');
       const fits = Array.isArray(cut?.joins) && Array.isArray(cut.uncovered) && ids.every((id) => typeof id === 'string' && id) && new Set(ids).size === ids.length
         && typeof cut.film?.sha256 === 'string' && cut.film.sha256 === manifest.source?.sha256
-        && typeof cut.edl?.sha256 === 'string' && cut.edl.sha256 === load.pinned?.find((p) => p.pointer === '/edl')?.sha256
+        && pin?.state === 'match' && typeof cut.edl?.sha256 === 'string' && /^[a-f0-9]{64}$/.test(cut.edl.sha256) && cut.edl.sha256 === pin.sha256
         && cut.joins.every((j) => typeof j.sheet === 'string' && fs.statSync(artifact(outDir, j.sheet), { throwIfNoEntry: false })?.isFile());
       if (!fits) die('review: a cut needs joins.json with a sheet for every join of this film and edit decision list, so only BLOCKED can be saved');
       const missed = cut.joins.map((j) => j.sheet).filter((p) => !seen.has(norm(p)));
       if (missed.length) die(`review: framesViewed does not list the join sheets ${missed.join(', ')}; a review of a cut that did not view every join can only return BLOCKED`);
       const unjudged = ids.filter((id) => !v.criteria.some((c) => c?.id === id));
       if (unjudged.length) die(`review: criteria has no entry for the joins ${unjudged.join(', ')}; a review of a cut that did not judge every join can only return BLOCKED`);
+
+      const changes = read('changes.json');
+      const places = changes?.places;
+      if (!Array.isArray(places) || changes.edl?.sha256 !== cut.edl.sha256
+        || changes.film?.sha256 !== manifest.source.sha256 || changes.film.path !== manifest.source.path
+        || !places.every((p, i) => p?.id === 'P' + String(i + 1).padStart(3, '0') && (p.sheet === null ||
+          (typeof p.sheet === 'string' && norm(p.sheet) === norm(`changes/${p.id}.png`) && fs.statSync(artifact(outDir, p.sheet), { throwIfNoEntry: false })?.isFile())))
+        || changes.withoutSheet !== Math.max(0, places.length - 40) || places.filter(p => !p.sheet).length !== changes.withoutSheet) {
+        die('review: a cut needs changes.json for this film and edit decision list with the measured places and their sheets, so only BLOCKED can be saved');
+      }
+      for (const p of places) {
+        if (!p.sheet) continue;
+        if (!seen.has(norm(p.sheet))) die(`review: framesViewed does not list the place sheet ${p.sheet}; only BLOCKED can be saved`);
+        const judgments = v.criteria.filter(c => c?.id === p.id);
+        if (judgments.length !== 1 || !['pass', 'fail', 'uncertain', 'unverifiable'].includes(judgments[0].result)
+          || typeof judgments[0].evidence !== 'string' || !judgments[0].evidence.trim()) {
+          die(`review: criteria needs one judgment for place ${p.id} with a valid result and nonblank evidence; only BLOCKED can be saved`);
+        }
+      }
     }
   }
   // A render passes only when a second render on the same renderer gave identical lossless frames.

@@ -26,6 +26,17 @@ test('every page that starts a new film leads to the first look, and the first l
   follow(page, look.text, 'shot-previsualization/SKILL.md#3-show-the-cheapest-useful-version-first')
 })
 
+test('every guide that renders a cut or a coded shot again leads to the questions before a delivery render', () => {
+  const assembled = 'film-framework/procedures/assembled-cut-review.md'
+  follow(assembled, read(assembled), 'film-framework/procedures/light-copy.md#checks-on-a-light-copy')
+  assert.match(read(assembled), /new repository folder for each delivery export/)
+  assert.match(read(assembled), /After every new delivery export.*review.*exact file/)
+  for (const from of [page, 'edit-and-conform/SKILL.md', 'release-delivery/SKILL.md',
+    'film-framework/procedures/production-cycle.md', 'film-framework/procedures/README.md',
+    'coded-graphics/SKILL.md', 'coded-graphics/explainer.md'])
+    follow(from, read(from), 'film-framework/procedures/light-copy.md#three-questions-before-a-delivery-render')
+})
+
 test('the screenplay handoff leads to the first reading check', () => {
   const guide = 'canon-and-script/SKILL.md#check-a-first-reading'
   for (const from of ['canon-and-script/SKILL.md', 'film-framework/roles/screenwriter.md',

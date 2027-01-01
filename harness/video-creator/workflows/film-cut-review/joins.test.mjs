@@ -131,7 +131,9 @@ test('pairs each film frame at a join with the source frames of every row coveri
   assert.deepEqual([...words.slice(0, 2), ...words.slice(-2)], ['before film n 20 0.833s', 'V1 trim n 32 1.333s', 'after film n 25 1.042s', 'V1 fast n 4 0.167s']);
   // What this step writes satisfies the save step, too.
   const manifest = readJson(path.join(dir, 'grid', 'manifest.json'));
-  ok(save(dir, review([...manifest.sheets, manifest.first.path, manifest.last.path, ...record.joins.map((j) => j.sheet)], record.joins.map((j) => j.id))));
+  ok(node([path.join(here, 'changes.mjs'), dir]));
+  const sheets = [...record.joins, ...readJson(path.join(dir, 'changes.json')).places.filter(p => p.sheet)];
+  ok(save(dir, review([...manifest.sheets, manifest.first.path, manifest.last.path, ...sheets.map(j => j.sheet)], sheets.map(j => j.id))));
 });
 
 test('pairs the frames there are at a film edge, and a film of one shot has no join', { skip }, () => {
@@ -210,7 +212,40 @@ test('save refuses a cut review that skipped a join, or whose join record is mis
   for (const s of sheets) fs.writeFileSync(s, 'png');
   const record = { film, edl, joins: sheets.map((sheet, i) => ({ id: `J00${i + 1}`, sheet })), uncovered: [] };
   writeJson(at('joins.json'), record);
-  const full = review([...grid, ...sheets], ['J001', 'J002']);
+  const place = at('changes/P001.png');
+  fs.mkdirSync(at('changes'));
+  fs.writeFileSync(place, 'png');
+  const changes = { film, edl, places: [{ id: 'P001', sheet: place }], withoutSheet: 0 };
+  const full = review([...grid, ...sheets, place], ['J001', 'J002', 'P001']);
+  writeJson(at('grid/probe.json'), { streams: [] });
+  const otherScan = { film, edl: { ...edl, sha256: 'b'.repeat(64) }, places: [], withoutSheet: 0 };
+  const check = () => node([script('save.mjs'), dir, 'review', '--check']);
+  for (const verdict of ['PASS', 'PASS_WITH_DISCLOSURES', 'FAIL']) {
+    const value = { ...full, verdict };
+    refused(save(dir, value), /changes\.json/);
+    writeJson(at('changes.json'), { ...changes, film: { ...film, sha256: 'a'.repeat(64) } });
+    refused(save(dir, value), /changes\.json/);
+    writeJson(at('changes.json'), changes);
+    refused(save(dir, { ...value, framesViewed: [...grid, ...sheets] }), /framesViewed.*P001/);
+    refused(save(dir, { ...value, criteria: full.criteria.slice(0, 2) }), /criteria.*P001/);
+    if (verdict === 'PASS') {
+      const place = full.criteria[2];
+      for (const invalid of [{ id: 'P001' }, { ...place, result: 'ok' }, { ...place, evidence: '  ' }, { ...place, evidence: undefined }]) {
+        refused(save(dir, { ...value, criteria: [...full.criteria.slice(0, 2), invalid] }), /criteria.*P001/);
+      }
+    }
+    ok(save(dir, value));
+    if (verdict === 'PASS') {
+      ok(check());
+      writeJson(at('changes.json'), otherScan);
+      refused(check(), /changes\.json/);
+    }
+    fs.rmSync(at('review.json'));
+    writeJson(at('changes.json'), otherScan);
+    refused(save(dir, review([...grid, ...sheets], ['J001', 'J002'], { verdict })), /changes\.json/);
+    fs.rmSync(at('changes.json'));
+  }
+  writeJson(at('changes.json'), changes);
   refused(save(dir, { ...full, framesViewed: [...grid, sheets[0]] }), /framesViewed does not list .*J002\.png/);
   refused(save(dir, review([...grid, ...sheets], ['J001'])), /criteria.*J002/);
   for (const broken of [null, { ...record, joins: undefined }, { ...record, film: { ...film, sha256: 'a'.repeat(64) } }, { ...record, edl: { ...edl, sha256: 'a'.repeat(64) } },
@@ -235,5 +270,7 @@ test('save refuses a cut review that skipped a join, or whose join record is mis
   assert.deepEqual(readJson(at('review.json')), { ...full, findings: mixed.findings });
   fs.rmSync(at('review.json'));
   fs.rmSync(at('joins.json'));
+  writeJson(at('changes.json'), otherScan);
   ok(save(dir, review([], [], { verdict: 'BLOCKED', imagesViewed: false })));
+  ok(check());
 });

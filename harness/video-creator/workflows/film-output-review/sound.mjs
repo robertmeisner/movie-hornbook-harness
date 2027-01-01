@@ -2,8 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { giveWay } from '../give-way.mjs';
 import { inside } from './paths.mjs';
 
+giveWay();
 const dir = process.argv[2];
 if (!dir) throw new Error('usage: node sound.mjs <artifactsDir>');
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));

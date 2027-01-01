@@ -115,6 +115,12 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | 6. `film-repair-check` fails on a change outside the allowed area | harness/video-creator/workflows/film-local/README.md | Any outside change or no inside change fails the command |
 | 3 and 6. `film-previs` and `film-repair-check` run without AI | README.md | can run on your computer with Node and raw frames |
 | 6. The first two tries were refused, the second for one pixel in one picture | made here | 144 pictures; comment in pictures/make.py; try 1: 7,964 pixels outside; try 2: 1 pixel, picture 75; try 3: 838,865 inside, 0 outside |
+| 7. Smaller copy while corrections are open | harness/video-creator/skills/film-framework/procedures/light-copy.md | Make it smaller and quicker |
+|  | harness/video-creator/skills/film-framework/procedures/light-copy.md | Three times yes: render at delivery quality. One no: start no delivery render. |
+| 7. The scan can flag a flash between samples | harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md | It also compares every picture with its neighbours for stray frames and hops between samples. |
+|  | harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md | A stray black picture or a shot that jumps into position can be a fault. |
+| 7. Separate check for gaps in music under speech | harness/video-creator/skills/film-framework/procedures/sound-stems.md | A click or a line of speech can hide a gap in the music from a silence check on the whole mix. |
+|  | harness/video-creator/skills/film-framework/procedures/sound-stems.md | Run it separately from the cut review. |
 | 7. `film-cut-review`: films of a few minutes, a longer one by hand; pictures of the film above the originals | harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md | about 8 minutes 19 seconds. Review a longer one by hand |
 |  | README.md | shows the frames at every join above the original frames they came from |
 | 7. The agents check that the picture shows what a voice says at that moment | harness/video-creator/skills/audio-production/references/voice-and-captions.md | Measure when it is heard in the final mix and open the frame of the export at that time. Does the frame show what the voice says? |
@@ -178,6 +184,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 |  | README.md | Someone still needs to listen |
 | Samples can miss something between them | profiles/movie/hornbook.json | Samples never prove motion or sound |
 |  | harness/video-creator/skills/film-framework/procedures/video-output-review.md | A grid may miss a cut or contact between samples |
+| The scan can miss slow drift | harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md | The extra sheets can miss small changes, slow drift and held frames. |
 
 ## What is in it
 

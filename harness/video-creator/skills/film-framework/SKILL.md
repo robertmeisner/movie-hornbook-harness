@@ -13,6 +13,8 @@ For a second scene, [open the previous ending, world guide and references](../sh
 
 For a new scene, [show a local rehearsal without AI first](first-session.md#first-show-the-action). For an existing film, [resume at the last decision](first-session.md#start-with-one-decision). Before an AI workflow, [check the project’s agent choices](first-session.md#before-the-first-ai-workflow).
 
+Before a long render, encode or picture check, [let other work on the computer go first](procedures/long-jobs.md).
+
 For a teaching film or investigation, use [explainer-storytelling](../explainer-storytelling/SKILL.md) to choose the question the rehearsal should test.
 
 This folder holds the shared material the video-creator production skills cite. It adds no procedure of its own: each production skill (`../<id>/SKILL.md`) states its method and links here for the role card, prompt template, record template or operating procedure it uses.

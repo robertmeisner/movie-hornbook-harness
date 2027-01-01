@@ -8,11 +8,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { giveWay } from '../give-way.mjs';
 import { selectExpression } from '../film-output-review/select.mjs';
-import { labelFile, writes, NO_FONT } from '../film-output-review/font.mjs';
+import { drawSheet } from './changes.mjs';
+import { writes, NO_FONT } from '../film-output-review/font.mjs';
 import { parseCsv } from '../sound-sources.mjs';
 
 process.env.NoDefaultCurrentDirectoryInExePath = '1'; // else Windows starts an ffmpeg.exe of the film project before the installed one
+giveWay();
 
 const [outDir] = process.argv.slice(2);
 const die = (m) => { console.error(`joins: ${m}`); process.exit(1); };
@@ -167,14 +170,7 @@ function sheet(join) {
     { x, y: 0, image: f.image, label: `${f.frame < join.frame ? 'before' : 'after'} film ${at(f)}` },
     ...f.sources.map((s, y) => ({ x, y: y + 1, image: s.image, label: `${s.track} ${s.edit_id.replace(/[^\w -]/g, '_').slice(0, 20)} ${at(s)}` })),
   ]);
-  const W = 376, H = 212;
-  const tiles = cells.map((c, i) => `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,format=rgb24[t${i}]`);
-  const layout = cells.map((c) => `${c.x * W}_${c.y * H}`).join('|');
-  // One filter writes all labels, because every ass filter loads the fonts again.
-  fs.writeFileSync(path.join(dest, `${join.id}.ass`), labelFile(W, H, cells));
-  // One thread each: thread pools for single images made a sheet about four times slower.
-  run('ffmpeg', ['-nostdin', '-filter_complex_threads', '1', ...cells.flatMap((c) => ['-threads', '1', '-i', path.relative(dest, c.image)]),
-    '-filter_complex', `${tiles.join(';')};${cells.map((_, i) => `[t${i}]`).join('')}xstack=inputs=${cells.length}:layout=${layout}:fill=black,ass=filename=${join.id}.ass[out]`, '-map', '[out]', '-frames:v', '1', '-threads', '1', path.basename(join.sheet)], dest);
+  drawSheet(dest, join.id, cells, run);
 }
 
 const record = {

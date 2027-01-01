@@ -237,7 +237,7 @@ The [movie profile](profiles/movie/hornbook.json) is the set of options that tel
 | Check a rehearsal | `film-previs` | Shot lengths and the first, chosen and last picture of each shot |
 | Check a proposed generation request | `film-request-preflight` | Input checks and an independent review before the request goes out |
 | Compare a take with the plan | `film-output-review` | Pictures sampled from the clip, sound measurements if present and an independent recommendation |
-| Check the edited movie | `film-cut-review` | Pictures sampled from the whole movie, the frames at every join beside the original clips, sound measurements if present and an independent recommendation |
+| Check the edited movie | `film-cut-review` | Pictures sampled from the whole movie, the frames at every join beside the original clips, possible stray frames and hops between samples, sound measurements if present and an independent recommendation |
 | Check a repair | `film-repair-check` | Before and after views, a count of changed pixels and the first change outside the area you allowed |
 
 The [rehearsal and repair checks](harness/video-creator/workflows/film-local/README.md) can run on your computer with Node and raw frames. The other three workflows use your project's chosen AI service for review. None of these checks submits a generation request, uploads your film to a video generator or chooses a take for you.
@@ -247,7 +247,7 @@ The [rehearsal and repair checks](harness/video-creator/workflows/film-local/REA
 
 For clips, output review samples the first and last frames and every half second in between. It can also compare two runs of a repeatable animation program or inspect each distinct frame in a screen recording. Use it for individual clips.
 
-For the edited movie, [cut review](harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md) samples the whole film in the same way. It reads your edit list and shows the frames at every join above the original frames they came from. It takes films up to about 8 minutes 19 seconds. Someone still needs to watch and listen to the whole movie.
+For the edited movie, [cut review](harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md) samples the whole film in the same way. It reads your edit list and shows the frames at every join above the original frames they came from. It also compares neighbouring pictures for stray frames and hops. It takes films up to about 8 minutes 19 seconds. Someone still needs to watch and listen to the whole movie.
 
 A local Whisper transcript can help check spoken lines. Someone still needs to listen and record what they heard before judging the sound. The profile includes [tools for sound licences and credits](harness/video-creator/workflows/sound-sources.mjs).
 
@@ -318,6 +318,12 @@ Your Hornbook project settings control the assistant that runs workflows. Movie 
 - On the chosen remote, `hb apply` creates a separate line of work called `hb/backlog` for tasks. Workflows later create `hb/task/*` branches for individual tasks.
 - Git ignores machine-specific files through a block in `.git/info/exclude`. Setup leaves your code, tests, `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json` alone. If hb mentions an optional note for `AGENTS.md`, `hb doctor --pointer` shows the suggested wording.
 
+**Room for your rules.** A film inherits `policy.summary` set to `short` and `policy.reserveBytes` set to `400`. In builds that include Claude, its startup message may show a shorter backlog summary so there is more room for film and project rules. The summary can still use any space left over. Hornbook checks the reserve when validating the movie profile. Before a release we also build a film with an extra 400-byte rule and check that Claude and Codex both get it.
+
+**If your build includes Claude**, run `hb build --dry-run` and check the room left for rules. If you have room and want more space for the backlog, set `"summary": "full"` under `policy` in your film's `hornbook.json`. Check again after the change. Movie Harness leaves the overflow setting alone. By default Hornbook warns and leaves out rules that do not fit. To refuse such a build, set `"overflow": "stop"` under the same key.
+
+**A Codex-only build** has no Claude startup message, reports no `startupRules` and does not apply this overflow check. [How Hornbook shares the space](https://github.com/robertmeisner/hornbook/blob/0.12.879/docs/guide/customising.md#room-for-a-projects-rules).
+
 ## What the skills expect as the work grows
 
 **Keep your existing folders.** For a new film, [one short record](harness/video-creator/skills/film-framework/first-session.md#where-to-put-the-first-record) in `films/harbour/README.md` is enough to start. Write down what you decided, which version you kept and what to try next. Keep tasks in hb and temporary renders outside the project.
@@ -341,7 +347,7 @@ Hornbook runs your checks before it adds completed work to the main project. The
 
 When instructions mention `npm test` or `npm run verify` and the project has no such scripts, use the matching `test` or `verify` check in `hornbook.json`. If there are no tests yet, record that the test step doesn't apply.
 
-- To see which film programs this computer has, run `node .archon/workflows/hornbook/film-tools.mjs`. It lists FFmpeg, Blender, a browser, Python and Git LFS with version and path. On Windows and macOS it also finds a Blender that the terminal does not find.
+- To see which film programs this computer has, run `node .archon/workflows/hornbook/film-tools.mjs`. It lists FFmpeg, Blender, a browser, Python and Git LFS with version and path. On Windows and macOS it also finds a Blender that the terminal does not find. With `load` it prints how busy the processors are, so that an assistant can [wait before a second long render](harness/video-creator/skills/film-framework/procedures/long-jobs.md).
 - An optional `film:preflight` npm script can check a request offline. It reads the file path from `FILM_REQUEST`. The `film-request-preflight` workflow runs it if available, unless the loader flags an unsafe input path. In that case preflight fails without running the script.
 - If your media are in Git LFS, a run works with small pointer files and copies none of them. The film profile sets `"lfs": { "runs": "pointers" }` for this. If a check of your own reads media, name the files in `checkSetup`. To turn this off, set `"lfs": { "runs": "content" }`. [Where the files go](harness/video-creator/skills/film-framework/procedures/film-library.md#where-the-files-go) shows both.
 - With `"jev": true`, workflows can ask Jev about one picture at a time. Its answers help a reviewer decide.
@@ -350,15 +356,15 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.52 uses Hornbook 0.12.879.** It answers seven reports from teams that make films with it. Your assistant gets new guides and examples. The workflows, models and spending limits are the same as in 0.3.50. Here is one thing to try for each answer:
+**Movie Harness 0.3.53 uses Hornbook 0.12.879.** Six reports from film teams led to these changes. You can try each one with your assistant.
 
-- **Compare the voice with the picture.** The narrator says “The harbour gate is shut.” Is it shut in the picture at that moment? Ask your assistant to [check each spoken claim against the exported film](harness/video-creator/skills/audio-production/references/voice-and-captions.md#compare-spoken-claims-with-the-picture). Have it also list how long each title stays on screen. [About two words a second](harness/video-creator/skills/coded-graphics/titles.md#mark-a-readable-interval) is a first guess to start from.
-- **Recheck a shot after you trim it.** A door clicks, someone turns and a caption follows. Shorten the shot, then ask whether [the click, the turn and the caption](harness/video-creator/skills/local-film-review/review.md#follow-a-click-through-a-trim) still fit together.
-- **End a 3D camera move on real software.** The camera can now fly through a drawn scene and land on a page of real software in one shot. Before you plan one, ask your assistant to go through [the seven conditions](harness/video-creator/skills/coded-graphics/shots-in-3d.md#land-on-a-real-software-page). The first one: the page is an unaltered recording.
-- **Draw a prop before its dialogue.** Do the next lines depend on how a lever or a room works? Ask for [a drawing of each state](harness/video-creator/skills/film-framework/procedures/film-library.md#draw-it-before-the-dialogue) first and check every line against it. Before the work starts, ask for [the plan in four short lines](harness/video-creator/skills/film-framework/first-session.md#start-with-one-decision). It names what needs your yes.
-- **Count what viewers noticed by themselves.** Show a few people a cut and ask only “What happened so far?” Your assistant [keeps those answers apart](harness/video-creator/skills/film-framework/procedures/viewer-findings.md#test-what-was-clear-then) from the ones people gave after a hint, and notes who heard the sound.
-- **Check the public page of a finished film.** Once a film is online, ask your assistant to [look at the page signed out](harness/video-creator/skills/release-delivery/public-page.md#check-the-public-page) and compare the title, links, captions and the rest with what you approved. It changes nothing there and answers no viewer without your yes.
-- **Find out why a contact looks muddy.** When a hand and a handle blur together in a motion guide (the moving sketch a video service gets as a reference), compare the same picture before and after the export. [Step 4 of the guide](harness/video-creator/skills/shot-previsualization/clean-motion-guide.md#prepare-a-clean-motion-guide) says whether to change the render, the export or the light.
+- **Catch a flash between samples.** A single black frame can fall between two pictures taken half a second apart. Run `film-cut-review` on the edited film and [inspect the frames around each flagged change](harness/video-creator/skills/film-framework/procedures/assembled-cut-review.md#judge-the-places-between-samples). Was the flash intentional?
+- **Find missing music under dialogue.** Export voice, music and effects separately. [Check them against the planned pauses](harness/video-creator/skills/film-framework/procedures/sound-stems.md#export-and-plan), then listen to the finished mix at the times in the report.
+- **See corrections sooner.** Ask for a smaller copy of the whole cut while changes are open. Before rendering the whole film at delivery quality, [check the corrections, review findings and your approval of this cut](harness/video-creator/skills/film-framework/procedures/light-copy.md#three-questions-before-a-delivery-render).
+- **Fit a channel card into the film.** [Put a white card between two dark shots](harness/video-creator/skills/edit-and-conform/channel-cards.md#try-it-with-a-white-card). Compare brightness, colour, movement and music on both sides. Which transitions need work?
+- **Keep a rule of the story’s world.** Viewers wonder why the ferryman mentions a second bell. Before cutting a protected line, [try showing what he does when it rings](harness/video-creator/skills/film-framework/procedures/protected-lore.md#example). Only you can approve removing that specific line.
+- **Leave room for other work.** The film tools run long jobs at low priority. Before starting a second render, [check how busy the computer is](harness/video-creator/skills/film-framework/procedures/long-jobs.md#look-before-a-second-long-job).
+- **Return to the right film.** When publishing or scheduling an approved film, [save its viewing address for each platform](harness/video-creator/skills/release-delivery/public-page.md#prepare). Once it is live, [open that address signed out](harness/video-creator/skills/release-delivery/public-page.md#check-the-public-page) and check the captions and links.
 
 [Latest release](https://github.com/robertmeisner/movie-hornbook-harness/releases/latest)
 
@@ -370,6 +376,16 @@ For a proxy or tunnel, remove `WEB_UI_ORIGIN` from the project’s `.env` files 
 
 <details>
 <summary>Examples and release notes from previous versions</summary>
+
+**Requests from 0.3.51**
+
+- **Compare the voice with the picture.** The narrator says “The harbour gate is shut.” Is it shut in the picture at that moment? Ask your assistant to [check each spoken claim against the exported film](harness/video-creator/skills/audio-production/references/voice-and-captions.md#compare-spoken-claims-with-the-picture). Have it also list how long each title stays on screen. [About two words a second](harness/video-creator/skills/coded-graphics/titles.md#mark-a-readable-interval) is a first guess to start from.
+- **Recheck a shot after you trim it.** A door clicks, someone turns and a caption follows. Shorten the shot, then ask whether [the click, the turn and the caption](harness/video-creator/skills/local-film-review/review.md#follow-a-click-through-a-trim) still fit together.
+- **End a 3D camera move on real software.** The camera can now fly through a drawn scene and land on a page of real software in one shot. Before you plan one, ask your assistant to go through [the seven conditions](harness/video-creator/skills/coded-graphics/shots-in-3d.md#land-on-a-real-software-page). The first one: the page is an unaltered recording.
+- **Draw a prop before its dialogue.** Do the next lines depend on how a lever or a room works? Ask for [a drawing of each state](harness/video-creator/skills/film-framework/procedures/film-library.md#draw-it-before-the-dialogue) first and check every line against it. Before the work starts, ask for [the plan in four short lines](harness/video-creator/skills/film-framework/first-session.md#start-with-one-decision). It names what needs your yes.
+- **Count what viewers noticed by themselves.** Show a few people a cut and ask only “What happened so far?” Your assistant [keeps those answers apart](harness/video-creator/skills/film-framework/procedures/viewer-findings.md#test-what-was-clear-then) from the ones people gave after a hint, and notes who heard the sound.
+- **Check the public page of a finished film.** Once a film is online, ask your assistant to [look at the page signed out](harness/video-creator/skills/release-delivery/public-page.md#check-the-public-page) and compare the title, links, captions and the rest with what you approved. It changes nothing there and answers no viewer without your yes.
+- **Find out why a contact looks muddy.** When a hand and a handle blur together in a motion guide (the moving sketch a video service gets as a reference), compare the same picture before and after the export. [Step 4 of the guide](harness/video-creator/skills/shot-previsualization/clean-motion-guide.md#prepare-a-clean-motion-guide) says whether to change the render, the export or the light.
 
 **Requests from 0.3.50**
 
@@ -489,7 +505,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.52` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.53` is checked with Hornbook `0.12.879`, Archon `0.20.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -541,7 +557,7 @@ Task numbers such as MHH-60 and some commit IDs in these pages belong to a priva
 
 The development project uses `git:robertmeisner/hornbook@0.12.879//profiles/default` at commit `1c912882114549977391eedd552a95bb5d173ad0`. The movie profile uses `git:robertmeisner/hornbook@0.12//profiles/default` so each movie can keep its own locked version.
 
-Harness 0.2.1 was tested with hb 0.12.569. Checks moved to 0.12.592 in 0.2.2 and to 0.12.658 in 0.3.1 and to 0.12.687 in 0.3.7 and to 0.12.818 in 0.3.31 and to 0.12.835 in 0.3.33. Version 0.3.34 used 0.12.841 and 0.3.35 used 0.12.854. Versions 0.3.36 through 0.3.38 used 0.12.855. Versions 0.3.39 and 0.3.40 used 0.12.864. Version 0.3.41 used 0.12.868. Versions 0.3.42 through 0.3.45 used 0.12.873. An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
+An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
 
 </details>
 

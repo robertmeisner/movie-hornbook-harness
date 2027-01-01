@@ -1,13 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkBuild, checkPolicy, probeLine, rules } from './check-movie-policy.mjs'
 
+const profile = JSON.parse(readFileSync(new URL('../profiles/movie/hornbook.json', import.meta.url)))
+
 test('the movie profile keeps the viewer goal, all prior rules and safe issue routing', () => {
+  assert.equal(profile.policy.summary, 'short')
+  assert.equal(profile.policy.reserveBytes, 400)
+  assert.equal(profile.policy.overflow, undefined)
+  assert.equal(profile.lfs.runs, 'pointers')
   assert.deepEqual(rules.map(line => line.split(':')[0]), [
     'Film goals', 'Film authority', 'Film provenance', 'Film sound', 'Film review',
     'Film continuity', 'Film locks and limits', 'Film independence', 'Film harness feedback'
@@ -44,6 +50,57 @@ test('reject omitted, silently truncated and altered consumer output', () => {
   // A builder that can deliver more text does not need a second ceiling here.
   const longer = full + '\n' + 'é'.repeat(5000)
   assert.equal(checkPolicy(longer, { ...ok, text: longer }), Buffer.byteLength(longer))
+})
+
+test('the release probe follows the profile reserve unless given an explicit size', t => {
+  const root = mkdtempSync(join(process.env.HB_TEST_TMP || tmpdir(), 'film-reserve-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const put = (path, data) => writeFileSync(join(root, path), typeof data === 'string' ? data : JSON.stringify(data))
+  const script = join(root, 'test/check-movie-policy.mjs')
+  for (const dir of ['profiles/movie', 'test', 'film', 'build/claude/hb-core']) mkdirSync(join(root, dir), { recursive: true })
+  copyFileSync(new URL('check-movie-policy.mjs', import.meta.url), script)
+  const configure = reserveBytes => put('profiles/movie/hornbook.json', { ...profile, policy: { ...profile.policy, reserveBytes } })
+  const full = rules.join('\n')
+  put('build/policy.md', full)
+  put('build/claude/hb-core/policy.md', full)
+  put('build/claude/hb-core/policy-core-parts.json', { text: full, omitted: 0 })
+  put('film/hornbook.json', {})
+  put('film/hornbook.lock.json', {})
+  // Mirror the sibling's actual project line into both startup surfaces.
+  put('builder.mjs', `import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+assert.deepEqual(process.argv.slice(2), ['build', '--json'])
+const { append } = JSON.parse(readFileSync('hornbook.json')).policy
+assert.equal(append.length, 1)
+const text = readFileSync('../build/policy.md', 'utf8') + '\\n' + append[0] + '\\n'
+mkdirSync('claude/hb-core', { recursive: true })
+writeFileSync('policy.md', text)
+writeFileSync('claude/hb-core/policy.md', text)
+writeFileSync('claude/hb-core/policy-core-parts.json', JSON.stringify({ text, omitted: 0 }))
+console.log(JSON.stringify({ dir: process.cwd() }))
+`)
+  const run = (...args) => spawnSync(process.execPath, [script, 'build', ...args], { cwd: root, encoding: 'utf8' })
+  const probe = (...args) => run('film', 'builder.mjs', ...args)
+  configure(453)
+  const configured = probe()
+  assert.equal(configured.status, 0, configured.stderr)
+  assert.match(configured.stdout, /453-byte project rule/)
+  const override = probe('600')
+  assert.equal(override.status, 0, override.stderr)
+  assert.match(override.stdout, /600-byte project rule/)
+  for (const invalid of [0, undefined]) {
+    configure(invalid)
+    const result = probe()
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /Invalid project rule size/)
+  }
+  const before = readdirSync(root, { recursive: true })
+  const buildOnly = run()
+  assert.equal(buildOnly.status, 0, buildOnly.stderr)
+  assert.match(buildOnly.stdout, new RegExp(Buffer.byteLength(full) + ' bytes'))
+  assert.deepEqual(readdirSync(root, { recursive: true }), before)
+  assert.equal(readFileSync(join(root, 'build/policy.md'), 'utf8'), full)
+  assert.equal(readFileSync(join(root, 'film/hornbook.json'), 'utf8'), '{}')
 })
 
 test('the check of a build notices a film rule that only the text for Codex lacks', () => {

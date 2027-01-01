@@ -2,9 +2,12 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createReadStream, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { getPriority, setPriority } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 process.env.NoDefaultCurrentDirectoryInExePath = '1'; // else Windows starts an ffmpeg.exe of the film project before the installed one
+// Let other programs on the computer go first. FFmpeg inherits this priority.
+try { if (getPriority() < 10) setPriority(10); } catch { /* the system refused, and the work matters more */ }
 
 const keys = ['id', 'file', 'sha256', 'in', 'out', 'why'];
 const rates = ['24/1', '25/1', '30/1', '50/1', '60/1', '24000/1001', '30000/1001', '60000/1001'];

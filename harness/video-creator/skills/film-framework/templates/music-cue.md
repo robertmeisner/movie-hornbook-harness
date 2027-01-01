@@ -12,6 +12,7 @@ Clips/chapters spanned: <IDs; one cue may bridge many clips>
 Emotional arc and motifs: <continuous development>
 Palette/tempo/texture: <music-only direction>
 Entry, transition and exit: <crossfades/landings>
+Planned music pauses: <film start and end seconds and reason for each, including late entries, early endings and fades>
 Montage continuity: <one musical arc across cuts, if relevant>
 Dialogue/effect space: <where score yields>
 Looping/repetition policy: <intentional or prohibited>

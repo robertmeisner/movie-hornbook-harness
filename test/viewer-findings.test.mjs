@@ -15,6 +15,22 @@ test('viewer feedback reaches the same investigation from both roles and the rev
   }
 })
 
+test('whoever writes, cuts or reviews a film is led to its list of protected lore', () => {
+  const lore = new URL('film-framework/procedures/protected-lore.md', skills)
+  const guide = readFileSync(lore, 'utf8')
+  const closure = guide.split('## The finding stays, the remedy changes')[1].split('## Who decides')[0]
+  assert.match(closure, /\[.+?\]\(#who-decides\).*remove.*replace.*revised cut/i)
+  assert.match(closure, /remaining.*\[.+?\]\(viewer-findings\.md\)/i)
+  for (const path of ['canon-and-script/SKILL.md', 'edit-and-conform/SKILL.md', 'independent-review/SKILL.md',
+    'film-framework/procedures/viewer-findings.md', 'film-framework/procedures/viewer-attention.md',
+    'film-framework/templates/WORLD.md', 'film-framework/templates/screenplay.md',
+    'film-framework/roles/lore-steward.md']) {
+    const page = new URL(path, skills)
+    const links = [...readFileSync(page, 'utf8').matchAll(/\]\(([^)#]+)/g)]
+    assert.ok(links.some(([, href]) => new URL(href, page).href === lore.href), path)
+  }
+})
+
 test('worked decisions follow the evidence available for that symptom and cut', () => {
   const cases = readFileSync(findings, 'utf8').split(/\r?\n/).filter(line => line.startsWith('| '))
     .slice(1).map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))

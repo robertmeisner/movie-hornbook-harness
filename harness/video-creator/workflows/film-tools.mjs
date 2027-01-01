@@ -3,11 +3,13 @@
 //
 //   node film-tools.mjs             lists all of them
 //   node film-tools.mjs blender     prints only the path, so "$(node film-tools.mjs blender)" -b scene.blend -f 10 works
+//   node film-tools.mjs load        prints how much of the processor time is in use; look before you start a long render
 //
 // It looks on PATH first and then where the installers put a program. Blender's installers leave PATH alone, so a shell
 // says "not found" although Blender is there. This script itself installs and changes nothing.
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -96,11 +98,27 @@ export function find(program, { platform = process.platform, env = process.env }
   return broken;
 }
 
+// The share of processor time in use between two readings, in percent, and the number of processors. os.loadavg() is always 0 on Windows.
+function load({ cpus = os.cpus, pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500) }) {
+  const read = () => cpus().reduce(({ idle, all }, { times }) =>
+    ({ idle: idle + times.idle, all: all + Object.values(times).reduce((sum, time) => sum + time, 0) }), { idle: 0, all: 0 });
+  const before = read();
+  pause();
+  const after = read();
+  return { share: Math.round(100 * (1 - (after.idle - before.idle) / (after.all - before.all))), count: cpus().length };
+}
+
 // The command line; returns the exit code.
 export function main(argv, out = console.log, err = console.error, computer = {}) {
   const [program, ...extra] = argv;
+  if (program === 'load' && !extra.length) {
+    const { share, count } = load(computer);
+    if (!Number.isFinite(share)) { err('film-tools: cannot read the processor times of this computer'); return 1; }
+    out(`processor time in use: ${share} %, logical processors: ${count}`);
+    return 0;
+  }
   if (extra.length || (program !== undefined && !Object.hasOwn(PROGRAMS, program))) {
-    err(`usage: film-tools.mjs [${Object.keys(PROGRAMS).join('|')}]`);
+    err(`usage: film-tools.mjs [${Object.keys(PROGRAMS).join('|')}|load]`);
     return 1;
   }
   const state = ({ version, broken, file } = {}) => version ?? (file ? `does not start (${broken})` : 'not found');

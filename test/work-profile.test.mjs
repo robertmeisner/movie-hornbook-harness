@@ -6,22 +6,21 @@ const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.u
 const root = read('hornbook.json')
 const { profiles, allowed, failover } = root.providerProfiles
 const work = profiles[allowed[0]]
-const opus = 'claude/claude-opus-5-6'
-const astra = 'codex/gpt-6.3-astra'
+const model = 'codex/gpt-6.3-astra'
 
 test('only the appointed coordinator can integrate private main', () => {
   assert.equal(root.workflowRemote, 'hb-private')
-  assert.deepEqual(root.integration.allow, [{ target: 'main', actors: ['claude:coordinator'] }])
+  assert.deepEqual(root.integration.allow, [{ target: 'main', actors: ['codex:coordinator'] }])
 })
 
-test('only the Claude subscription profile is available, without failover', () => {
-  assert.deepEqual(allowed, ['claude-subscription'])
+test('only the Codex subscription profile is available, without failover', () => {
+  assert.deepEqual(allowed, ['codex-builds'])
   assert.equal(failover, false)
-  assert.deepEqual(work.accounts, { claude: { claudeConfigDir: '~/.claude-work' } })
-  assert.ok(!('modelSet' in work))
+  assert.deepEqual(work.accounts, { codex: { codexHome: '~/.codex' } })
+  assert.deepEqual(Object.keys(work).sort(), ['accounts', 'mapping'])
 })
 
-test('no practical limit stops a run', () => {
+test('the handover preserves the project limits', () => {
   // Hornbook accepts only positive numbers. Its own repository uses these for no limit.
   assert.deepEqual(root.limits, {
     runUsd: 9999, stepUsd: 9999, dayUsd: 9999,
@@ -29,8 +28,28 @@ test('no practical limit stops a run', () => {
   })
 })
 
-test('building, fixes and reviews use high effort, other steps medium', () => {
+test('implementation and fixes use medium effort, reviews and other steps use high', () => {
   assert.deepEqual(work.mapping, {
+    default: model + ' high',
+    'hornbook-task.implement': model + ' medium',
+    'hornbook-task.implement-continue': model + ' medium',
+    'hornbook-task.fix': model + ' medium'
+  })
+})
+
+test('no project-wide setting overrides the exact model', () => {
+  assert.equal(root.modelSet, null)
+  assert.deepEqual(root.archon, { provider: 'codex', model: 'gpt-6.3-astra', effort: 'medium' })
+  // Hornbook gives this optional file precedence over the manifest.
+  assert.ok(!existsSync(new URL('../workflow-models.yaml', import.meta.url)))
+})
+
+test('previous profiles retain their definitions while disabled', () => {
+  const previous = profiles['claude-subscription']
+  assert.deepEqual(previous.accounts, { claude: { claudeConfigDir: '~/.claude-work' } })
+  assert.deepEqual(Object.keys(previous).sort(), ['accounts', 'mapping'])
+  const opus = 'claude/claude-opus-5-6'
+  assert.deepEqual(previous.mapping, {
     default: opus + ' medium',
     'hornbook-task.*': opus + ' high',
     'hornbook-conflict.*': opus + ' high',
@@ -38,25 +57,6 @@ test('building, fixes and reviews use high effort, other steps medium', () => {
     'hornbook-judge.*': opus + ' high',
     'hornbook-adjudicate.*': opus + ' high',
     'hornbook-groom.grill-*': opus + ' high'
-  })
-})
-
-test('no project-wide setting overrides the exact model', () => {
-  assert.equal(root.modelSet, null)
-  assert.deepEqual(root.archon, { provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' })
-  // Hornbook gives this optional file precedence over the manifest.
-  assert.ok(!existsSync(new URL('../workflow-models.yaml', import.meta.url)))
-})
-
-test('other profiles retain their definitions while disabled', () => {
-  assert.deepEqual(profiles['codex-builds'], {
-    mapping: {
-      default: astra + ' high',
-      'hornbook-task.implement': astra + ' medium',
-      'hornbook-task.implement-continue': astra + ' medium',
-      'hornbook-task.fix': astra + ' medium'
-    },
-    accounts: { codex: { codexHome: '~/.codex' } }
   })
   assert.deepEqual(profiles['claude-api'], {
     modelSet: 'work-claude',

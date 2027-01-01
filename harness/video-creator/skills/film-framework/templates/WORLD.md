@@ -14,8 +14,15 @@ Keep only facts that change what someone can stage or see. Replace these prompts
 
 Give a simple plan or directions. Name a fixed landmark, scale anchor and units. Include only relevant distances, travel time, heights, entrances, stairs, sightlines and obstacles. Cite the plan or mark estimates. Which views or routes are impossible?
 
+## Protected lore
+
+Fill this in only if this world guide is [the home of the film's list](../procedures/protected-lore.md#where-the-list-is). Otherwise name the canon lock that holds it for each film. Completed for script <version, or not yet>.
+
+| ID | Exact words, object or picture | Where in the film | Source | Owner: proposed, accepted or declined, and any later decision |
+|---|---|---|---|---|
+
 ## Open questions
 
 What has conflicting evidence or needs a better view? Link both sources, identify the affected scene and say who can settle it. Keep a working assumption separate from an approved fact.
 
-When copying this template into a film, replace the library link with the actual project path. Link the script, design guide and decisions instead of copying them here.
+When copying this template into a film, replace the links to the library and the lore rules with the actual project paths. Link the script, design guide and decisions instead of copying them here.

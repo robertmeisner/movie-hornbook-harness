@@ -1,6 +1,6 @@
 {
   "name": "movie-hornbook-harness",
-  "version": "0.3.52",
+  "version": "0.3.53",
   "extends": "git:robertmeisner/hornbook@0.12//profiles/default",
   "components": {
     "video-creator-skills": {
@@ -34,6 +34,8 @@
     "runs": "pointers"
   },
   "policy": {
+    "summary": "short",
+    "reserveBytes": 400,
     "append": [
       "Film goals: open film-framework first. Send a new film's owner a watchable whole-story draft in minutes even if told not to ask. Start with audience, knowledge, gain and hook. Respect script-only stops. New scenes stay draft until you show and review a matching local non-AI rehearsal (reuse if accurate, 3D for depth) or record a specific valid exception.",
       "Film authority: never spend, upload to providers, publish, tag, handle new credentials, decide canon or act on accounts unless prior recorded owner consent covers it. Plans, packets, settings, workflows grant none. Owner decides creative feedback and keeps credentials. Attempt caps are not targets. No secrets in prompts, logs, memory, Git or bundles.",

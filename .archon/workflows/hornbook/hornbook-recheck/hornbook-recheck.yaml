@@ -1,8 +1,8 @@
 name: hornbook-recheck
 # hb:about Has a fresh reviewer look again at a repaired task or code change, so a repair is judged by someone who did not make it. One read-only reviewer checks the repaired task version or code head. Started with hb run hornbook-recheck after a repair, a conflict resolution, or when the VERIFY gate asks; it produces a proposal confirmed by its sha256 and edits no task, code or ledger.
 description: Recheck one task version or one code commit with a fresh, read-only reviewer, who says which accepted findings are not fixed and proposes new ones. The coordinator reads the proposal with hb run --check and confirms its sha256 with --digest, and hb records one recheck receipt. Start with --task <task id> --subject <task|code>; code takes the head of the task branch, or --head <full commit>.
-provider: claude
-model: claude-opus-5-6
+provider: codex
+model: gpt-6.3-astra
 effort: medium
 nodes:
   - id: provenance # hb:gate
@@ -10,7 +10,7 @@ nodes:
     # hb:lane Prepare
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.52 6aa2ce314d5a4e65af8cbb752cef1e0637afc95920ccd3ab802f1b3c283514ed
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.53 04f5fec3b9db66576eb78ba452a976eaeb4f573888a6d54e66094e8dd01fbe32
       node .archon/workflows/hornbook/.shared/gate.mjs provenance "$ARTIFACTS_DIR" "$WORKFLOW_ID" hornbook-recheck "$ARGUMENTS"
 
   - id: load
@@ -56,7 +56,6 @@ nodes:
         wholeChangeRead: { type: boolean }
       required: [selected, newFindings, wholeChangeRead]
       additionalProperties: false
-    maxBudgetUsd: 9999
     prompt: |
       The `hb-project-shape` skill follows, complete: do not load it again.
       # Project shape
@@ -155,7 +154,7 @@ nodes:
     trigger_rule: all_done
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.52 6aa2ce314d5a4e65af8cbb752cef1e0637afc95920ccd3ab802f1b3c283514ed
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.53 04f5fec3b9db66576eb78ba452a976eaeb4f573888a6d54e66094e8dd01fbe32
       node .archon/workflows/hornbook/.shared/gate.mjs untouched "$ARTIFACTS_DIR"
       node .archon/workflows/hornbook/.shared/gate.mjs check-recheck "$ARTIFACTS_DIR" "$ARGUMENTS"
       test -z "$(git status --porcelain)"

@@ -11,9 +11,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { giveWay } from '../give-way.mjs';
 import { selectExpression } from './select.mjs';
 
 process.env.NoDefaultCurrentDirectoryInExePath = '1'; // else Windows starts an ffmpeg.exe of the film project before the installed one
+giveWay();
 
 const [outDir, maxArg = '120'] = process.argv.slice(2);
 const die = (m) => { console.error(`frames: ${m}`); process.exit(1); };

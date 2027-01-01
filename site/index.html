@@ -265,9 +265,10 @@
     </li>
     <li>
       <h3>Check the cut</h3>
-      <p><code>film-cut-review</code> goes through the edited film in the same way. Where two shots meet, it puts the pictures of the film above those of the original clips, so that a wrong or missing picture shows. It takes films of a few minutes; a longer one has to be reviewed by hand.</p>
-      <p>When a voice says “The door is open”, the agents check that the picture shows it at that moment. After a trim, they check every sound, action and caption of the shot again.</p>
-      <p>Then you watch and listen. You decide whether the film is finished, and whether and where it is published.</p>
+      <p>You review a smaller copy. The full render waits for corrections, review and your approval.</p>
+      <p>At each cut, <code>film-cut-review</code> shows the film above the original frames. It also compares every frame with its neighbours. It can flag a single black frame between samples as the tram door opens. Check films longer than about eight minutes by hand.</p>
+      <p>When a voice says “The door is open”, the agents check that the picture shows it at that moment. After a trim they recheck each sound, action and caption. A separate check can find gaps in the music under speech.</p>
+      <p>You watch, listen and decide whether the film is finished and where, if anywhere, to publish it.</p>
     </li>
   </ol>
 </section>
@@ -316,7 +317,7 @@
     <li><b>It does not keep your film from the AI service.</b> The agents that review read the request and look at pictures from your film through your Claude or Codex account.</li>
     <li><b>It cannot judge taste.</b> A review compares a shot with the request and the plan. Whether it moves anybody is for you and your viewers to say.</li>
     <li><b>It does not hear.</b> It measures loudness and silence. Voices, music and mood need a person who listens.</li>
-    <li><b>It looks at samples.</b> A flicker between two pictures can be missed, so somebody has to watch the film as it runs.</li>
+    <li><b>Half-second samples can miss a flash.</b> Even the frame scan of the cut can miss slow drift. Watch the film at normal speed.</li>
   </ul>
 </section>
 

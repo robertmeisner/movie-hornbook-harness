@@ -15,6 +15,7 @@ nodes:
   - id: measure # hb:gate
     # hb:about Count changes inside the allowance for each frame and show the first change outside it.
     depends_on: [provenance]
+    timeout: 1800000
     bash: |
       set -euo pipefail
       node .archon/workflows/hornbook/film-local/run.mjs film-repair-check "$ARGUMENTS" "$ARTIFACTS_DIR/film-repair-check" --workflow --fill

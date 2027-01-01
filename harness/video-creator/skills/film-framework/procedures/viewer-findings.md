@@ -6,6 +6,8 @@ When feedback arrives, the coordinator weighs the consequence. A taste note may 
 
 In the existing [private note](../../local-film-review/review.md#follow-one-note-through-review), keep the exact cut and moment, source frame or time, shots on either side, reviewer alias, original words and uncertainty. Omit identifying details. Link duplicates back to each account and retain dissent and minority evidence. Separate what the viewer reported from the proposed cause, suggested edit and decision. For every open point, name the impact, responsible role and next check. Votes, scores, script intent and later explanations cannot settle it.
 
+If a finding asks for a cut or a change, first look for the item in the film's [list of protected lore](protected-lore.md). A finding about a listed item asks how a viewer can read it, and it closes only as that page says.
+
 ## Reconstruct the action
 
 Play the source and the actual assembly with sound before, through and after the join or obstruction. Step through both sides and the first reveal. [Trace the action](../../situational-continuity/SKILL.md) from last visible state through cause, contact, travel and release to the next visible state. At each step distinguish what the character could know from what the viewer could know. Check the image at viewing size separately from physical clearance.

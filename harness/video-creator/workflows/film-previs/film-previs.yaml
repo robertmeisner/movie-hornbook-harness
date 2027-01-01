@@ -15,6 +15,7 @@ nodes:
   - id: measure # hb:gate
     # hb:about Match shot lengths to rendered frames and extract the boundaries and key frames.
     depends_on: [provenance]
+    timeout: 1800000
     bash: |
       set -euo pipefail
       node .archon/workflows/hornbook/film-local/run.mjs film-previs "$ARGUMENTS" "$ARTIFACTS_DIR/film-previs" --workflow --fill

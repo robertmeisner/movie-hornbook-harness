@@ -7,10 +7,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { giveWay } from '../give-way.mjs';
 import { selectExpression } from './select.mjs';
 import { artifact, inside } from './paths.mjs';
 import { labelFile, writes, NO_FONT } from './font.mjs';
 
+giveWay();
 const [outDir] = process.argv.slice(2);
 const die = (m) => { console.error(`grid: ${m}`); process.exit(1); };
 if (!outDir) die('usage: node grid.mjs <artifactsDir>');

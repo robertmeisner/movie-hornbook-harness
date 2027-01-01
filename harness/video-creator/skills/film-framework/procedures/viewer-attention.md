@@ -2,6 +2,8 @@
 
 Start with what the film gives someone. A viewer might leave able to spot a mistake, feel less alone, enjoy a joke or carry an image home. A short film that gives them what they came for can succeed even if they leave before the credits.
 
+Every cut, trim, shortening or rewrite on this page respects the film's [list of protected lore](protected-lore.md), also where a passage just says to cut: nothing on the list is removed or changed unless the owner decides so for that item.
+
 ## Set a useful goal
 
 Use the brief and existing decisions. For creative work, put one or two sentences in the current job or handoff. **Who is watching, what do they know already, what changes for them, and what makes the next moment worth their time?** Add a way to check both the change and their interest. Reuse an answer that already fits. For a rough idea, make one clear working assumption and label it a proposal. Ask only if a missing choice changes the story, authority or scope. Keep the requested first result and any stop in place.
@@ -103,7 +105,8 @@ For a concern about an earlier moment, [test only what was clear then](viewer-fi
 1. Before playback, decide where to stop. For an ordinary first watch, show the whole cut. To test a choice that depends on a screen result, mark a pause just before the decision. Give only the context viewers would ordinarily have. Keep the goal and expected answer out of the introduction.
 2. Play the exact cut once at normal speed to the chosen point. Ask “What stayed with you? Where did you want to keep watching, move on or have more time? What made you feel that?” Let them say that nothing did. Ask which moment they remember.
 3. At a planned pause, also ask “What happened? Which item did it affect? What on screen tells you that? What does it mean for the choice? What can’t you tell?”
-4. Save all first answers, including the account of the choice and what each viewer actually heard and read, before any discussion, replay or continuation. Only then locate the remembered moment together on replay.
+4. Save all first answers, including the account of the choice and what each viewer actually heard and read, before any discussion, replay or continuation.
+5. When the viewer has seen the cut to its end or to the last stop, and these answers are saved, ask “What do you believe about the world of this film? Where in the film did you learn that?” Save both answers too. The editor does not tell the viewer that a [list of protected lore](protected-lore.md) exists or what is on it. Only then locate the remembered moment together on replay.
 
 Repeating “Q7” or picking “Wait” proves little. Can they point to the clue for a delay and tell it apart from a guess about the cause?
 

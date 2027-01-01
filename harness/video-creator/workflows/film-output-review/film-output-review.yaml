@@ -28,6 +28,7 @@ nodes:
     # hb:about Turns the returned output into frames a reviewer can look at. A video becomes its 0.5-second frame grid with its first and last frames kept separately; a still image is its one frame. It writes only under grid/ in the run's artifacts.
     # hb:lane Prepare
     depends_on: [load]
+    timeout: 1800000
     bash: |
       set -euo pipefail
       node .archon/workflows/hornbook/film-output-review/grid.mjs "$ARTIFACTS_DIR"
@@ -38,6 +39,7 @@ nodes:
     # hb:about Runs the frame check of the request's kind and writes frames.json. A generated output needs none. A render is reproduced only when the framemd5 list of its lossless frames and that of a second render on the same renderer hold exactly the frame range with the same hashes in order. A recording has every frame hashed and the first frame of each distinct hash extracted under frames/distinct/; above 120 distinct frames it stops and asks for shorter attempts. It renders and records nothing.
     # hb:lane Prepare
     depends_on: [grid]
+    timeout: 1800000
     bash: |
       set -euo pipefail
       node .archon/workflows/hornbook/film-output-review/frames.mjs "$ARTIFACTS_DIR"
@@ -46,6 +48,7 @@ nodes:
     # hb:about For a returned clip with sound, measure loudness, true peak, clipping and silences, draw a waveform and spectrogram and transcribe only with a local model and whisper filter. With no audio just record that fact. For performance or music checks use a person's listening record instead.
     # hb:lane Prepare
     depends_on: [grid]
+    timeout: 1800000
     bash: |
       set -euo pipefail
       node .archon/workflows/hornbook/film-output-review/sound.mjs "$ARTIFACTS_DIR"

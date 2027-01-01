@@ -1,8 +1,11 @@
 // Turn a list of stills, captions and lengths into one silent draft film: node reel.mjs plan.json reel-1.mp4
 import { spawnSync } from 'node:child_process';
 import { constants, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { getPriority, setPriority, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+
+// Let other programs on the computer go first. FFmpeg inherits this priority.
+try { if (getPriority() < 10) setPriority(10); } catch { /* the system refused, and the work matters more */ }
 
 const W = 1280, H = 720, FPS = 24;
 const TITLE = 34, LARGE = 56, DRAFT = 20; // text sizes in pixels, never shrunk to make a text fit

@@ -17,22 +17,36 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.52 compare the live site with 0.3.51
-   and follow every rendered README link under Updating. In the installed
-   skills, open the page behind each of these links. Work through three of
-   its examples by hand: compare the harbour gate and the boots card in
-   the fictional review entry with its times, work out the row
-   “shorter, both kept” of the trimmed click from the take frames, and
-   count the first answers about the falling cup. Record what you
-   calculated and any difference from the page. On the website read
-   “Check the cut” at both sizes. Confirm that the results of the
-   after-landing checks are recorded on MHH-159, MHH-160, MHH-161 and
-   MHH-164; do not run them again. Confirm that every AI step under
-   `provider-profiles/claude-subscription` of the clean build uses
-   `claude-opus-5-6`.
+   gaps and decision in the release evidence. For 0.3.53 compare the live site with
+   the candidate and the changes since 0.3.52. Read “Check the cut” and
+   the limits of sampling at both sizes. Follow every rendered README
+   link under Updating. Open the linked pages in the installed skills.
+   Work through their examples by hand and record the results.
+
+   - Explain how a black frame between samples gets flagged and what
+     the reviewer must judge. Name a change the scan can miss.
+   - Compare a music gap from 5 to 6 seconds with the example pause
+     plan and again with an empty list. Say where to listen.
+   - With two corrections open, choose the next render. Check that
+     MHH-172 records the after-landing trial with a fresh assistant
+     deferring the full render. Do not repeat that trial.
+   - Calculate the brightness jumps on both sides of the white card
+     and decide which transitions to rebuild.
+   - Trace the protected second bell from the first objection to
+     what new viewers saw in the revised scene.
+   - At 90% load on 20 processors, decide when to start a second job
+     and with how many threads. Try again for an exact repeat.
+   - Walk through a scheduled post with no viewing address yet and
+     then an address that opens the wrong film. Keep it a paper exercise.
+
+   Check that the clean maintenance build allows only
+   `provider-profiles/codex-builds`. Every AI step there must use Codex
+   with `gpt-6.3-astra`. Check for medium effort on `hornbook-task` steps
+   `implement`, `implement-continue` and `fix` (including repeat fixes)
+   and high effort everywhere else. Film projects keep their own settings.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.52 build, both domain validations and all nine film rules below.
+   0.3.53 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as
@@ -70,9 +84,13 @@ This page is for the maintainers of this repository. Film projects do not need i
    builds a temporary sibling with one extra project rule. It requires all
    film rules and the extra rule in the full policy, the startup message and
    the text hb gives Codex (the build's top-level `policy.md`).
-   The release check reserves 400 bytes including line breaks by default.
-   Pass a final argument such as `600` to test a larger reserve. Hornbook
-   determines how much will actually fit. For a real film that already
+   The movie profile gives more room to rules by allowing a shorter
+   backlog summary. Its `policy.reserveBytes` sets the minimum space
+   that `hb validate --domain profiles/movie` must find free. The release
+   check uses that same value for the extra rule, now 400 bytes including
+   line breaks. It checks actual delivery even if domain validation passed.
+   Pass a final argument such as `600` for an additional trial at that size.
+   For a [film with its own settings](../README.md#what-changes-in-my-project) that already
    has local rules, run `node test/check-movie-policy.mjs "<dir>"` to check
    the existing build without writing anything or imposing a release reserve.
 
@@ -143,7 +161,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `.archon/workflows/`; for the first release only, one of the five
    commits of the hb setup, `8ba5e905095948cd17dc311f312e72c6e760d29e` to
    `b212d76d6d9ccebb2c0d65fff5d16257bd9dedd1`, accepted before
-   the backlog held its first task; or one of five direct landings whose task
+   the backlog held its first task; or one of six direct landings whose task
    is DONE in `hb task status <id>`: MHH-29
    (`2c94181cab958b5ea688ede8305d93ab64b95588`) and MHH-70
    (`1d0e092d694ba6ccb19f03a3e76a99a793c1e939`), which Robert Meisner allowed
@@ -155,7 +173,11 @@ This page is for the maintainers of this repository. Film projects do not need i
    `78620354b3736d2947d72e2588faa49e4470a542`, which moved coordination
    and subscription work to Codex. The fifth covers only the accepted
    MHH-166 commit `86e4fd3f77e4973acd5206b7fb5d11382fda71dd`, which moved
-   coordination, landing and AI steps to Claude.
+   coordination, landing and AI steps to Claude. The sixth covers only the
+   tested and reviewed fast-forward of MHH-178 for the approved transfer
+   back to Codex. Its two commits, in order, are
+   `a99b66501a7861036b83f2847c6316dcd869f890` and
+   `25dd9b2fa3dbf0f40358518a44cf048700d0a28f`.
    Any other commit was pushed to the private
    `main` without a task: it goes through a task before it is released.
    `<previous>` is the accepted commit that the body of GitHub's newest

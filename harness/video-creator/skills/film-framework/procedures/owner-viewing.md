@@ -14,6 +14,14 @@ A repair of one shot, a script-only or board-only brief and any stop you asked f
 
 The agent makes the rough version as the rehearsal skill describes in [Show the cheapest useful version first](../../shot-previsualization/SKILL.md#3-show-the-cheapest-useful-version-first).
 
+## Light copies until your yes
+
+The first finished cut comes to you as a light copy, and so does each corrected one. It is the whole film with its sound, but smaller and less smooth, because a render at full quality can take hours. A short note says which corrections it contains and which are still open.
+
+Your yes to a light copy starts the delivery render, the one at full quality. The agent first makes sure that [no correction or finding is open](light-copy.md#three-questions-before-a-delivery-render) and that you saw this exact cut. Your yes permits no publication or spending.
+
+If you asked for the finished film without being asked again, that counts as your yes, and the light copy still comes. You can ask for a full-quality file at any time. If a picture is not sharp, a text is too small or a movement is not smooth, say so: you then get that shot, or a few seconds of it, at full quality.
+
 ## A creative review
 
 The agent gives you a specific board, image, sound example or viewing copy and says whether it is a reference, a candidate or an accepted production asset. It explains what is ready to judge and what remains unfinished.

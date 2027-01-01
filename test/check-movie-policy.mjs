@@ -5,7 +5,8 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const profile = new URL('../profiles/movie/hornbook.json', import.meta.url)
-export const rules = JSON.parse(readFileSync(profile, 'utf8')).policy.append
+const { policy } = JSON.parse(readFileSync(profile, 'utf8'))
+export const rules = policy.append
 
 function requireRules(name, text, extra) {
   assert.equal(typeof text, 'string', name)
@@ -41,7 +42,7 @@ export function probeLine(bytes) {
 
 // Only for an empty scratch film. Build the probe beside it so relative
 // profile references still work and the original project remains untouched.
-export function checkProjectSpace(dir, film, cli, bytes = 400, env = process.env) {
+export function checkProjectSpace(dir, film, cli, bytes = policy.reserveBytes, env = process.env) {
   const before = checkBuild(dir)
   const rule = probeLine(bytes)
   const manifest = JSON.parse(readFileSync(join(film, 'hornbook.json'), 'utf8'))

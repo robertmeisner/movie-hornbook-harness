@@ -59,12 +59,12 @@ Open on the strongest picture with the headline already legible on the first vis
 
 To show an interface, use only an authorized [real software recording](../software-recording/SKILL.md) with demo data. Preserve the actual controls, wording and logos. Never substitute a screenshot or invent branding. Such a recording may also be the page on which a 3D camera move [lands](shots-in-3d.md#land-on-a-real-software-page). Keep commentary outside the software frame. For an explanation instead, use a separate shot labelled “Diagram” with blocks and arrows that cannot pass for controls.
 
-Finish 60 seconds with sound at delivery size (the whole film if shorter). **Do not extend the cut until it passes these checks:**
+Finish the first 60 seconds of a longer film once with sound at delivery size, as a test. Corrections to that minute, the rest of the film and a whole film shorter than a minute come as light copies until [the three questions](../film-framework/procedures/light-copy.md#three-questions-before-a-delivery-render) are all answered yes. The checks below also apply to a shorter film. **Do not extend the cut until it passes these checks:**
 
 - Follow [coded-graphics](SKILL.md) for each drawn shot. Compare every numbered lossless frame across two independent passes with matching inputs and renderer. One missing or unequal frame fails the shot. Send coded and recorded attempts through [film-output-review](../film-framework/procedures/coded-and-recorded-output-review.md).
 - Bring the reviewed shots and checked audio stems into [edit-and-conform](../edit-and-conform/SKILL.md). Step through transitions: reject even one frame with competing headlines or text outside the safe area. Check moving labels at their extremes as well as at rest.
-- Watch and listen to the rendered cut straight through. Check picture continuity and sound joins, clear speech over music and effects, and each visual change against the word you actually hear. Mark defects by revision and frame, repair and repeat the affected reviews and playback.
+- Watch and listen to the rendered cut straight through. Check picture continuity and sound joins, clear speech over music and effects, and each visual change against the word you actually hear. Mark defects by revision and frame, repair, repeat the affected shot reviews and play the corrected cut as a light copy.
 
-Once the minute passes, build the rest the same way. Repeat the checks on the complete edit, including the join out of the first minute. Passing clips cannot qualify the assembled film. Send the exact revision for independent review and owner decisions as usual.
+Once the minute passes, build the rest the same way, in light copies. Repeat the checks on the complete edit, including the join out of the first minute. Passing clips cannot qualify the assembled film. Send the exact revision for independent review and owner decisions as usual.
 
 Ideas credited to MengTo/Skills (MIT), revision `edf092b8dcd15d886a0e0c213bde7f0bb5d34d33`: `agent-skills/media/html-explainer-video` and `agent-skills/video-editing/project-to-tutorial-film`.

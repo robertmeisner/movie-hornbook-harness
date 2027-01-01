@@ -1,9 +1,9 @@
-// The search uses folders that stand for a computer. Only the last test looks at the real one.
+// The search uses folders that stand for a computer. Only the host listing and the last test look at the real one.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpus, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { candidates, find, main } from './film-tools.mjs';
@@ -156,4 +156,33 @@ test('one host listing names existing candidates or reports missing tools', () =
       assert.ok(match && lstatSync(match.file), line ?? name);
     }
   }
+});
+
+test('load prints how much of the processor time other work uses, and of how many processors', () => {
+  // The times of 4 processors before and after the pause. Only the difference counts, never the time since the start.
+  const reading = (...times) => times.map(([user, nice, sys, idle, irq]) => ({ times: { user, nice, sys, idle, irq } }));
+  const before = reading([900, 0, 0, 100, 0], [0, 0, 0, 9000, 0], [50, 50, 50, 50, 50], [0, 0, 0, 0, 0]);
+  const load = (...added) => {
+    let now = before;
+    return command({ cpus: () => now, pause: () => { now = reading(...before.map(({ times }, i) => Object.values(times).map((time, j) => time + added[i][j]))); } }, 'load');
+  };
+  const line = (share) => ({ code: 0, out: [`processor time in use: ${share} %, logical processors: 4`], err: [] });
+  const idle = [0, 0, 0, 1000, 0], busy = [400, 300, 200, 0, 100];
+  assert.deepEqual(load(busy, busy, busy, idle), line(75), 'work at a low priority counts as well');
+  assert.deepEqual(load(idle, idle, idle, idle), line(0));
+  assert.deepEqual(load(busy, busy, busy, busy), line(100));
+  // Without a difference nothing was measured, and that is not an idle computer.
+  const unknown = { code: 1, out: [], err: ['film-tools: cannot read the processor times of this computer'] };
+  assert.deepEqual(load(...before.map(() => [0, 0, 0, 0, 0])), unknown);
+  assert.deepEqual(command({ cpus: () => [], pause: () => {} }, 'load'), unknown);
+  assert.equal(command({}, 'load', 'blender').code, 1);
+});
+
+test('load measures the computer that it runs on', () => {
+  const { code, out, err } = command({}, 'load');
+  assert.equal(code, 0, err.join('\n'));
+  assert.equal(out.length, 1);
+  const [, share, count] = out[0].match(/^processor time in use: (\d+) %, logical processors: (\d+)$/).map(Number);
+  assert.ok(share <= 100);
+  assert.equal(count, cpus().length);
 });

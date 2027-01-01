@@ -5,6 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { giveWay } from '../give-way.mjs';
 import { preview } from './png.mjs';
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
@@ -169,6 +170,7 @@ export function run(kind, folder, out, { root = process.cwd(), requirePins = fal
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
+  giveWay();
   try {
     const [kind, folder, out, ...modes] = process.argv.slice(2);
     check(out && ['', '--workflow', '--workflow --fill'].includes(modes.join(' ')),

@@ -7,6 +7,8 @@ These guides run a film-production workspace. Agents handle authoring, files, co
 - [Set a useful goal](viewer-attention.md#set-a-useful-goal) at the start of creative work. Use it to compare cuts and check what the viewer gained and what held their attention.
 - [Decide what the viewer has to know](viewer-attention.md#decide-what-the-viewer-has-to-know) before the first line of a script. [Test the words](viewer-attention.md#test-the-words-before-the-pictures) before you make finished pictures.
 - [Follow a viewer concern](viewer-findings.md) from the private note to a verified repair.
+- [Send a light copy first](light-copy.md#three-questions-before-a-delivery-render): three questions to answer before you render a whole film at delivery quality.
+- [Keep the lore when you cut](protected-lore.md): look at the film's list of protected lore before every cut.
 - [Check the whole edited shot](whole-shot-review.md) after a repair. Follow the target and protected details through every frame of each delivery.
 - [Check the line of sight](sightlines.md) when a look, gesture or landmark connects two views. Test the C++ layout and the actual generated footage separately.
 
@@ -14,6 +16,8 @@ These guides run a film-production workspace. Agents handle authoring, files, co
 - [Coded and recorded output review](coded-and-recorded-output-review.md): what a reviewer judges for a coded render (reproduced on the same renderer) and for a recording of real software (private data on every distinct frame).
 - [Assembled cut review](assembled-cut-review.md): how to prepare the finished film, its edit decision list and its sources for `film-cut-review`, and how to judge every join beside the original clips.
 - [Sound sources and licences](sound-sources.md): a source and licence record beside every sound, the check from the project root that keeps a sound without an allowing licence out of a cut, and the credit list.
+- [Check music and effects against the voice](sound-stems.md) and find unplanned gaps in the music.
+- [Let other work go first](long-jobs.md): how to start a long render, encode or picture check with low priority, and when to wait before a second one.
 - [Start another film](new-film.md): a new creative brief and style without copying a previous film's film-local choices into universal policy.
 - Take source files to another place: copy the exact bytes, compare the hashes in both places and keep the original. Under "Retained source snapshot" in the [handover](../templates/handover.md), write the old place, the new one and any uncommitted edits.
 - Hand one prepared picture repair, or one request for a new picture, to a host with an image tool: fill in the image packet fields of the [execution scope](../templates/generation-authorization.md). They say what the project has to bring.

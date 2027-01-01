@@ -6,11 +6,11 @@ For an assistant that helps the owner put an approved film on a video platform. 
 
 1. Before opening the platform's form, list its fields in the release record with the value the owner approved for each: title, description and links, cover picture, captions, audience, the platform's question about AI content, related video, and date, time and time zone. Ask the owner about any field without an approved value.
 2. The owner signs in.
-3. Once you or the owner have filled in the form, read every field back against the list and correct what differs. Take the final action, publishing or scheduling, only when all fields match and the instruction of step 7 covers this destination and version.
+3. Once you or the owner have filled in the form, read every field back against the list and correct what differs. Take the final action, publishing or scheduling, only when all fields match and the instruction of step 7 covers this destination and version. Right after that action, whether you or the owner took it, write the address at which viewers open the page into the release record, one for each platform. If a platform gives no address before the post is live, note that there and add the address once it is live.
 
 ## Check the public page
 
-Open the page signed out, turn captions on and watch the film. Compare the page with every item on the list and open each link. Report each difference to the owner with the approved and the public value, and name every item you could not check there. Changing, replacing or removing anything public needs the owner's yes for that item.
+Signed out, open the address from the release record. If the record has no address or it leads to another film, ask the owner for the right one and record it; do not search for the page. Turn captions on and watch the film. Compare the page with every item on the list and open each link. Report each difference to the owner with the approved and the public value, and name every item you could not check there. Changing, replacing or removing anything public needs the owner's yes for that item.
 
 A scheduled post stays pending until it is live and checked this way. Record the result in the release record.
 

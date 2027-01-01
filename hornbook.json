@@ -1,6 +1,6 @@
 {
   "name": "movie-hornbook-harness",
-  "version": "0.3.52",
+  "version": "0.3.53",
   "extends": "git:robertmeisner/hornbook@0.12.879//profiles/default",
   "workflowRemote": "hb-private",
   "agents": [
@@ -64,7 +64,7 @@
       }
     },
     "allowed": [
-      "claude-subscription"
+      "codex-builds"
     ],
     "failover": false
   },
@@ -85,8 +85,8 @@
     "deriveStepCaps": false
   },
   "archon": {
-    "provider": "claude",
-    "model": "claude-opus-5-6",
+    "provider": "codex",
+    "model": "gpt-6.3-astra",
     "effort": "medium"
   },
   "integration": {
@@ -94,7 +94,7 @@
       {
         "target": "main",
         "actors": [
-          "claude:coordinator"
+          "codex:coordinator"
         ]
       }
     ]

@@ -1,6 +1,8 @@
 # Assembled cut review
 
-Use this once the accepted clips are joined into one film. The `film-cut-review` workflow samples the whole film every 0.5 seconds. At every join it also sets the film's frames above the frames of the original clips they should come from. That shows a wrong frame, a jump or a missing shot, which no review of a single clip can show.
+Use this review on each delivery export of the assembled film. For a [light copy](light-copy.md#checks-on-a-light-copy), watch the whole film with sound and inspect every correction. On the copy for the owner's approval, also review story, timing, joins, sound and captions. Save the exact-file review below for delivery.
+
+The `film-cut-review` workflow samples the whole film every 0.5 seconds. At every join it also sets the film's frames above the frames of the original clips they should come from. It also compares every picture with its neighbours for stray frames and hops between samples. That shows a wrong frame, a jump or a missing shot, which no review of a single clip can show.
 
 A cut goes straight to `film-cut-review`. Never send it through `film-request-preflight`: that check is for a paid generation request, and a cut generates nothing. Review one clip, still, render or recording with `film-output-review`.
 
@@ -14,7 +16,7 @@ Check permission for the cut, each original, the list, identifying metadata and 
 ## Prepare the request
 
 1. Before assembly, [check the sound sources](sound-sources.md) against the brief and list. For deliberate silence use `--silent` with the picture list and verify the actual export has no audio streams before review. The cut review does not check licences.
-2. Use a new repository folder for each version, such as `reports/production/<film>/cut-03` (replace the placeholders; no spaces). Put the assembled film in `run/original.mp4` (`.mov` and `.webm` also work).
+2. Use a new repository folder for each delivery export, such as `reports/production/<film>/cut-03` (replace the placeholders; no spaces). Put the assembled film in `run/original.mp4` (`.mov` and `.webm` also work).
 3. Save the [edit decision list](../templates/edit-decision-list.csv) that made this film. [Fill in the list](#fill-in-the-edit-decision-list) explains the columns.
 4. Protect the list from Git's line-ending conversion before you hash it. For example, put this in the film repository's root `.gitattributes`:
 
@@ -71,11 +73,19 @@ The joins step stops and names each row to correct when a source is not pinned, 
 5. Record one criterion for each join under its own ID. Report every stretch under `uncovered`, where no picture row covers the film, with its times.
 6. Judge the whole film with the [video output review](video-output-review.md).
 
-The save step refuses any verdict but BLOCKED unless every frame sheet, the first and last frames and every join sheet were viewed and every join has its criterion. It also refuses when the join record is missing or belongs to another film or list.
+The save step refuses any verdict but BLOCKED unless the reviewer viewed every grid sheet, the first and last frames, every join sheet and every place sheet, and gave a criterion for each join and each place with a sheet. The joins and changes records must belong to this film and the join record must match its edit list.
+
+## Judge the places between samples
+
+Open `changes.json`. Even if there are no places, check that `edl.sha256` matches `joins.json` and the `/edl` pin in `load.json`. A **single** looks different from both neighbours while those neighbours look alike. A **hop** is a much bigger change than the usual movement nearby, away from a listed cut. Look especially for a shot that moves again just after the cut. The record names the nearest earlier join or place within half a second. The thresholds are first guesses from one film.
+
+Open each sheet and read the frame numbers and times. Compare the strongest change with the action on either side, the brief and the edit list. A stray black picture or a shot that jumps into position can be a fault. An intended flash is fine. Give one criterion under the place id (such as `P001`) with what you saw and why it fits or fails.
+
+Consecutive finds share one place. A sheet shows up to two pictures on each side of the strongest find. If the range extends beyond them, inspect denser frames or list the unseen part under `unwatched`. Only the strongest 40 places get sheets. List each remaining id and time under `unwatched` too. A missing sheet beyond that limit means the measurement is available but the reviewer has no pictures there from this step.
 
 ## What it leaves to people
 
 - **Listening.** The run measures sound but hears nothing. A person watches and listens to the whole film. Without that person's listening record in the repository, a film with sound gets at most PASS_WITH_DISCLOSURES.
 - **Long films.** A film can have at most 999 samples, about 8 minutes 19 seconds. Review a longer one by hand through [release delivery](../../release-delivery/SKILL.md).
-- **Motion between samples.** Movement away from the joins is seen every 0.5 seconds and in the denser frames the reviewer extracts. For a repaired shot, [check the whole shot](whole-shot-review.md).
-- **The decision.** The coordinator records the proposed verdict and the owner accepts or rejects the film. After any new export, prepare a new folder and review again.
+- **Motion between samples.** The grid still shows only one picture every 0.5 seconds. The extra sheets can miss small changes, slow drift and held frames. Check lighting across listed cuts on the join sheets and extract denser frames for doubtful movement. For a repaired shot, [check the whole shot](whole-shot-review.md).
+- **The decision.** The coordinator records the proposed verdict and the owner accepts or rejects the film. After every new delivery export, prepare a new folder and review that exact file again, even if only the encoding changed.
