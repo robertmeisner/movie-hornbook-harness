@@ -4,6 +4,8 @@ Check the actual media bytes and the supported combination before upload and gen
 
 Inspect reference content against the written locks as a separate check. For example, the source picture and the generated clip both show three oars in the boat while the prompt says two. Preserving that source is not new video drift, but it does not satisfy the strict written count. Keep the actual source/output evidence and require a targeted source-or-lock resolution before production qualification; no additional generation follows automatically.
 
+For several shots in one request, [check timing and combined limits](multi-shot-request.md) on the whole group. Repeat for each proposed split before accepting its bindings.
+
 ## Input limits of a dated provider route
 
 These limits were checked on 18 October 2026 for Seedance 2.5 through Cuddler. The visual coverage and mode evidence below supplements them.

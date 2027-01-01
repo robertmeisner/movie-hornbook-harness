@@ -86,6 +86,8 @@ Removing a defective image preserves every requirement it previously needed to c
 
 ### Material readability review before provider access
 
+For a returned wide still, [check the matched silhouette and floor plan](../../motion-reference-planning/references/wide-still.md) before motion approval. Keep any image with rejected identity out of the model packet even when cleared for internal set study.
+
 At the existing **image-audit → video-plan** boundary, an uninvolved visual reviewer inspects the actual selected scene images, exported crops and any rendered guides against the source shot and chronology. Repeat affected criteria when selected inputs change. This content reading supplies the qualifications above; it is not another automated PASS, a new workflow or a substitute for comparing the records.
 
 Freeze a few material criteria from source and owner feedback, and judge what the pictures actually communicate, not only whether their captions repeat the instruction:

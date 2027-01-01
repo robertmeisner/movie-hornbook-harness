@@ -49,6 +49,12 @@ picture descriptions, slider time and selected shot.
    pause it. Resume at the same time and let late events arrive during playback.
 4. Try the times by hand without scripts. Block the reel and check the error
    guidance and offline notes. Record the browser, sizes, results and gaps.
+5. At each width choose before opening each imagined rescue question.
+   Toggle both answers independently with touch, Enter and Space, also
+   without scripts. Keep the wide still on hold for the younger appearance
+   and hidden mat edge. Keep all four pictures and split only if the reply
+   survives once in the same voice. Check that neither answer implies the
+   reel shows these events or changes the player or the other answer.
 
 Open `#try` and `#steps` directly and by changing the fragment after closing
 The Last Tram. Try the reveal, caption controls and rough film again.

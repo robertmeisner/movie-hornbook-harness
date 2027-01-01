@@ -5,6 +5,8 @@ description: Review a film-production change from a fresh contract and raw evide
 
 # Independent review
 
+Before approving a wide still for motion, [compare the returned image with the face, matched body view and floor plan](../motion-reference-planning/references/wide-still.md). Repeat on corrections with the selected inputs, image descriptions and action together.
+
 For a physical scene, [test the geometry](../film-framework/procedures/physical-plausibility.md#before-the-first-sketch) independently on each rehearsal and again on the current output. Check the actual frames before reading the maker's verdict.
 
 When a look, point or reveal matters, [reconstruct the line of sight](../film-framework/procedures/sightlines.md) from the actual frames before comparing it to the plan. Follow the background through the gesture, the cut and the next view. Record any impossible change of position and any evidence you could not see.

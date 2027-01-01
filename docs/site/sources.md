@@ -45,6 +45,13 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | The source contradiction was removed | docs/harbour/showcase/README.md | In the source the tower passes behind the crew first. We took that part out. |
 | The turn is missing | docs/harbour/showcase/README.md | it still can’t show the missing turn into port |
 | Free retelling before asking about the turn | harness/video-creator/skills/canon-and-script/story-check.md | Save each free retelling verbatim before anyone gets a prompt. |
+| Imagined keeper and mat | made here | Hypothetical additions to the rescue, separate from the reel |
+| Compare the keeper at the same angle | harness/video-creator/skills/motion-reference-planning/references/wide-still.md | Put the approved face beside an approved full figure at the planned angle |
+| A hidden edge leaves placement open | harness/video-creator/skills/motion-reference-planning/references/wide-still.md | Defer placement until the edge is visible or independently established. |
+| Imagined reply over crew and tower | made here | The latch exercise adapted to the rescue |
+| Four pictures exceed three slots | harness/video-creator/skills/film-framework/procedures/multi-shot-request.md | The required reverse puts the pair one image over. |
+| Keep the reply intact and check playback | harness/video-creator/skills/film-framework/procedures/multi-shot-request.md | Watch and listen through both sides of every join on the actual assembled revision at speed. |
+|  | harness/video-creator/skills/film-framework/procedures/multi-shot-request.md | an explicit sound bridge carries the approved performance or effect once across the join |
 | A hypothetical insert and replay need one view until both are cut | harness/video-creator/skills/motion-reference-planning/references/cut-reference-audit.md | R still needs the detached view. |
 |  | harness/video-creator/skills/motion-reference-planning/references/cut-reference-audit.md | The exposed overhead view has no users left. |
 | Choices made in the cut | docs/harbour/showcase/README.md | A cut can leave out the contradiction |

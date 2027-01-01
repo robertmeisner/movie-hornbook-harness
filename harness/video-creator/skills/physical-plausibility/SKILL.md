@@ -5,6 +5,8 @@ description: Test the physical logic of a scene against visible evidence and the
 
 # Physical plausibility
 
+For a wide still intended for motion, [check proportions and the entire floor footprint](../motion-reference-planning/references/wide-still.md) under the actual camera.
+
 [Set a scale and test the layout before drawing](../film-framework/procedures/physical-plausibility.md#before-the-first-sketch). Repeat on the finished frames with the same world rules.
 
 Use for planning, reference selection, candidate review or a reported physics defect, across subjects and projects. Derive scale, materials, abilities and permitted exceptions from the current world/context; do not carry one film's anatomy or scale into another task. This self-contained skill is a visual and causal assessment, not a numerical engineering certification.

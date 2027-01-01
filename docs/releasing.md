@@ -17,12 +17,30 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.55 compare the last reviewed
-   0.3.54 page and the deployed page with this revision. Try the boat and
+   gaps and decision in the release evidence. For 0.3.56 compare the last reviewed
+   0.3.55 page and the deployed page with this revision. Try the boat and
    lighthouse exercises at desktop and phone widths. Record what changed,
    both films, the controls and the limits of sampling. Follow every rendered README
    link under Updating. Open the linked pages in the installed skills.
    Work through their examples by hand and record the results.
+
+   - In the installed [wide still exercise](../harness/video-creator/skills/motion-reference-planning/references/wide-still.md#draw-the-practice-set),
+     compare A with B’s changed proportions, C’s crossing edge and D’s
+     foreshortening. Exclude B from every model slot. Hide C’s near edge
+     and measurements and hold motion. Check the corrected image against
+     its description and action before clearing it.
+   - After the shot audit, run the installed [latch exercise](../harness/video-creator/skills/film-framework/procedures/multi-shot-request.md#try-the-latch-cut).
+     Count four images against three slots despite seven total inputs fitting.
+     Keep the reverse and Bo’s sample in B. Trace one reply across A/B
+     (300 + 250 ms), contact at the click and 100 ms of ring over C.
+     Try each failed split, including the forbidden sound bridge. Hold
+     submission and leave actual playback pending in this paper exercise.
+   - Review both procedures together. Check that a rejected wide return
+     cannot fill a required slot in a group. Recount after replacement.
+     Verify both hypothetical answers on the page alongside the existing
+     examples and both films. Record the independent review and fixes.
+
+   Retain these checks for 0.3.55.
 
    - Check the climber’s easy escape with isolated script readers, then
      fresh viewers of the whole unmarked board and a separate owner pass.
@@ -65,7 +83,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    and high effort everywhere else. Film projects keep their own settings.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.55 build, both domain validations and all nine film rules below.
+   0.3.56 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as

@@ -13,6 +13,8 @@ Read the current task and [reference authority](../film-framework/procedures/ref
 
 Before requesting new views, [walk the current cut and check the replay](references/cut-reference-audit.md). Before drawing entry poses, [decide what crosses the cut](../film-framework/procedures/reference-authority-and-transitions.md#decide-what-crosses-the-cut).
 
+Choose a body view at the planned angle alongside the face. Before using a returned wide still for motion, [check the figure and floor placement](references/wide-still.md) against those sources and the plan.
+
 ## Optional offline cut exercise
 
 A keeper grips a lever. Try four edits before reading the answers. Continue the pull, widen to the room, cut to the next harbour, then flash back to last winter. For each, name the timeline neighbour and story predecessor, what travels and whether to send the exit image. Assume no upload or production binding.

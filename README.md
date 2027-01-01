@@ -356,7 +356,14 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.55 uses Hornbook 0.12.900.** Try these three checks with your assistant after installation.
+**Movie Harness 0.3.56 uses Hornbook 0.12.900.** For a new film, follow [Using it](#using-it). Coming from 0.3.55? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012900). Test in a disposable copy and review both locked versions before switching.
+
+After installation, try these two exercises locally with your assistant. Under `.agents/skills/` or `.claude/skills/`, open the files below. No upload is needed.
+
+- **Can we animate this wide shot?** Open `motion-reference-planning/references/wide-still.md` and [draw the practice set](harness/video-creator/skills/motion-reference-planning/references/wide-still.md#draw-the-practice-set). Compare each return with A. B looks younger in the same clothes. Keep it out of every model input. In C the centre of the pad is inside but an edge crosses the threshold. Cover that edge and hide its measurements. Leave motion on hold until you can place the whole pad. In D the camera explains the shorter reach. The toy cannot settle a real person’s age or identity.
+- **Will the reply survive the cut?** After the [shot audit](harness/video-creator/skills/motion-reference-planning/references/cut-reference-audit.md), open `film-framework/procedures/multi-shot-request.md` and [try the latch cut](harness/video-creator/skills/film-framework/procedures/multi-shot-request.md#try-the-latch-cut). A and B fit separately but together need four pictures in three slots. Keep the reverse view. Plan a split with one continuous soundtrack. Bo must finish “Open it” once, 250 ms into B, and the click must ring 100 ms into C. If the sound cannot cross the cuts, leave the plan open. Only watching and listening to the assembled cut can confirm it works.
+
+**Coming from before 0.3.55?** Try these three earlier checks too.
 
 - **Would the climber wait for rescue?** Give isolated readers [only the dialogue and visible actions](harness/video-creator/skills/canon-and-script/story-check.md#read-the-action). Ask “Tell me what happened in your own words.” Save every answer before asking about the rope. Before animating a new story, show [one plain still per shot in order](harness/video-creator/skills/canon-and-script/story-check.md#show-the-whole-board) to fresh viewers and separately to the owner. Collect free retellings and picture-only answers before giving clues. If the rope offers an easy escape, settle why the climber waits before moving on.
 - **Which picture can you drop?** In the [workshop cut](harness/video-creator/skills/motion-reference-planning/references/cut-reference-audit.md#try-the-workshop-cut), the loose drill bit needs a view from above at frames 52 and 112. Cut the brief insert. The replay still needs that view. Remove the replay too, retire the request and check each new join. Now [replace the bell with a clapper](harness/video-creator/skills/motion-reference-planning/references/cut-reference-audit.md#try-the-signal-in-the-workshop). Does the next line still mention ringing? Does the picker still offer the bell?
@@ -522,7 +529,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.55` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.56` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
