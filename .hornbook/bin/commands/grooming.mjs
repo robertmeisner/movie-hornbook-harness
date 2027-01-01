@@ -10,6 +10,7 @@ import { appendNote, NORMATIVE_FIELDS, NORMATIVE_SECTIONS, SECTIONS, canonical, 
 import { dirtyFiles, git } from '../lib/ledger.mjs';
 import { expectedChildren, journalRuns, loadRules, parallelSettings, pausedRuns, refuse, startHoldText } from '../lib/groom.mjs';
 import { addSection, isAsked, mergeCard, sectionInner, setSection } from '../lib/merge-card.mjs';
+import { LANE_LIMIT, LANE_QUESTION } from '../lib/next-step.mjs';
 import { lastGroomSplit } from '../lib/split.mjs';
 import { CLOSED, SEVERITIES, STAGE, SUMMARY_TYPES, admissionSetting, adviceText, approvingVerdict, channelOption, codeAdvice, countedReceipts, decider, effectiveRoles, implementersOf, liveBranch, makeActor, pumpConfirmSetting, quotesForm, rejectsAll, recordEvidenceProblem, snapshotFile, takenBack, taskObservations, unknownSeverity, continuingVersions, versionContinues, versionValues } from '../lib/state.mjs';
 import { DIGEST, checkProposal, evidenceProblems, selectSubject, selectionOf } from '../lib/adjudicate.mjs';
@@ -24,7 +25,7 @@ import { resumeText } from './reading.mjs';
 import { assertTaskTarget, call, chatLimits, chatWords, checkDependency, checksNoneDeclaration, checksNoneRefusal, commands, control, coordinatorFor, decides, EMPTY_PO, fastLaneProposalOf, goalFitHow, groomsByHand, hasGoalFit, holderOf, load, MASKED_TYPES, newReceipt, out, mainCheckout, print, printNext, readJson, roleFor, setMetaField, sizeOf, TARGET_FIELDS, task, write } from '../task.mjs';
 
 // Receipt types a workflow run produces; decisions, claims and releases have their own commands.
-const BATCH_TYPES = new Set(['draft', 'grill', 'recheck', 'review', 'run', 'verify']);
+const BATCH_TYPES = new Set(['draft', 'grill', 'recheck', 'review', 'run', 'verify', 'repair-owed']);
 
 // Whether the workflow remote's task branch or its integration branch holds `head`; a lane candidate dropped before it landed is held by neither.
 function workflowHolds(model, id, head) {
@@ -302,7 +303,7 @@ function wordsToPutIn(t, derived) {
 }
 
 // A resume carries the owner in force (ownerInForce), which only hb task resume may write.
-const OWN_COMMANDS = ['claim', 'heartbeat', 'release', 'po-decision', 'owner-decision', 'migrated', 'fast-lane', 'fast-lane-diff', 'path-change', 'role-change', 'interpretation', 'close', 'reopen', 'direct', 'goal-fit', 'fixes', 'resume', 'answer', ...HANDOVER_TYPES, 'landing', 'groom-hold', 'start-hold', 'still-waits', 'land-yes', 'evidence', 'upgrade-accepted', ...SUMMARY_TYPES.keys()];
+const OWN_COMMANDS = ['claim', 'heartbeat', 'release', 'po-decision', 'owner-decision', 'migrated', 'fast-lane', 'fast-lane-diff', 'path-change', 'role-change', 'interpretation', 'close', 'reopen', 'direct', 'goal-fit', 'fixes', 'resume', 'answer', ...HANDOVER_TYPES, 'landing', 'groom-hold', 'start-hold', 'still-waits', 'land-yes', 'evidence', 'upgrade-accepted', 'repair-owed', ...SUMMARY_TYPES.keys()];
 
 export default {
 
@@ -317,7 +318,7 @@ export default {
     // The hint asks for the words where the setting cannot be read.
     const form = () => { try { return quotesForm(load(opts)); } catch { return 'words'; } };
     const yours = ['resume', 'landing'].includes(type) && channelOption(form(), '<your words>');
-    if (OWN_COMMANDS.includes(type)) throw new Error(`${type} has its own command${{ resume: `: hb task resume ${id} ${yours} --as <you>`, landing: `: hb task landed <id>... --on <branch> --commit <sha> ${yours} --as <coordinator>`, evidence: `: hb task evidence ${id} --file <path> --as <the coordinator, PO, owner or a delegate they recorded>`, 'role-change': `: edit the role fields in the task file and run hb task save ${id} --as <the coordinator, PO, owner or a delegate they recorded>` }[type] ?? ''}`);
+    if (OWN_COMMANDS.includes(type)) throw new Error(`${type} has its own command${{ resume: `: hb task resume ${id} ${yours} --as <you>`, landing: `: hb task landed <id>... --on <branch> --commit <sha> ${yours} --as <coordinator>`, 'repair-owed': ': hb run --check <the hornbook-conflict run> --as <you> writes it', evidence: `: hb task evidence ${id} --file <path> --as <the coordinator, PO, owner or a delegate they recorded>`, 'role-change': `: edit the role fields in the task file and run hb task save ${id} --as <the coordinator, PO, owner or a delegate they recorded>` }[type] ?? ''}`);
     const actor = makeActor(opts, call.env);
     const fields = readJson(opts.file, 'file');
     const lost = ['grill', 'recheck', 'review'].includes(type) ? lostReview(type, fields) : null;
@@ -413,7 +414,10 @@ export default {
       };
       const conflicts = [];
       const incoming = [];
+      // A merge that still fails a check has one record per run: the one that is there stays, whoever records the run again (DH-3149).
+      const kept = (r) => r.type === 'repair-owed' && exists(r);
       for (const r of batch.receipts ?? []) {
+        if (kept(r)) continue;
         const recorded = [...matching(r), ...incoming.filter((x) => sameNode(x, r))];
         incoming.push(r);
         for (const x of recorded) {
@@ -490,8 +494,8 @@ export default {
       }
       for (const r of batch.receipts ?? []) {
         if (!BATCH_TYPES.has(r.type)) throw new Error(`record-batch does not write ${r.type} receipts`);
-        // A run's receipts are bound to the node that produced them; the run and verify receipts to the recorder.
-        const expected = r.type === 'run' || r.type === 'verify' ? actor.id : `archon:${r.run}:${r.node}`;
+        // A run's receipts are bound to the node that produced them; the run, verify and repair-owed receipts to the recorder.
+        const expected = ['run', 'verify', 'repair-owed'].includes(r.type) ? actor.id : `archon:${r.run}:${r.node}`;
         if (!r.run || !r.node || r.actor?.id !== expected) throw new Error(`${r.type} receipt for ${r.node ?? '?'} must name actor ${expected}`);
         const previous = earlier.findLast((x) => sameNode(x, r)) ?? exists(r);
         if (previous && !retry(previous, r)) continue;
@@ -720,7 +724,7 @@ export default {
     // A paused run of the task puts off the groom this route needs, so its cancel comes first (DH-2382).
     const paused = opts.full ? pausedRuns(journalRuns(mainCheckout())).get(id) ?? [] : [];
     const cancel = paused.map((run) => `run ${run} of ${id} is paused, and hb puts off every new start of ${id} while it stands; cancel it first (its commits stay on the task branch): hb run --cancel ${run} --as ${actor.id}; then `).join('');
-    print(opts, { id, ledger: res.commit, ...(paused.length && { pausedRuns: paused }) }, opts.full ? `Full route selected for ${id}; ${cancel}run hb run hornbook-groom --task ${id}, then hb deliver ${id} --as <coordinator>.` : STAGE[selectedStage] >= STAGE.IMPLEMENTING ? `Fast lane selected for ${id}; continue with hb deliver ${id} --as <coordinator>.` : `Fast lane selected for ${id}; after inspecting the task, the PO can run hb task ready ${id} --channel "<approval>" --as <po>.`);
+    print(opts, { id, ledger: res.commit, ...(paused.length && { pausedRuns: paused }) }, opts.full ? `Full route selected for ${id}; ${cancel}run hb run hornbook-groom --task ${id}, then hb deliver ${id} --as <coordinator>.` : STAGE[selectedStage] >= STAGE.IMPLEMENTING ? `Fast lane selected for ${id}; continue with hb deliver ${id} --as <coordinator>.` : `Fast lane selected for ${id}; ${LANE_QUESTION}: hb task fast-lane ${id} --full --as <coordinator>. After inspecting the task, the PO can run hb task ready ${id} --channel "<approval>" --as <po>.`);
   },
 
   'fast-lane-diff'(opts) {
@@ -742,7 +746,7 @@ export default {
     };
     if (opts.attest === undefined && opts.digest === undefined) {
       const { d, base, result } = inspect(load(opts));
-      return print(opts, { ...result, base, head: d.reviewedHead }, (x) => `Inspect git diff ${x.base} ${x.head} (${x.source.files} source files, ${x.source.lines} lines; ${x.support.files} support files, ${x.support.lines} lines); digest ${x.digest}.${x.supportOver ? ` The ${x.supportOver.replace('diff exceeds the', 'diff is over the')}; the support cap may be passed by an attestation with --reason "<why>", the source cap cannot.` : ''}${x.filesToOpen.length ? ` Open each of these files too, because a diff does not show what they look or sound like: ${x.filesToOpen.join(', ')}.` : ''} Attest only if no change affects schema, authentication, contracts or safety. After inspection, use hb task fast-lane-diff ${id} --attest eligible --digest ${x.digest}${x.supportOver ? ' --reason "<why>"' : ''} --as <coordinator-or-po>`);
+      return print(opts, { ...result, base, head: d.reviewedHead }, (x) => `Inspect git diff ${x.base} ${x.head} (${x.source.files} source files, ${x.source.lines} lines; ${x.support.files} support files, ${x.support.lines} lines); digest ${x.digest}.${x.supportOver ? ` The ${x.supportOver.replace('diff exceeds the', 'diff is over the')}; the support cap may be passed by an attestation with --reason "<why>", the source cap cannot.` : ''}${x.filesToOpen.length ? ` Open each of these files too, because a diff does not show what they look or sound like: ${x.filesToOpen.join(', ')}.` : ''} Attest ${LANE_LIMIT}. After inspection, use hb task fast-lane-diff ${id} --attest eligible --digest ${x.digest}${x.supportOver ? ' --reason "<why>"' : ''} --as <coordinator-or-po>`);
     }
     const actor = makeActor(opts, call.env);
     const res = write(opts, actor, (model) => {
@@ -920,7 +924,8 @@ export default {
     if (sha256(bytes) !== digest) throw new Error(`the list's sha256 is ${sha256(bytes)}, not the inspected ${digest}; inspect it again; nothing recorded`);
     const list = JSON.parse(bytes);
     if (list.run !== run || list.task !== id) throw new Error(`the list is of run ${list.run} for ${list.task}, not of run ${run} for ${id}; nothing recorded`);
-    const given = JSON.parse(opts.setAside ?? '{}');
+    // Each reason is cleaned after it is read, as a path in the JSON text could take its closing quote along.
+    const given = Object.fromEntries(Object.entries(JSON.parse(opts.setAside ?? '{}')).map(([fault, reason]) => [fault, typeof reason === 'string' ? scrub(reason) : reason]));
     const { verdict, findings, dispositions } = tryoutDecision(list, given);
     const node = `${run}:refute`;
     const reviewer = { kind: 'workflow-node', id: `archon:${node}`, host: opts.nodeHost ?? 'unknown', model: opts.nodeModel ?? 'unknown', session: node };
@@ -1037,7 +1042,7 @@ export default {
 
   'groom-hold'(opts) {
     const id = opts._[0];
-    const reason = typeof opts.reason === 'string' ? scrub(opts.reason).replace(/\s+/g, ' ').trim() : '';
+    const reason = typeof opts.reason === 'string' ? opts.reason.replace(/\s+/g, ' ').trim() : '';
     if (!id || !reason) throw new Error('usage: groom-hold <id> --reason "<why>" [--clear] --as <coordinator or PO>');
     const cleared = !!opts.clear;
     const actor = makeActor(opts, call.env);

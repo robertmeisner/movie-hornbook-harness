@@ -18,7 +18,9 @@ const gitContext = { GIT_DIR: undefined, GIT_COMMON_DIR: undefined, GIT_WORK_TRE
 
 // DH-2300: while one task-script call runs (open in begin(), close in end()), each read-only remote-settings question
 // below is asked once per folder and exact arguments; every other git command, transfers included, runs every time.
-// A remote changed by another process during the call takes effect from the next call.
+// A remote changed by another process during the call takes effect from the next call. hb does the same while it checks one
+// hb task command, and hands its answers to the script it then runs in its own process (remoteAnswers, DH-3186): the key and
+// the { ok, status, out, err } of an answer are therefore shared with the scripts of other releases.
 const REMEMBERED = new RegExp(`^(?:${[
   'rev-parse\0--show-toplevel\0--absolute-git-dir',
   'rev-parse\0--path-format=absolute\0--git-path\0config',
@@ -29,15 +31,17 @@ const REMEMBERED = new RegExp(`^(?:${[
   'config\0--file\0[^\0]+\0--no-includes\0--null\0--get-all\0core\\.worktree',
   'config\0--null\0--get-regexp\0\\^remote\\\\\\.[^\0]+',
   'remote\0get-url\0--all(?:\0--push)?\0[^\0]+',
+  'remote\0get-url\0origin',
 ].join('|')})$`);
 let memo = null;
-export const openRemoteMemo = () => { memo = new Map(); };
+export const openRemoteMemo = (answers) => { memo = new Map(answers); };
+export const remoteAnswers = () => [...memo ?? []];
 // Called right after the call adds a worktree or writes a remote's URL, a url.* rewrite or core.worktree.
 export const forgetRemoteMemo = () => { memo?.clear(); };
 // A failed transfer may be retried within the call (a lost race or connection): the retry checks the route afresh.
 const settled = (res) => { if (!res?.ok) forgetRemoteMemo(); return res; };
 export const closeRemoteMemo = () => { memo = null; };
-const ask = (git) => (cwd, args, options) => {
+export const remembered = (git) => (cwd, args, options) => {
   const key = memo && REMEMBERED.test(args.join('\0')) && JSON.stringify([cwd, args, Boolean(options?.bytes), Boolean(options?.raw)]);
   if (!key) return git(cwd, args, options);
   if (!memo.has(key)) memo.set(key, git(cwd, args, options));
@@ -199,7 +203,7 @@ function manifestRoute(dir) {
 // Linked worktrees share the primary checkout's manifest. Their own manifest can be part of a proposed change; when it
 // names a private route the primary does not use, writes are refused while reads go on the primary's route (DH-2224).
 export function workflowConfig(project, run) {
-  const git = ask(run);
+  const git = remembered(run);
   const options = { allowFail: true, raw: true, env: { ...quietRouteTrace, ...gitContext } };
   const dir = real(project) ?? path.resolve(project);
   const ancestors = [dir, ...parents(dir)];
@@ -436,10 +440,10 @@ function endpoint(cwd, url, git, alias) {
   }
   try {
     const fileUrl = /^file:\/\//i.test(url);
-    // Git file transports differ in their handling of URL escaping. Accept a literal local path or an unescaped file URL.
+    // Git file transports differ in their handling of URL escaping. Accept a literal local path or a file URL that holds the literal path.
     if (url.startsWith('~') || url.split(/[\\/]/).includes('..') || (fileUrl && /[%?#]/.test(url))) throw new Error();
     let target = fileUrl ? fileURLToPath(url) : url;
-    if (fileUrl && pathToFileURL(target).href !== url) throw new Error();
+    if (fileUrl && decodeURI(pathToFileURL(target).href) !== url) throw new Error();
     if (!path.isAbsolute(target)) {
       const top = git(cwd, ['rev-parse', '--show-toplevel'], { allowFail: true, bytes: true });
       if (!top.ok) throw new Error();
@@ -521,7 +525,7 @@ function withoutRunView(primary, git, env) {
 export function resolveWorkflowRoute(project, { primary, checkout, alias }, git, env = process.env) {
   if (alias === 'origin') return boundRoute(originRoute);
   const direct = withoutRunView(primary, git, env);
-  const routeGit = ask((cwd, args, options) => git(cwd, args, { ...options, env: { ...quietRouteTrace, ...direct, ...options?.env } }));
+  const routeGit = remembered((cwd, args, options) => git(cwd, args, { ...options, env: { ...quietRouteTrace, ...direct, ...options?.env } }));
   const verify = (cwd) => {
     const endpoints = new Map();
     const resolve = (url, name) => {

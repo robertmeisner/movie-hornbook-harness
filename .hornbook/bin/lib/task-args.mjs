@@ -9,7 +9,7 @@ export function parseTaskArgs(argv, older) {
   return opts._[0] === 'goals' ? parse(argv, { answer: [], addTo: [] }, older) : opts;
 }
 
-const SWITCHES = new Set(['json', 'noFetch', 'adopt', 'regrill', 'decline', 'dryRun', 'judge', 'short', 'help', 'full', 'noPush', 'clear', 'closed', 'all', 'related', 'drift', 'unlessHeld', 'yes', 'sameTree', 'prospective', 'preflight']);
+const SWITCHES = new Set(['json', 'noFetch', 'adopt', 'regrill', 'decline', 'dryRun', 'judge', 'short', 'help', 'full', 'noPush', 'clear', 'closed', 'all', 'related', 'drift', 'unlessHeld', 'yes', 'sameTree', 'prospective', 'preflight', 'takeBack']);
 
 // The options as they were typed, for checkTaskArgs; a symbol, so code that lists the keys of opts does not meet it.
 const TYPED = Symbol('typed');
@@ -45,7 +45,7 @@ function parse(argv, lists, older = false) {
 // options, and a usage line where the command has one for a wrong word. A command that gets a new option names it here.
 const ANY = Infinity;
 const DECIDED = 'person words summary source';
-const READS = {
+export const READS = {
   // setup
   docs: [1, 'commit'], init: [0, 'prefix initialPrefix adopt'], 'role-default': [ANY, `clear channel ${DECIDED}`],
   retarget: [ANY, 'from to expectLedger confirm reason'],
@@ -67,7 +67,7 @@ const READS = {
   // delivery
   claim: [1, 'on'], next: [0, 'parallel economyPlaces'], heartbeat: [1, ''], release: [1, 'reason'], refresh: [1, 'drift noPush'],
   direct: [ANY, 'range from implementer checks channel repo branch preflight', 'direct <id> --range <base>..<head> --implementer <actor> --checks <file> --channel "<words>" | direct --preflight <id>...'],
-  'land-yes': [ANY, ''], landed: [ANY, 'on commit pr channel sameTree'], pause: [1, 'reason role'], resume: [1, `channel role ${DECIDED}`], 'start-hold': [1, 'reason until clear'], 'still-waits': [1, 'reason'], 'accept-upgrade': [0, 'file'],
+  'land-yes': [ANY, 'takeBack reason'], landed: [ANY, 'on commit pr channel sameTree'], pause: [1, 'reason role'], resume: [1, `channel role ${DECIDED}`], 'start-hold': [1, 'reason until clear'], 'still-waits': [1, 'reason'], 'accept-upgrade': [0, 'file'],
   'integration-fence': [0, 'base attempt'], 'integration-check': [1, 'base head batch'], evidence: [1, 'file show'],
   // closing
   close: [ANY, 'kind reason of'], reopen: [ANY, 'channel'], accept: [1, `batch expectVersion expectVerify expectIntegrated channel scope residuals ${DECIDED}`],
@@ -83,7 +83,38 @@ const READS = {
   'decision record': [0, 'title status task supersedes partlySupersedes replaces context decision consequences'], 'decision list': [0, ''], 'decision show': [1, ''],
   goals: [ANY, 'answer addTo'], 'goals show': [0, ''], 'goals review': [0, 'answer addTo'],
 };
+// The options every command reads.
 const EVERY = ['as', 'json', 'dryRun', 'noFetch', 'ref', 'now', 'out', 'session', 'model', 'host', 'kind', 'help'];
+
+const names = (...lists) => new Set(lists.flatMap((list) => list.split(', ').flatMap((entry) => {
+  const [cmd, keys] = entry.includes(': ') ? entry.split(': ') : ['', entry];
+  return keys.split(' ').map((key) => (cmd ? `${cmd} ${key}` : key));
+})));
+// Each option above is sorted by what it holds (DH-3178). A text somebody types is cleaned before hb compares or saves it
+// (cleanTyped in task.mjs); an exact value is kept as it was given: an id, a commit, a digest, a date, a file, a setting, a
+// person's own words. `<command>: <option>` sorts the option of one command and goes before the option's name alone. An
+// option whose name says little about what it holds is sorted for its command only, so that a new command sorts its own.
+const TEXTS = names('reason channel summary source description scope residuals',
+  'optimise: option effect evidence rule, decision: title replaces, answer: decision, interpret: answer done, goals: answer');
+const EXACT = names('commit prefix initialPrefix from to expectLedger confirm minRelease strings trustedSource trustedDestination integration manifest stage claim',
+  'po owner coordinator implementer delegate person words authorization role date batch sourceTask priority ordinal run events task file apply expectVersion',
+  'subject proposal digest artifacts image head covered node nodeHost nodeModel dependency on parallel economyPlaces range checks repo branch pr until base attempt',
+  'expectVerify expectIntegrated status counts since actor expectNext supersedes partlySupersedes addTo ref now out session model host kind as',
+  // Files that hold a text, the question an answer belongs to, and the number of one.
+  'improvement: body, decision: context decision consequences, interpret: question criterion widenScope, answer: question',
+  'record: example, jev-check: for, fast-lane: attest, fast-lane-diff: attest, confirm-recheck: target, evidence: show, close: of, lesson: answers',
+  // Cleaned by the command itself, which saves a private address as <email> (improvement) or reads JSON first (confirm-tryout).
+  'improvement: title cause, confirm-tryout: setAside');
+
+// Whether this option of the command holds a text somebody typed.
+export const isTypedText = (cmd, key) => TEXTS.has(`${cmd} ${key}`) || (TEXTS.has(key) && !EXACT.has(`${cmd} ${key}`));
+
+// The options no list sorts, as `<command> --<option>`: none, or the next text reaches the ledger uncleaned.
+export function unsortedOptions(reads = READS) {
+  const sorted = (cmd, key) => SWITCHES.has(key) || [TEXTS, EXACT].some((set) => set.has(key) || set.has(`${cmd} ${key}`));
+  return Object.entries(reads).flatMap(([name, [, own]]) => [...own.split(' ').filter(Boolean), ...EVERY]
+    .filter((key) => !sorted(name.split(' ')[0], key)).map((key) => `${name} ${flags([key])}`));
+}
 
 const flags = (keys) => keys.map((key) => `--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`).join(', ');
 
@@ -95,13 +126,16 @@ function wayOn(name, most, words) {
   return most === 1 && words.every((word) => TASK_ID.test(word)) ? `; run hb task ${name} once for each task` : '';
 }
 
+// evidence keeps its files with every task named (DH-3186); it lists and prints those of one.
+const severalTasks = (cmd, opts) => cmd === 'evidence' && opts[TYPED].some((o) => o.key === 'file');
+
 // Refuses the first option or word the command does not read. A name that is no command has no row and is left to its caller.
 export function checkTaskArgs(opts) {
   const [cmd, sub] = opts._;
   const group = Object.hasOwn(READS, `${cmd} ${sub}`);
   const name = group ? `${cmd} ${sub}` : cmd;
   if (!Object.hasOwn(READS, name ?? '')) return;
-  const [most, own, usage] = READS[name];
+  const [limit, own, usage] = READS[name];
   const keys = own.split(' ').filter(Boolean);
   const refuse = (text) => { throw new Error(`${text}; nothing was written${usage ? `; usage: ${usage}` : ''}`); };
   for (const o of opts[TYPED]) {
@@ -112,6 +146,7 @@ export function checkTaskArgs(opts) {
     if (cmd === 'retarget' && o.missingValue) refuse(`${o.name} needs a value before the next option`);
   }
   const words = opts._.slice(group ? 2 : 1);
+  const most = severalTasks(name, opts) ? ANY : limit;
   if (words.length > most) refuse(`${name} takes ${['no word', 'one word', 'two words'][most]} after its name, so it does not read ${words.slice(most).join(' ')}${wayOn(name, most, words)}`);
 }
 
@@ -133,10 +168,11 @@ export function asksHelp(args) {
 // Refuses a missing task id, and one in the wrong case with the command that works, before a task is read (DH-3065). A
 // batch names its tasks in its file. `right` gives the id as the project writes it (rightId in nearest.mjs), or null;
 // `typed` are all words after hb task, so that the corrected command keeps every option (DH-3072).
-export function checkTaskId([cmd, id], opts, right, typed) {
+export function checkTaskId([cmd, id, ...more], opts, right, typed) {
   if (id === undefined && opts.batch === undefined && FIRST_ID.has(cmd)) throw new Error(`${cmd} needs a task id: hb task ${cmd} <id>; hb task list shows the ids`);
   const ids = {};
   if (Object.hasOwn(READS, cmd) && READS[cmd][0] === 1) ids[1] = right(id);
+  if (severalTasks(cmd, opts)) more.forEach((other, i) => { ids[i + 2] = right(other); });
   if (Object.hasOwn(TASK_OPTION, cmd)) ids[TASK_OPTION[cmd]] = right(opts[TASK_OPTION[cmd]]);
   const wrong = Object.entries(ids).filter(([, as]) => as);
   if (wrong.length) throw new Error(`${writesIds(wrong.map(([, as]) => as))}; run ${retypeTask(opts, typed, Object.fromEntries(wrong))}`);

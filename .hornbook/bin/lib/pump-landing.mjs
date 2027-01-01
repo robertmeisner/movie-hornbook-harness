@@ -8,6 +8,26 @@ import { git } from './ledger.mjs';
 import { statePath } from './names.mjs';
 import { workflowConfig } from './remotes.mjs';
 
+// DH-3133: the open lane (src/lane.mjs) in the state folder of `main`, the main checkout, that holds this task at this
+// reviewed commit, or null. A lane file that is there and cannot be read throws.
+export function laneHolding(main, id, reviewedHead) {
+  let text;
+  try { text = fs.readFileSync(path.join(statePath(main, 'integration/lane'), 'current.json'), 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  }
+  const lane = JSON.parse(text);
+  return [...lane.steps, ...(lane.contained ?? [])].some((s) => s.task === id && s.reviewedHead === reviewedHead) ? lane : null;
+}
+
+export const reachedOrigin = (lane) => !!(lane.pushed || lane.partial || lane.recorded);
+// A lane the pump prepared after each yes. Its landing step reads the yes again only to see whether it was taken back.
+export const ordinaryPumpLane = (lane) => lane.preparedBy === 'pump' && !lane.beforeYes && !reachedOrigin(lane);
+
+// What becomes of an ordinary pump lane whose yes was taken back (DH-3170): a running pump settles it alone; the two lane
+// commands are for a person without one. `yes` is the command that gives the yes again; `lane` is named while its check may run.
+export const takenBackWays = (yes, lane) => `a running hb pump --land drops ${lane ? `lane ${lane}` : 'this lane'} ${lane ? 'by itself once its check has ended' : 'by itself'} and lands the other tasks; the task itself lands after a new yes or, when it was sent back, like any task after its next review; a new yes given before the drop still lands this lane without a second check, with hb lane land when the pump was started again meanwhile: ${yes}; where no pump runs, hb lane land --as <coordinator> lands this lane after that yes without a second check, or hb lane drop${lane ? ', once no check runs,' : ''} removes it for the other tasks`;
+
 const real = (dir) => fs.realpathSync(dir);
 
 // A pid that answers signal 0 is live; EPERM means it lives under another user.

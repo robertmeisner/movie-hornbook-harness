@@ -40,7 +40,12 @@ export function checkVoiceGuide(skills) {
   assert.ok(readFileSync(join(skills, guide), 'utf8').trim(), guide)
 }
 
-export function verifyBuild(dir, release, hb) {
+function checkClient(base, commit) {
+  assert.equal(commit, base.commit,
+    `Hornbook CLI ${commit} does not match installed Hornbook ${base.version} (${base.commit}). Check out that tag before running workflows.`)
+}
+
+export function verifyBuild(dir, release, hb, client) {
   const bases = json(join(dir, 'harness.lock.json')).bases
   // Hornbook publishes a version as 0.12.N and as v0.12.N. The commit below decides.
   const number = tag => tag?.replace(/^v/, '')
@@ -48,6 +53,7 @@ export function verifyBuild(dir, release, hb) {
     assert.equal(number(bases[ref]?.tag), number(tag), 'Unexpected tag for ' + ref)
     assert.equal(bases[ref].commit, commit, 'Unexpected commit for ' + ref)
   }
+  checkClient(bases[hb.ref], client)
   checkVoiceGuide(join(dir, 'skills'))
   const core = join(dir, 'claude/hb-core')
   checkPolicy(readFileSync(join(core, 'policy.md'), 'utf8'), json(join(core, 'policy-core-parts.json')))
@@ -98,6 +104,7 @@ export function readmeSteps(readme) {
     setup: find(/Follow the “(Setup files to save)” commands in order/),
     save: ['git commit -m "Set up Movie Harness"', 'git push origin HEAD:main'].map(typed),
     check: find(/^5\. Run `(hb doctor --all)` to check the setup/m),
+    version: typed('hb --version'),
     result: typed('drift none')
   }
 }
@@ -109,8 +116,7 @@ export function checkRoute(run, commands, expected) {
 }
 
 // No assistant is installed or signed in where this runs.
-function followReadme(cwd, env, release) {
-  const steps = readmeSteps(readFileSync(join(root, 'README.md'), 'utf8'))
+function followReadme(cwd, env, release, steps, baseRef) {
   const film = join(cwd, 'my-film')
   mkdirSync(film)
   // Shows progress at once and the whole output: nobody here can repeat a failure on a Mac. A command that hangs
@@ -166,6 +172,9 @@ function followReadme(cwd, env, release) {
   assert.ok(type(steps.check).includes(steps.result), steps.check + ' does not say ' + steps.result)
   const { bases } = json(join(film, 'hornbook.lock.json'))
   assert.deepEqual([bases[steps.profile].tag, bases[steps.profile].commit], [release.tag, release.commit])
+  const base = bases[baseRef]
+  checkClient(base, steps.commit)
+  assert.ok(type(steps.version).includes(`hb ${base.version} revision ${base.commit}`), 'Check the Hornbook CLI against the film lock')
   for (const folder of ['.agents/skills/film-framework', '.archon/workflows/hornbook', '.hornbook/releases']) {
     assert.ok(type(remote + folder + '/'), folder + ' was not pushed')
   }
@@ -245,11 +254,12 @@ async function checkRelease() {
     const cli = join(cwd, 'builder/bin/hb.mjs')
     const result = execFileSync(process.execPath, [cli, 'build', '--json'], { cwd: film, env, encoding: 'utf8' })
     const { dir } = JSON.parse(result)
-    verifyBuild(dir, release, hb)
+    const steps = readmeSteps(readFileSync(join(root, 'README.md'), 'utf8'))
+    verifyBuild(dir, release, hb, steps.commit)
     checkProjectSpace(dir, film, cli, undefined, env)
     rehearse(dir)
     console.log('Verified Movie Harness', tag, commit, 'with Hornbook', hb.tag, hb.commit)
-    followReadme(cwd, env, release)
+    followReadme(cwd, env, release, steps, hb.ref)
   } finally {
     await removeFolder(cwd)
   }

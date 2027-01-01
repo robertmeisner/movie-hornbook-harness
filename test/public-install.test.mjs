@@ -1,7 +1,8 @@
 import test from 'node:test'
 import { execSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { rules } from './check-movie-policy.mjs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { checkVoiceGuide, checkRoute, beforeTag, readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
@@ -32,16 +33,34 @@ test('the film check refuses the wrong release or builder before running the sam
   const hb = { ref: 'base', tag: '0.12.1', commit: 'b'.repeat(40) }
   const save = bases => writeFileSync(join(dir, 'harness.lock.json'), JSON.stringify({ bases }))
   save({ movie: { ...film, tag: 'v0.3.2' }, base: hb })
-  assert.throws(() => verifyBuild(dir, film, hb), /Unexpected tag for movie/)
+  assert.throws(() => verifyBuild(dir, film, hb, hb.commit), /Unexpected tag for movie/)
   save({ movie: { ...film, commit: 'c'.repeat(40) }, base: hb })
-  assert.throws(() => verifyBuild(dir, film, hb), /Unexpected commit for movie/)
+  assert.throws(() => verifyBuild(dir, film, hb, hb.commit), /Unexpected commit for movie/)
   save({ movie: film, base: { ...hb, commit: 'd'.repeat(40) } })
-  assert.throws(() => verifyBuild(dir, film, hb), /Unexpected commit for base/)
+  assert.throws(() => verifyBuild(dir, film, hb, hb.commit), /Unexpected commit for base/)
   // The version passes under its other tag name, so only the missing files of this empty build stop the check.
   save({ movie: film, base: { ...hb, tag: 'v0.12.1' } })
-  assert.throws(() => verifyBuild(dir, film, hb), /ENOENT/)
+  assert.throws(() => verifyBuild(dir, film, hb, hb.commit), /ENOENT/)
   save({ movie: film })
-  assert.throws(() => verifyBuild(dir, film, hb), /Unexpected tag for base/)
+  assert.throws(() => verifyBuild(dir, film, hb, hb.commit), /Unexpected tag for base/)
+  const installed = { ref: 'base', tag: 'v0.12.900', version: '0.12.900', commit: 'd523ca31488b6104e2132e68e7c856f5c2c8623f' }
+  save({ movie: film, base: installed })
+  const put = (path, text) => {
+    mkdirSync(join(dir, path, '..'), { recursive: true })
+    writeFileSync(join(dir, path), text)
+  }
+  const text = rules.join('\n')
+  put('claude/hb-core/policy.md', text)
+  put('claude/hb-core/policy-core-parts.json', JSON.stringify({ omitted: 0, text }))
+  for (const skill of ['audio-production', 'edit-and-conform', 'independent-review', 'release-delivery']) {
+    put('skills/' + skill + '/SKILL.md', readFileSync(new URL('../harness/video-creator/skills/' + skill + '/SKILL.md', import.meta.url)))
+  }
+  for (const path of ['skills/audio-production/references/voice-and-captions.md', 'skills/film-framework/first-session.md',
+    'skills/software-recording/SKILL.md', 'archon/hornbook/film-output-review/font.mjs',
+    'archon/hornbook/film-output-review/frames.mjs', 'archon/hornbook/film-verify.mjs']) put(path, 'present')
+  verifyBuild(dir, film, installed, installed.commit)
+  assert.throws(() => verifyBuild(dir, film, installed, '1c912882114549977391eedd552a95bb5d173ad0'),
+    /Hornbook CLI.*installed.*0\.12\.900/)
 })
 
 test('the check of a published version takes its steps from README.md', () => {

@@ -14,8 +14,8 @@ import { lastGroomSplit } from '../lib/split.mjs';
 import { endedStore } from '../lib/brief-ended.mjs';
 import { buildSplits, splitText } from '../lib/build-split.mjs';
 import { gapText, landingGaps, landingLists, unknownText } from '../lib/landing-gap.mjs';
-import { CLOSED, admissionSetting, countedReceipts, effectiveRoles, ended, historyFetchText, keepQuotesSetting, liveBranch, makeActor, matchesResponsibility, noOwner, projectOwner, pumpConfirmSetting, quotesForm, repairDue, repairNext, roleDefaults, taskDecisions, continuingVersions, withOwner, dependencyWaits } from '../lib/state.mjs';
-import { APART, CHANNEL_SUMMARY, COMBINE, DEFAULT, NAMES, OWNER_QUESTION, RECORDING, ROLES, firstTask, nextStep, ownerLines, resumePerson, resumersText, startHoldLine, takeoverLines, unsettledLines, wordsForm } from '../lib/next-step.mjs';
+import { CLOSED, admissionSetting, countedReceipts, effectiveRoles, ended, failedMergeText, historyFetchText, keepQuotesSetting, liveBranch, makeActor, matchesResponsibility, noOwner, projectOwner, pumpConfirmSetting, quotesForm, repairDue, repairNext, roleDefaults, taskDecisions, continuingVersions, withOwner, dependencyWaits } from '../lib/state.mjs';
+import { APART, CHANNEL_SUMMARY, COMBINE, DEFAULT, LANE_QUESTION, NAMES, OWNER_QUESTION, RECORDING, ROLES, firstTask, nextStep, ownerLines, resumePerson, resumersText, startHoldLine, takeoverLines, unsettledLines, wordsForm } from '../lib/next-step.mjs';
 import { acceptedChangeOf, decisionOf } from '../lib/acceptance.mjs';
 import { manifestName, statePath } from '../lib/names.mjs';
 import { branchMismatches, cache, call, callerGroups, callerOf, checksNoneDeclaration, fastLaneProposalOf, harness, hasGoalFit, idOrder, load, loadLocal, mismatchText, openTasks, out, ownerHolder, print, resumeOwners, shareLine, sizeOf, stepView, task, acceptanceCheck, acceptanceWait } from '../task.mjs';
@@ -153,9 +153,16 @@ function nextAction(model, t, d, wait) {
     return d.claim ? `run: hb run hornbook-task --task ${id} --as ${d.claim.actor.id}` : `claim: hb task claim ${id} --as <you> (finished work kept)`;
   }
   if (d.stage === 'REVIEW') {
-    // A claimed task owing only repair evidence for accepted findings gets its repair build (DH-1705).
-    if (d.claim && repairDue(d)) return `repair: hb run hornbook-task --task ${id} --as ${d.claim.actor.id}`;
-    if (!d.claim && repairNext(d)) return `claim: hb task claim ${id} --as <you> (accepted findings to repair)`;
+    // A claimed task owing only repair evidence for accepted findings, or a build of a merge that still fails a check, gets
+    // its repair build (DH-1705, DH-3149).
+    if (d.claim && repairDue(d)) {
+      const build = `hb run hornbook-task --task ${id} --as ${d.claim.actor.id}`, later = d.repairOwed?.build;
+      if (!later) return `repair: ${build}`;
+      // What a build of the merge left behind is said with the command, and a delivery to try again before it (DH-3161).
+      const history = failedMergeText(d.repairOwed);
+      return later.retry ? `repair: ${history}; if that is refused too, ${build}` : `repair: ${build} (${history})`;
+    }
+    if (!d.claim && repairNext(d)) return `claim: hb task claim ${id} --as <you> (${d.repairOwed ? failedMergeText(d.repairOwed) : 'accepted findings to repair'})`;
     // Findings kept over a change of hands were weighed already: they wait for the build and its review (DH-3060).
     if (d.open.code.length || d.open.owed.some((f) => !f.kept)) return `adjudicate: hb run hornbook-adjudicate --task ${id} --subject code --as <coordinator>`;
     return `review: ${d.gates.find((g) => g.into === 'VERIFY')?.reasons[0] ?? 'review the task branch'}`;
@@ -277,7 +284,7 @@ function briefDecisions(model, ordered, waits = new Map()) {
     const decisions = taskDecisions(model, t, d).filter((x) => !(x.kind === 'po-approval' && (d.condition === 'PAUSED' || split)) && !(x.kind === 'acceptance' && waits.has(t.id)));
     // DH-2401: the pump grooms no task at REFINING with an eligible, unanswered fast-lane offer; it waits on the coordinator.
     if (call && d.stage === 'REFINING' && fastLaneProposalOf(model, t, d, laneOf(t), laneOf(t).enabled && declared())?.eligible) {
-      decisions.push({ task: t.id, kind: 'fast-lane', text: `inspect the fast-lane offer, then accept it with hb task fast-lane ${t.id} --attest observable --as <coordinator> or take the full route with hb task fast-lane ${t.id} --full --as <coordinator>` });
+      decisions.push({ task: t.id, kind: 'fast-lane', text: `inspect the fast-lane offer; ${LANE_QUESTION}; accept it with hb task fast-lane ${t.id} --attest observable --as <coordinator> or take the full route with hb task fast-lane ${t.id} --full --as <coordinator>` });
     }
     return split ? [...decisions, { task: t.id, kind: 'split', run: split.run, count: split.count,
       text: `split into its ${split.count} children with hb task split ${t.id} --run ${split.run} --as <coordinator>` }] : decisions;
@@ -654,7 +661,7 @@ export default {
       // Read from the model: a stored task holds neither its parent nor its children.
       const children = (model.children.get(t.id) ?? []).map((id) => ({ id, stage: model.derived(id).stage }));
       return { id: t.id, title: t.meta.title, stage: d.stage, condition: d.condition, priority: priorityOf(t), regrill: d.regrill ?? null, declined: d.declined ?? null, ordinal: t.meta.ordinal ?? null, claimant: d.claim?.actor.id ?? null, coordinator: d.roles?.coordinator?.holder || null,
-        labels: [].concat(t.meta.labels ?? []), parent: model.parents.get(t.id) ?? null, parent_task_id: String(t.meta.parent_task_id ?? '').trim() || null, dependencies: [].concat(t.meta.dependencies ?? []), references: [].concat(t.meta.references ?? []), children: children.map((c) => c.id), goalFit: hasGoalFit(model, t.id, ownGoalFit), ...(d.stage === 'IDEA' && { notes: (t.sections.notes.match(/^- \d{4}-\d{2}-\d{2}\b/gm) ?? []).length }), ...(d.historyFetch && { historyFetch: d.historyFetch }), groomHold: d.groomHold ?? null, startHold: d.startHold ?? null, ...(d.stage === 'VERIFY' && { reviewedHead: d.reviewedHead ?? null, landYes: d.landYes ?? null }), stageSince: d.stageSince ?? null, paused: d.paused ?? null, depth, done: children.filter((c) => c.stage === 'DONE').length, ...(d.route && { route: d.route }) };
+        labels: [].concat(t.meta.labels ?? []), parent: model.parents.get(t.id) ?? null, parent_task_id: String(t.meta.parent_task_id ?? '').trim() || null, dependencies: [].concat(t.meta.dependencies ?? []), references: [].concat(t.meta.references ?? []), children: children.map((c) => c.id), goalFit: hasGoalFit(model, t.id, ownGoalFit), ...(d.stage === 'IDEA' && { notes: (t.sections.notes.match(/^- \d{4}-\d{2}-\d{2}\b/gm) ?? []).length }), ...(d.historyFetch && { historyFetch: d.historyFetch }), groomHold: d.groomHold ?? null, startHold: d.startHold ?? null, ...(d.stage === 'VERIFY' && { reviewedHead: d.reviewedHead ?? null, landYes: d.landYes ?? null, landYesTakenBack: d.landYesTakenBack ?? null }), stageSince: d.stageSince ?? null, paused: d.paused ?? null, depth, done: children.filter((c) => c.stage === 'DONE').length, ...(d.route && { route: d.route }) };
     };
     // Without --status: top-level tasks by ordinal, each parent followed by its children. With it: leaf tasks only, flat.
     const tree = (t, depth) => [row(t, depth), ...(model.children.get(t.id) ?? []).flatMap((c) => tree(model.tasks.get(c), depth + 1))];

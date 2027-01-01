@@ -8,11 +8,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { maskValue, privateEmails } from './lib/private-email.mjs';
+import { scrub } from './lib/jev.mjs';
 import { appendNote, SECTIONS, parseTask, renderTask, setField, sha256, shellArg, sizeWord, stamp, stringifyYaml, taskFileName, taskSize, BUILD_MODEL } from './lib/format.mjs';
 import { BRANCH, RECOVERY, assertCheckoutFree, assertCheckoutRoute, casWrite, checkoutHead, clearRefs, dirtyFiles, fetchFailure, fetchLedger, git, ledgerPath, pointReader, readLedger, redactionOf, refs, setGitEnv, setRefNotice, staleRefs, syncCheckout, tip } from './lib/ledger.mjs';
 import { commonDir, isId, lastFetch, openCache, readAnswers } from './lib/cache.mjs';
 import { byOrdinal, expectedChildren, groomFailed, journalRuns, leaseOf, parallelSettings, pausedRuns, proposeSet, refinementLeft, refuse, runningGrooms, runningTasks } from './lib/groom.mjs';
-import { admissionSetting, asker, buildModel, confirmationDue, countedReceipts, delegated, dependencyWaits, effectiveRoles, handoverResumeOwner, holdsRole, keepQuotesSetting, projectOwner, roleHolder, deriveTask, ended, guardInput, liveBranch, makeActor, noOwner, ownerOf, quotesForm, quotesProblem, repairNext, snapshotFile, stageGuard, storedType, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
+import { admissionSetting, asker, buildModel, confirmationDue, countedReceipts, delegated, dependencyWaits, effectiveRoles, handoverResumeOwner, holdsRole, keepQuotesSetting, projectOwner, roleHolder, deriveTask, ended, failedMergeText, guardInput, landed, liveBranch, makeActor, noOwner, ownerOf, quotesForm, quotesProblem, repairNext, snapshotFile, stageGuard, storedType, validateReceipt, versionContinues, withOwner } from './lib/state.mjs';
 import { CHANNEL_SUMMARY, nextStep } from './lib/next-step.mjs';
 import { afterLandingWait, openCheck } from './lib/after-landing-wait.mjs';
 import { NO_CHECK } from './lib/no-checks.mjs';
@@ -21,7 +22,7 @@ import { noHarnessProject, NO_HARNESS_LINE } from './lib/no-harness.mjs';
 import { applyView, decisionOf, recordOf } from './lib/acceptance.mjs';
 import { assertStoreSeparate, lockName, manifestName, stateName, statePath, stateRel, sharedWorkflowFile, within } from './lib/names.mjs';
 import { stoppedContinuation } from './lib/continuation.mjs';
-import { checkTaskArgs, checkTaskId, parseTaskArgs, retypeTask, taskWritesWorkflowRefs } from './lib/task-args.mjs';
+import { checkTaskArgs, checkTaskId, isTypedText, parseTaskArgs, retypeTask, taskWritesWorkflowRefs } from './lib/task-args.mjs';
 import { closeRemoteMemo, guardWorkflowGitContext, guardWorkflowRemote, guardWorkflowWrite, openRemoteMemo, quietRouteTrace, resolveWorkflowRoute, workflowConfig } from './lib/remotes.mjs';
 import setupCommands from './commands/setup.mjs';
 import editingCommands from './commands/editing.mjs';
@@ -36,7 +37,7 @@ export { briefOf, delivered, numstatCounts } from './commands/reading.mjs';
 export { handedOverRoleValue, ownershipOverlap } from './commands/editing.mjs';
 
 // The review records workflow runs write: a private e-mail address in their text is masked, not refused (DH-2187).
-export const MASKED_TYPES = new Set(['draft', 'grill', 'review', 'recheck', 'adjudication', 'run', 'verify']);
+export const MASKED_TYPES = new Set(['draft', 'grill', 'review', 'recheck', 'adjudication', 'run', 'verify', 'repair-owed']);
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Says that this script can be loaded at once and answers hb's reads in hb's own process (src/task-reads.mjs, DH-2829).
 export const IN_PROCESS_READS = 1;
@@ -437,8 +438,19 @@ export function write(opts, actor, prepare, saved, fetched) {
     for (const id of [...touched]) for (const m of [model, after]) for (let p = m.parents.get(id); p; p = m.parents.get(p)) touched.add(p);
     // The guard compares dependents and their ancestors too; each of those whose stage moves gets its copy as well.
     // The status field is not part of a task's version, so the copies written below do not change what it compares.
+    // It reads the stages before the stale copies below do: in a circle of dependencies the task read first decides what the
+    // others read, so a read of `after` alone would look like a move that this write makes.
     const input = guardInput(model, after, changes);
     for (const id of input.ids) if (input.before.get(id) !== input.after.get(id)) touched.add(id);
+    // An open copy of a task that has landed, or of its parent, may come from an older release that let a dependency hold it
+    // back (DH-3136). The names of the receipts tell the few that can have landed, and a parent, which has none of its own,
+    // is looked at when the copies of all its children say so; every other copy stays as it is, also in a shallow clone,
+    // which may read another stage.
+    const settled = (t) => landed(t.meta.status) || ended(t.meta.status);
+    for (const t of after.tasks.values()) {
+      if (settled(t) || !(after.children.get(t.id)?.every((id) => settled(after.tasks.get(id))) || after.receipts.marks(t.id).some(([file]) => /-(?:verify|direct)-[^/]*$/.test(file)))) continue;
+      for (let id = t.id; id && landed(after.derived(id).stage); id = after.parents.get(id)) touched.add(id);
+    }
     // Each touched file gets its derived status, then its ticks and Final Summary record from its owner decision.
     const viewed = new Set();
     for (const id of touched) {
@@ -526,6 +538,28 @@ function refusePrivateEmails(files, model, after, changes) {
 }
 
 export const emailRefusal = (kind, field) => `refused: ${kind}${field ? `, ${field},` : ''} holds a private e-mail address; remove it, or write a public one such as name@example.com, and try again; nothing written`;
+
+// A text somebody typed, as hb compares and saves it (DH-3178): absolute paths, public addresses and secrets replaced. A
+// private address is refused first, because the cleaning would hide it.
+export function cleanText(text, kind, field) {
+  if (privateEmails(text).size) throw refuse(emailRefusal(kind, `field ${field}`));
+  return scrub(text);
+}
+
+// The commands whose words are a text: how many words go before it, and what it is. They are joined first, as a folder's
+// name may have a space. A lesson cleans its own words and names the part of the card they go to.
+const TEXT_WORDS = { new: [0, 'title'], 'goal-fit': [2, 'reason'], fixes: [2, 'finding'] };
+
+// Cleans every typed text of a command before it runs, in place: the one way in for the options and the words. The texts
+// inside a file or a JSON value are cleaned where they are read (accept --batch, confirm-tryout --set-aside).
+function cleanTyped(cmd, opts) {
+  const clean = (text, field) => (typeof text === 'string' ? cleanText(text, `hb task ${cmd}`, field) : text);
+  for (const [key, value] of Object.entries(opts)) {
+    if (isTypedText(cmd, key)) opts[key] = Array.isArray(value) ? value.map((text) => clean(text, key)) : clean(value, key);
+  }
+  const [before, field] = TEXT_WORDS[cmd] ?? [Infinity];
+  if (opts._.length > before) opts._ = [...opts._.slice(0, before), clean(opts._.slice(before).join(' '), field)];
+}
 
 // Where in a backlog file the matching text sits: a card's front-matter key or section, or a JSON file's field path.
 function emailField(f, c, holds) {
@@ -846,7 +880,7 @@ export function stepView(model, id, actor) {
     po: projection.po.holder, owner, coordinator: projection.coordinator.holder, appointmentOwner: actor && appointedFor(model, t, actor.id) ? owner : null, implementer: projection.implementer.holder, builderByHandover: !!projection.implementer.via[actor?.id], claimant: d.claim?.actor.id ?? null,
     // No role default and no task naming a po, owner or coordinator: the first setup has not happened (role-default's test).
     unroled: model.unroled ??= !Object.keys(model.defaults ?? {}).length && ![...model.tasks.values()].some((x) => x.meta.po || x.meta.owner || x.meta.coordinator),
-    waits: gate('IMPLEMENTING')?.reasons.find((r) => r.startsWith('dependency')) ?? null, openTask: d.open.task.length > 0, advice: d.advice?.length ?? 0, openCode: d.open.code.length > 0, takeOver: confirmationDue(d), repair: repairNext(d),
+    waits: gate('IMPLEMENTING')?.reasons.find((r) => r.startsWith('dependency')) ?? null, openTask: d.open.task.length > 0, advice: d.advice?.length ?? 0, openCode: d.open.code.length > 0, takeOver: confirmationDue(d), repair: repairNext(d), failedMerge: d.repairOwed ? failedMergeText(d.repairOwed) : null, undelivered: d.repairOwed?.build?.retry ? d.repairOwed.build.run : null,
     onlyPo: gate('READY')?.reasons.length === 1 && gate('READY').reasons[0] === NO_APPROVAL,
     goalFit: hasGoalFit(model, id), reviewNeed: gate('VERIFY')?.reasons[0] ?? null, batchBaseline: d.batchBaseline, taskHead: d.inputs.taskBranch ?? null, admission: admissionSetting(model).value, integration, route: model.route, version: d.version,
     verify: verify?.file ?? null, integrated: verify?.integrated ?? null, afterLanding: acceptanceWait(model, id, valid), peers, checksNone: d.stage === 'VERIFY' && !!checksNoneDeclaration(), form: quotesForm(model), nextReady, ...(['IDEA', 'REFINING'].includes(d.stage) && refiningFacts(model, t, d, gate('READY')?.reasons ?? [])), groomHold: d.groomHold, startHold: d.startHold, historyFetch: d.historyFetch, file: t.file ? `backlog/${t.file}` : null,
@@ -1136,10 +1170,11 @@ const HELP = `usage: task.mjs <command> [args]
                                        with the task, stage, ledger commit and matching held paths. Neither form reserves files or authorizes edits.
   paths <id> <path...> [--json]        replace only the paths of a groomed, READY or claimed task (coordinator or PO);
                                        one path-change receipt lets its grills, rechecks, READY approvals and claim keep counting
-  evidence <id> --file <path> [--file <path>...] | evidence <id> [--json] | evidence <id> --show <sha256>
+  evidence <id>... --file <path> [--file <path>...] | evidence <id> [--json] | evidence <id> --show <sha256>
                                        keep UTF-8 text files with the task (coordinator, PO, owner or a delegate; 256 KiB a file,
                                        1 MiB a call; no credential, absolute path or e-mail address) and print each reference
-                                       evidence/<id>/<sha256> for a decision's --channel; list them, or print one file's bytes;
+                                       evidence/<id>/<sha256> for a decision's --channel; with several tasks named, each keeps
+                                       the same files in one write, or none does; list one task's, or print one file's bytes;
                                        evidence is text only: hb deliverables protect keeps a picture
   groom [<id>] | who | history [<id> | --task <id>] [--actor A] | verify
   sizes [--json]                       read only: estimated and delivered size of each DONE task, from the last fetched ledger
@@ -1235,6 +1270,9 @@ const HELP = `usage: task.mjs <command> [args]
   land-yes <id>@<commit>...            the coordinator says that they read the reviewed change of each named task, so that
                                        hb pump --land may land it where pump.landAfterYes in hornbook.json is true; it counts
                                        for that commit only, accepts nothing and changes no gate
+  land-yes <id> --take-back --reason "<why>"
+                                       the coordinator takes that yes back when a doubt comes up: a landing hb pump --land prepared
+                                       is not pushed until land-yes <id>@<commit> gives the yes again
   fast-lane <id> --attest observable | --attest signs | --full
                                        coordinator or PO selects after inspecting criteria (observable), selects an eligible
                                        proposal under auto (signs), or returns to the full route
@@ -1294,6 +1332,7 @@ const HELP = `usage: task.mjs <command> [args]
   interpret <id> --run R --question Q (--criterion N --answer A [--criterion M --answer B ...] --widen-scope no | --done D) --as <po>
   pause <id> --reason R
     a pause is lifted only by a person; on a task whose po and owner are agents, its coordinator records the human owner's decision from the chat with hb task resume <id> --person human:<name> --words "..." (keepQuotes false: --summary "...") --source "..."
+    a doubt about a landing needs no pause: its coordinator runs hb task land-yes <id> --take-back --reason "<why>" and gives the yes again without a person
   resume <id> --channel C | scope-change <id> --reason R [--regrill]
   handover <task...|'*'> --authorization FILE --as <appointed-agent>
                                        '*' includes DONE and CLOSED. Explicit IDs and '*' need no confirmation.
@@ -1357,7 +1396,7 @@ const EXAMPLES = {
   lesson: 'hb task lesson "the groom run timed out on a 30k task" --task APP-3 --as claude:coordinator',
   'path-ownership': 'hb task path-ownership APP-3 art/a.csv book/p.txt --prospective --json',
   findings: 'hb task findings APP-3 --subject task --json',
-  evidence: 'hb task evidence APP-3 --file rerun.log --as claude:coordinator (then cite evidence/APP-3/<sha256> in --channel)',
+  evidence: 'hb task evidence APP-3 --file rerun.log --as claude:coordinator (then cite evidence/APP-3/<sha256> in --channel); for several tasks: hb task evidence APP-3 APP-4 --file rerun.log --as claude:coordinator',
 };
 
 // The usage lines of one command (its line and the indented lines under it) with its example; null when HELP has none.
@@ -1380,12 +1419,13 @@ function helpOf(sub) {
 // Starts a call: options give the project, the environment, the working directory and optional writers.
 // outside: nothing names the project; it is only the folder the script was started in.
 // live: the tasks of the project's runs that have not ended, which hb passes in-process for direct; never read from the environment.
-function begin({ project, env = process.env, cwd = process.cwd(), stdout, stderr, notice, live, keepModel, batch, outside } = {}) {
+// answers: what hb just asked Git about this checkout and its remotes (remoteAnswers in lib/remotes.mjs), in-process only too.
+function begin({ project, env = process.env, cwd = process.cwd(), stdout, stderr, notice, live, answers, keepModel, batch, outside } = {}) {
   call = { project, env, cwd, stdout: [], stderr: [], writers: { stdout, stderr, notice }, status: 0, store: null, cmd: null, live, keepModel, batch, outside };
   setGitEnv(env);
   setRefNotice((line) => out('stderr', `${line}\n`));
   clearRefs();
-  openRemoteMemo();
+  openRemoteMemo(answers);
 }
 
 // Parses the arguments and returns the command to run, or null when the help already answered the call.
@@ -1417,6 +1457,7 @@ function prepare(args, sync) {
   if (call.outside && noHarnessProject(call.project)) throw Object.assign(new Error(NO_HARNESS_LINE), { plain: true });
   // A word or an option the command does not read is refused before any path, remote or ledger is looked at (DH-2700).
   checkTaskArgs({ ...opts, _: [cmd, ...opts._] });
+  cleanTyped(cmd, opts);
   // Before anything is fetched; the other writers come to the same guard (DH-3071).
   if (recorded() && taskWritesWorkflowRefs(args)) guardReadOnly();
   if (sync && cmd === 'groom') throw new Error('groom loads project rule modules, so it runs only through run(), not runSync()');

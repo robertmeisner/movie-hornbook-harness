@@ -1,6 +1,6 @@
 # Where each statement of the website comes from
 
-A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.879 (commit `1c912882`). The other files are in this repository, and `npm test` looks for the quoted words in them.
+A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.900 (commit `d523ca31`). The other files are in this repository, and `npm test` looks for the quoted words in them.
 
 ## Opening
 
@@ -16,8 +16,8 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 |  | README.md | services for pictures, voices and clips charge their own prices |
 | Free and open source | README.md | Movie Harness and Hornbook are free |
 |  | LICENSE | MIT License |
-| Hornbook lets a team hand work to AI coding agents | hornbook:README.md | Hornbook lets a team hand work to AI coding agents |
-| Review by somebody else and the project’s checks before a change goes in | hornbook:README.md | An agent that did not write the change reviews it, and your project's own tests and checks decide whether it goes in |
+| Hornbook lets a team hand work to AI coding agents | hornbook:README.md | one agent builds what you asked for |
+| Review by somebody else and the project’s checks before a change goes in | hornbook:README.md | Another one, which did not build it, looks for faults. Then your project's own checks run. What passes goes into your project. |
 | Acceptance comes after that, by you or somebody you name | hornbook:docs/guide/tasks.md | to accept or reject, the owner or an owner delegate |
 |  | hornbook:docs/guide/tasks.md | and the owner’s acceptance follows it |
 | The Last Tram was drawn without a video service | made here | pictures/make.py draws and measures them on this computer |
@@ -86,7 +86,7 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 |  | hornbook:README.md | Act as my coordinator |
 | Agents track who holds what, where the light comes from | profiles/movie/hornbook.json | Track object ID, look, holder, place, support, pose, damage, count, attachments, visibility at shot entry, key beats, exit, across scenes, even hidden |
 |  | profiles/movie/hornbook.json | before generation lock characters, costumes, props, geography, light, voices, chronology |
-| The work happens in the conversation; Hornbook’s page shows the tasks | hornbook:README.md | `hb ui`, a read-only page with a view for tasks, runs, documents, decisions, metrics and setup |
+| The work happens in the conversation; Hornbook’s page shows the tasks | hornbook:README.md | `hb ui`. The app shows the work and changes nothing. |
 | The picture shows the list layout of Tasks | hornbook:docs/guide/ui-tasks.md | its list layout and a task's stable address |
 | The picture of that page: a real picture of the running app with six invented tasks | made here | pictures/app.py and pictures/tasks.json, in a new project with Movie Harness 0.3.23; no workflow has worked on these tasks |
 | Whoever made a shot does not review it | profiles/movie/hornbook.json | never review or accept output you requested or generated |
