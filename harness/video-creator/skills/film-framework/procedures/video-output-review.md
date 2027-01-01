@@ -20,6 +20,8 @@ When a look, point or change of direction carries the story, [check the line of 
 
 Frame samples and hashes do not establish continuous movement, native speech, voice fidelity, music, synchronization or seamless audio. Record whether the actual output was watched and heard; leave unperformed listening and review pending. An accepted plan, matching endpoints or a complete sample inventory is not an output acceptance. During playback, [check personal claims](../../canon-and-script/personal-claims.md) throughout the exact cut, including captions and overdubs.
 
+For a rehearsed shot, [compare the take with the approved layout](../../motion-reference-planning/references/layout-check.md) and listen for unintended sound.
+
 ## Local repairs
 
 [Check the whole shot](whole-shot-review.md) in addition to the grid above. A repair can fail between samples. Follow the target, edges and protected neighbours through **every decoded frame** of the repaired shot in each delivery. Include any return from behind an obstruction, changes in light and the actual final frame. Repeat after any fix.

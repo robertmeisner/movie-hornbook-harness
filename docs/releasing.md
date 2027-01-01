@@ -17,15 +17,31 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.57 compare both the reviewed
-   and deployed 0.3.56 pages with this revision. Try the boat and
+   gaps and decision in the release evidence. For 0.3.58 compare both the reviewed
+   and deployed 0.3.57 pages with this revision. Try the boat and
    lighthouse exercises at desktop and phone widths. Record what changed,
    both films, the controls and the limits of sampling. Follow every rendered README
    link under Updating. Open the linked pages in the installed skills.
    Work through their examples by hand and record the results.
 
-   - Run both [Updating](../README.md#updating) commands in a clean film with
-     both agent roots. Compare the installed [offline exercise](../harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#try-it-offline)
+   - In a clean film run both [Updating](../README.md#updating) layout commands
+     and compare their output.
+     - `node .agents/skills/motion-reference-planning/layout-exercise.mjs`
+     - `node .claude/skills/motion-reference-planning/layout-exercise.mjs`
+
+     Check the [installed layout](../harness/video-creator/skills/motion-reference-planning/references/layout-check.md#try-it-offline)
+     by hand. At depth 1.5 m both clear. At 0.8 m the tray crosses the post
+     at x = 0 between clear endpoints while the porter clears. Without the
+     overhead track both paths stay unresolved. Expect a mirrored guide for
+     the reflection. Swapped images and repaired bindings with stale words
+     both hold. Only the fully revised order restores the match after the swap.
+     Try the hidden tray turn on the page. Record independent review of the
+     layout feature and release packaging together, including fixes and rechecks.
+
+   Retain the 0.3.57 checks.
+
+   - Run both video-input commands under Updating in the same film.
+     Compare the installed [offline exercise](../harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#try-it-offline)
      results. With 3840 × 2160 output, expect zero creates for small
      (100,000 pixels), missing rule, swap, drop, drift, stale ID and reordered
      slots. Check the three sequence holds before binding. At the 400,000
@@ -99,7 +115,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    and high effort everywhere else. Film projects keep their own settings.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.57 build, both domain validations and all nine film rules below.
+   0.3.58 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as

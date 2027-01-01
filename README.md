@@ -356,7 +356,14 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.57 uses Hornbook 0.12.900.** For a new film, follow [Using it](#using-it). Coming from 0.3.56, 0.3.55 or earlier? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012900). Test in a disposable copy and review both locked versions before switching.
+**Movie Harness 0.3.58 uses Hornbook 0.12.900.** For a new film, follow [Using it](#using-it). Coming from 0.3.57 or earlier? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012900). Test in a disposable copy and review both locked versions before switching.
+
+**Will the tray clear the post?** A porter walks past a post. The tray looks clear before and after the crossing, yet its edge can pass through the post between those frames. [Trace the whole path](harness/video-creator/skills/motion-reference-planning/references/layout-check.md#try-it-offline) at tray height. From your installed film folder, run the offline example for your agent with Node 22 or later.
+
+- Codex — `node .agents/skills/motion-reference-planning/layout-exercise.mjs`
+- Claude Code — `node .claude/skills/motion-reference-planning/layout-exercise.mjs`
+
+In `control` both clear. In `crossing` the person clears but the load hits. In `hidden` the overhead track is missing. Leave both paths unresolved until another view or the 3D movement shows the gap throughout. The exercise checks invented coordinates. Check the finished shot separately.
 
 **Can we send this video guide?** Before uploading, [check the decoded input](harness/video-creator/skills/motion-reference-planning/references/video-input-check.md). In the fictional example, 400 × 250 gives only 100,000 pixels per frame. Asking for 3840 × 2160 output cannot meet a 400,000-pixel input minimum. Check the replacement frame by frame and match the upload IDs to the reviewed files and slots.
 
@@ -540,7 +547,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.57` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.58` is checked with Hornbook `0.12.900`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>

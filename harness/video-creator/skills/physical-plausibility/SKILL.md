@@ -15,6 +15,8 @@ For a material action across a cut, use [storyboard-and-continuity](../storyboar
 
 Across neighbouring scenes, check [situational continuity](../situational-continuity/SKILL.md) even without a visible transfer. Can the actor perceive the cue and respond with the limbs still free? Use the [worked contact cases](contact-cases.md) when movement seems to skip, a push looks doubtful or loose material crosses a foot. Follow the carry through the first step after release.
 
+When a load disappears from view, [trace the whole outline through occlusion](../motion-reference-planning/references/layout-check.md).
+
 ## Assess the depicted action
 
 1. Identify the physical claim needed by the task and its accepted contextual basis. Separate what must be possible from what must be blocked: for example, the keeper can climb down the outside ladder but cannot climb back up in the storm, or a boat must pass under a bridge. A line such as “nobody gets up there” is a claim to test against the images, not proof. Use the actor/object's established size, configuration and capabilities; do not import universal species limits or silently grant fictional powers.
