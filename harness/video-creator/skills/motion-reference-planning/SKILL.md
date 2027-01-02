@@ -13,6 +13,8 @@ Read the current task and [reference authority](../film-framework/procedures/ref
 
 Before requesting new views, [walk the current cut and check the replay](references/cut-reference-audit.md). Before drawing entry poses, [decide what crosses the cut](../film-framework/procedures/reference-authority-and-transitions.md#decide-what-crosses-the-cut).
 
+Before inserting a previous frame, [check the entire exit and rebuild the ordered preview](../asset-production/prop-state.md).
+
 Choose a body view at the planned angle alongside the face. Before using a returned wide still for motion, [check the figure and floor placement](references/wide-still.md) against those sources and the plan.
 
 When simplifying a rehearsal, [keep one layout through the take](references/layout-check.md).

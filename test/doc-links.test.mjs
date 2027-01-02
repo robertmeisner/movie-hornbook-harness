@@ -45,6 +45,8 @@ test('every installed film script that a page names is in the package', () => {
     const scripts = [...updating.matchAll(/\bnode \.(agents|claude)\/skills\/([\w/-]+\.mjs)/g)]
       .filter(([, host]) => host === agent).map(([, , script]) => script)
     assert.ok(scripts.includes('physical-plausibility/reaction-exercise.mjs'), agent)
+    assert.ok(scripts.includes('motion-reference-planning/video-input-exercise.mjs'), agent)
+    assert.ok(scripts.includes('asset-production/prop-exercise.mjs'), agent)
     assert.deepEqual(scripts.filter(script => !existsSync(new URL('harness/video-creator/skills/' + script, root))), [])
   }
 })

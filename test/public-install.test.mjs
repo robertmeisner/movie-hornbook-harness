@@ -162,6 +162,20 @@ test('the film check refuses the wrong release or builder before running the sam
     process.env = { ...env, GITHUB_SHA: release, GITHUB_EVENT_NAME: 'push' }
     await assert.rejects(import(pathToFileURL(process.argv[1])), /Reached policy probe/)
     assert.equal(calls.length, 0)
+
+    // The next release must check the real prior tag before testing itself.
+    const candidate = join(dir, 'test/candidate.mjs')
+    copyFileSync(script, candidate)
+    process.argv[1] = realpathSync(candidate)
+    process.env.GITHUB_SHA = 'a'.repeat(40)
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ version: '0.3.61' }))
+    writeFileSync(join(dir, 'profiles/movie/hornbook.json'), JSON.stringify({ version: '0.3.61', extends: base }))
+    calls.push(['rev-parse HEAD', process.env.GITHUB_SHA],
+      ['clone --quiet --depth=1 --no-checkout --branch v0.3.59 https://github.com/' + movie + ' prior', ''],
+      ['-C prior rev-parse refs/tags/v0.3.59^{commit}', process.env.GITHUB_SHA])
+    await assert.rejects(import(pathToFileURL(process.argv[1])), error =>
+      error.code === 'ERR_ASSERTION' && error.actual === process.env.GITHUB_SHA && error.expected === release)
+    assert.equal(calls.length, 0)
   } finally {
     process.argv = argv
     process.env = env

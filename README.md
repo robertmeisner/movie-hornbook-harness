@@ -348,7 +348,7 @@ Hornbook runs your checks before it adds completed work to the main project. The
 When instructions mention `npm test` or `npm run verify` and the project has no such scripts, use the matching `test` or `verify` check in `hornbook.json`. If there are no tests yet, record that the test step doesn't apply.
 
 - To see which film programs this computer has, run `node .archon/workflows/hornbook/film-tools.mjs`. It lists FFmpeg, Blender, a browser, Python and Git LFS with version and path. On Windows and macOS it also finds a Blender that the terminal does not find. With `load` it prints how busy the processors are, so that an assistant can [wait before a second long render](harness/video-creator/skills/film-framework/procedures/long-jobs.md).
-- An optional `film:preflight` npm script can check a request offline. It reads the file path from `FILM_REQUEST`. The `film-request-preflight` workflow runs it if available, unless the loader flags an unsafe input path. In that case preflight fails without running the script.
+- An optional `film:preflight` npm script can check a request offline. It reads the file path from `FILM_REQUEST`. The `film-request-preflight` workflow runs it if available, after checking input paths, the request and any declared motion guides. A failure there stops the script.
 - If your media are in Git LFS, a run works with small pointer files and copies none of them. The film profile sets `"lfs": { "runs": "pointers" }` for this. If a check of your own reads media, name the files in `checkSetup`. To turn this off, set `"lfs": { "runs": "content" }`. [Where the files go](harness/video-creator/skills/film-framework/procedures/film-library.md#where-the-files-go) shows both.
 - With `"jev": true`, workflows can ask Jev about one picture at a time. Its answers help a reviewer decide.
 
@@ -356,7 +356,33 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.60 updates setup for Hornbook 0.12.906.** The 0.3.59 reaction exercise below is unchanged. If you started a film with 0.3.59 and Hornbook 0.12.900, follow step 5 to match the CLI to the installed patch before your first workflow. For a new film, follow [Using it](#using-it). Coming from 0.3.59 or earlier? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012906). Test in a disposable copy and review both locked versions before switching.
+**Movie Harness 0.3.61 checks where a motion guide came from and helps you follow a prop across cuts.** It keeps the 0.3.60 setup for Hornbook 0.12.906. If you started a film with 0.3.59 and Hornbook 0.12.900, follow step 5 to match the CLI to the installed patch before your first workflow. For a new film, follow [Using it](#using-it). Coming from 0.3.59 or earlier? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012906). Test in a disposable copy and review both locked versions before switching.
+
+**Try it offline after setup or update.** From your film folder, open `references/video-input-check.md` inside the installed `motion-reference-planning` skill and [try the example](harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#try-it-offline). With Node 22 or later, run the line for your agent from the film folder.
+
+- Codex — `node .agents/skills/motion-reference-planning/video-input-exercise.mjs`
+- Claude Code — `node .claude/skills/motion-reference-planning/video-input-exercise.mjs`
+
+The fake service gets zero requests for the small guide. At 800 × 500 it gets one and the output awaits review. Look for a stop on failure and pending timeouts. No case accepts a take or contacts a service.
+
+**Right timing, wrong picture?** Swap keeps the times but changes the pictures. Even a perfect sequence can come from the wrong source. Open `motion-reference-planning/references/video-input-check.md` under `.agents/skills` or `.claude/skills` and follow the [mixed request](harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#declare-evidence-for-offline-preflight).
+
+1. **Before upload**, lay out the prop image, motion clip and voice in that order. Someone independent of the exporter first approves the flat source and frames 0 through 23. The clip uses frames 2 through 21 with four pixels cropped on the left. A shaded copy fails even at the right speed. Have an independent reviewer compare the decoded clip with that source at entry, contact, release and exit. Look for shadows and texture, check the hand against the prop and listen for the line.
+2. Keep the ordered files in `attachments` and one `motionGuides` record per video in the local `request.json`. Include the source approval, output review and file hashes as shown. When authorized to use review agents, run `film-request-preflight` on that folder. The workflow uses agents even though the file checks are offline. Check `preflight.json` for errors and stage `local`. With upload IDs pending, even READY means **hold the send**.
+3. **After a separately authorized upload**, compare the actual request’s ordered IDs with independent transfer receipts for those files. Pin both lists in a new request. Repeat preflight and both independent reviews for stage `final`. Grill and release reviewers each repeat the visual check. Changed files or order need renewed checks.
+
+Now imagine three clips. Two need flat sources and one has its own approval for lighting. Replace both flat sources with shaded copies. Even after fixing one, hold the request until the other matches too. Keep the approved lit clip.
+
+Both stages check records offline. The four-frame exercise simulates a service. It never checks your clip. Omitting `motionGuides` skips automatic guide checks. A match cannot prove appearance, reviewer independence, rights or what a service will receive. Check the actual inputs yourself. Even RELEASE gives no permission to send or spend.
+
+**Which tray reaches the deck?** From the same film folder, run the pair for your agent. Use a fresh local preview filename so you keep any earlier work.
+
+- Codex — `node .agents/skills/asset-production/prop-exercise.mjs` then `node .agents/skills/asset-production/prop-exercise.mjs --html > tray.html`
+- Claude Code — `node .claude/skills/asset-production/prop-exercise.mjs` then `node .claude/skills/asset-production/prop-exercise.mjs --html > tray.html`
+
+Open `tray.html` through your local preview server. Use UTF-8 for the file. Follow [one tray through two cuts](harness/video-creator/skills/asset-production/prop-state.md) in `asset-production/prop-state.md`. A shows only the tied tray on deck. In B a hand lifts the cover and tie together. C starts uncovered. Compare B’s first input with the rejected exit below C. The same pose on an indoor bench gives the wrong support. Check the brass stud and yellow tie against B’s second input.
+
+Read `changedMaster` for records left behind by a revision. Refresh the gallery, cards, notes, exit and ordered inputs through handoff. Keep the comparison out of A’s preview and replace B’s renamed bench frame with the approved deck exit. Expect both holds in `extraComparisonAndBench` and an empty `corrected` list. This checks a fixed example. Reopen the served pictures and watch both joins at speed for contact, lift and support.
 
 **Did the hand help or cause the trouble?** An actor can glance at a partner just before a lift or during it. Either can look natural. Reaching before the surprise gives it away. And if the hand starts the obstruction instead of reacting to it, the story changes.
 
@@ -377,13 +403,6 @@ In `control` both clear. In `crossing` the person clears but the load hits. In `
 **Can we send this video guide?** Before uploading, [check the decoded input](harness/video-creator/skills/motion-reference-planning/references/video-input-check.md). In the fictional example, 400 × 250 gives only 100,000 pixels per frame. Asking for 3840 × 2160 output cannot meet a 400,000-pixel input minimum. Check the replacement frame by frame and match the upload IDs to the reviewed files and slots.
 
 A ready upload means storage succeeded. A quote gives a price. Neither proves a finished take. Even HTTP 202 can carry a failed job. Stop, keep the error and reconcile charges. On timeout [trace the original attempt](harness/video-creator/skills/video-provider-selection/SKILL.md#verify-the-request-and-recover-the-take) without resending. Retrieve and review a successful render before accepting it.
-
-**Try it offline after setup or update.** From your film folder, open `references/video-input-check.md` inside the installed `motion-reference-planning` skill and [try the example](harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#try-it-offline). With Node 22 or later, run the line for your agent from the film folder.
-
-- Codex — `node .agents/skills/motion-reference-planning/video-input-exercise.mjs`
-- Claude Code — `node .claude/skills/motion-reference-planning/video-input-exercise.mjs`
-
-The fake service gets zero requests for the small guide. At 800 × 500 it gets one and the output awaits review. Look for a stop on failure and pending timeouts. No case accepts a take or contacts a service.
 
 After installation, try these two exercises locally with your assistant. Under `.agents/skills/` or `.claude/skills/`, open the files below. No upload is needed.
 
@@ -556,7 +575,7 @@ For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effo
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.60` is checked with Hornbook `0.12.906`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.61` is checked with Hornbook `0.12.906`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -617,7 +636,7 @@ An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.f
 [GitHub Actions](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml) runs the film checks on Windows x64, Ubuntu x64 and macOS on Apple silicon. Each system compiles the harbour example, compares a frame drawn on its own with the same frame in the sequence, checks the shot clock, encodes the clip and decodes all 144 frames. It also runs the test suite. [The first public run](https://github.com/robertmeisner/movie-hornbook-harness/actions/runs/51242411762), on 2026-12-23 with version 0.3.27, passed on all three systems. The steps of [Using it](#using-it) are part of the check since version 0.3.29, a workflow without AI since 0.3.31. The speech test in the suite runs only where FFmpeg has the filter `whisper`. You can try the same local checks with `node test/check-platform.mjs` and `npm test`. Use FFmpeg with the `ass` filter and the libx264 encoder, plus a usable font, ffprobe and a C++17 compiler. Run `ffmpeg -hide_banner -h filter=ass` to check the filter: it prints `Filter ass`, or `Unknown filter` when it is missing. On macOS, Homebrew offers the filter in `ffmpeg-full`; put it first on `PATH` with `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`. Use Visual Studio C++ Build Tools on Windows, Clang on macOS and g++ on Linux.
 
 - An update to `main` starts the checks before the version gets its tag. The maintainers tag and release it only when all three systems have passed. After the release the same checks run again with the public tag. If GitHub starts no run, a maintainer [starts it by hand](docs/releasing.md#when-github-starts-no-test-run).
-- For 0.3.60 each system first checks the published 0.3.59 release with its original Hornbook 0.12.900 command and verifies recovery to the newer locked patch. Each system also builds an empty film project from exactly this version of Movie Harness. It checks the movie and Hornbook commits in the lock, checks the startup policy and runs the installed rehearsal. Then it follows the steps for an empty folder under [Using it](#using-it), from the copy of Hornbook to `hb doctor --all`, and runs the workflow `hornbook-selftest`, which needs no AI. It uses no private credentials, and no assistant takes part.
+- For 0.3.61 each system first checks the published 0.3.59 release with its original Hornbook 0.12.900 command and verifies recovery to the newer locked patch. Each system also builds an empty film project from exactly this version of Movie Harness. It checks the movie and Hornbook commits in the lock, checks the startup policy and runs the installed rehearsal. Then it follows the steps for an empty folder under [Using it](#using-it), from the copy of Hornbook to `hb doctor --all`, and runs the workflow `hornbook-selftest`, which needs no AI. It uses no private credentials, and no assistant takes part.
 - These checks have read access only and publish nothing. If one system fails, open that job and check the failing step. Rerun after a temporary outage. Ship a corrected version for a code fix.
 
 A successful build tests installation files and local film tools. It says nothing about a particular AI account, GPU or creative choice.

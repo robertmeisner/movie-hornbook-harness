@@ -17,20 +17,58 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.60 compare this revision
-   with the reviewed 0.3.59 site deployed by Pages run 53222132953.
+   gaps and decision in the release evidence. For 0.3.61 compare this revision
+   with the 0.3.60 review of the unchanged live 0.3.59 site deployed by Pages run 53222132953.
    Skip redeployment if visitor content is unchanged. Try the boat and
    lighthouse exercises at desktop and phone widths. Record what changed,
    both films, the controls and the limits of sampling. Follow every rendered README
    link under Updating. Open the linked pages in the installed skills.
    Work through their examples by hand and record the results.
 
+   For 0.3.61 repeat these checks on the activation commit before any
+   public push, including the cold build, lock comparison, suite, domain
+   and policy checks, installed exercises, site and no-model workflow.
+
+   - Compare both installed copies of the [mixed request](../harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#declare-evidence-for-offline-preflight).
+     Run the video exercise from both roots as below. Separately exercise
+     the installed loader and preflight with local test files. From the
+     disposable film root put the mixed request in `batch/request.json`
+     with a rehearsal record and create a fresh empty `out` per trial.
+     Run `node .archon/workflows/hornbook/film-output-review/load.mjs out batch`
+     then `node .archon/workflows/hornbook/film-request-preflight/preflight.mjs out`.
+     Inspect `out/preflight.json`, including errors even on exit zero.
+     Check image, video and voice in order. Extend to two flat guides
+     and one approved lit guide as in `test/motion-guides.test.mjs`.
+     Substitute shaded parents for both flat sources, updating clips and
+     reviews but retaining independent approvals. Require failure before
+     the project validator even after fixing only one. Compare actual
+     decoded outputs at entry, contact, release and exit independently.
+     Correct both and require local stage, READY possible but RELEASE refused.
+     Use clearly synthetic transfer records offline. Reject missing receipts,
+     reordered or stale IDs. Require final stage and fresh Grill and release
+     checks for matched records. Change a pinned file and verify saved
+     positive verdicts fail. No upload or generation.
+   - Run both tray command pairs under Updating with separate output files.
+     Compare JSON and serve both previews locally at phone and desktop widths.
+     Follow [the tray](../harness/video-creator/skills/asset-production/prop-state.md)
+     through tied A, lift in B and uncovered C. Check the stud, tie, deck
+     slope and support. Compare B input 1 to the rejected bench exit and
+     input 2 to the tied master. Verify a changed master flags stale records
+     through handoff, the extra comparison holds A preview and the renamed
+     bench holds B packet. Expect no corrected holds. Inspect both joins
+     at speed on a real cut before claiming continuity. The preview is static.
+   - Try the sixth rescue question with and without scripts at both widths.
+     Hold for either the wrong parent or the wrong setting. Replay both
+     films and recheck all five earlier choices and controls.
+
+   Retain the 0.3.59 checks.
+
    - Run both reaction commands under Updating from a clean film. Compare
      the installed outputs before and after adding `--reveal` to each.
      Before revealing, confirm row five matches and leaves the cause open.
      In A the screen falls first and the hand lifts it. In B the hand pulls
      it down and the spring returns it after release. Try both readings
-     in the imagined blackout on the page alongside the four earlier choices.
+     in the imagined blackout on the page alongside the other five choices.
    - Follow [The signal](../harness/video-creator/skills/physical-plausibility/contact-cases.md#the-signal)
      from both installed roots. Keep either glance if the grip and line
      still read between bells. Repair a reach before the first bell.
@@ -69,7 +107,7 @@ This page is for the maintainers of this repository. Film projects do not need i
      job-7. Reconcile missing or ambiguous IDs without resending. All charges
      remain unknown and no take is accepted. Record independent review of
      input checks and recovery together, including fixes and rechecks.
-     Try the fictional turn on the page alongside the five existing examples.
+     Try the fictional turn on the page alongside the other five choices.
 
    Retain these checks for 0.3.56.
 
@@ -132,7 +170,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    and high effort everywhere else. Film projects keep their own settings.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.60 build, both domain validations and all nine film rules below.
+   0.3.61 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as
@@ -201,7 +239,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    run verify the real v0.3.59 at `f27a4fd9e1e33ff135095c9976e8a4dfcf0b4c74`
    with its README CLI 0.12.900 and recovery to the locked public 0.12.906
    or newer stable 0.12 patch. Record the same evidence separately for
-   0.3.60. Only this candidate may use a simulated tag before publication.
+   0.3.61. Only this candidate may use a simulated tag before publication.
    After release require both actual public tags.
 
    Repeat step 2 if the integrated commit changes. Record the owner's

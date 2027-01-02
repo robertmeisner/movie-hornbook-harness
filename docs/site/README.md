@@ -50,7 +50,7 @@ picture descriptions, slider time and selected shot.
 4. Try the times by hand without scripts. Block the reel and check the error
    guidance and offline notes. Record the browser, sizes, results and gaps.
 5. At each width choose before opening each imagined rescue question.
-   Toggle all five answers independently with touch, Enter and Space, also
+   Toggle all six answers independently with touch, Enter and Space, also
    without scripts. For the imagined blackout, leave the grip undecided
    until movement distinguishes lifting a fallen screen from pulling it
    down and letting the spring lift it. Keep the wide still on hold for the younger appearance
@@ -58,7 +58,9 @@ picture descriptions, slider time and selected shot.
    leave the turn unknown. Check for advice to trace the whole load past the
    post at its height. Keep all four pictures and split only if the reply
    survives once in the same voice. Hold the 100,000-pixel guide despite
-   the 4K quote. Distinguish a failed job from a missing reply. Check that
+   the 4K quote. Distinguish a failed job from a missing reply.
+   For the proposed deck shot, reject the shaded parent despite matching
+   timing and the indoor bench despite the right tray and pose. Check that
    each scenario is clearly hypothetical and opening it leaves the player
    and the other answers alone.
 

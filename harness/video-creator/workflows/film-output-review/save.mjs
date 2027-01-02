@@ -9,6 +9,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { artifact, inside } from './paths.mjs';
 import { validRehearsal } from '../film-request-preflight/rehearsal.mjs';
+import { motionGuides } from '../film-request-preflight/motion-guides.mjs';
+import { isDeepStrictEqual } from 'node:util';
 
 const [outDir, name, flag] = process.argv.slice(2);
 const die = (m) => { console.error(`save: ${m}`); process.exit(1); };
@@ -184,9 +186,22 @@ function check(v) {
   if (name === 'release' && v.verdict === 'RELEASE') checkRelease(v);
   if (name === 'grill' && v.verdict === 'READY' && serious(v)) die('grill: READY cannot carry a blocker or major finding');
   if (v.verdict === 'READY' || v.verdict === 'RELEASE') {
+    const load = read('load.json');
     let valid;
-    try { valid = validRehearsal(read('load.json')); } catch { die('cannot read request or rehearsal evidence safely; BLOCKED and HOLD'); }
+    try { valid = validRehearsal(load); } catch { die('cannot read request or rehearsal evidence safely; BLOCKED and HOLD'); }
     if (!valid) die('check the loaded request and rehearsal pin or exception; CHANGES for missing staging, BLOCKED for unverifiable evidence, HOLD either way');
+    const pre = read('preflight.json');
+    let guides;
+    try { guides = motionGuides(load); } catch { die('motion guide evidence invalid or changed; HOLD'); }
+    if (!isDeepStrictEqual(guides, pre?.motionGuides)) die('motion guide preflight missing or stale; HOLD');
+    const digest = guides?.requestSha256;
+    if (flag === '--check' && v.guideRequestSha256 !== digest) die('motion guide verdict belongs to another request; HOLD');
+    if (v.verdict === 'RELEASE' && read('grill.json').guideRequestSha256 !== digest) die('repeat Grill for this motion guide packet; HOLD');
+    if (guides) {
+      if (pre.error || pre.ok === false || pre.request !== load.request) die('motion guide preflight failed; HOLD');
+      if (v.verdict === 'RELEASE' && guides.stage !== 'final') die('motion guide RELEASE needs final receipts; HOLD');
+      v.guideRequestSha256 = digest;
+    }
   }
   return v;
 }

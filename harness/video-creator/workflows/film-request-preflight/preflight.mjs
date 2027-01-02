@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { artifact, inside } from '../film-output-review/paths.mjs';
 import { referencePictures } from './reference-pictures.mjs';
+import { motionGuides } from './motion-guides.mjs';
 
 const COMMAND = 'npm run --silent film:preflight';
 const [outDir] = process.argv.slice(2);
@@ -38,7 +39,15 @@ try {
 }
 if (!record.error && load.pinned.some(pin => pin.state === 'unsafe-path')) {
   Object.assign(record, { ok: false, error: 'load.json: unsafe-path input, validator not run' });
-} else if (record.declared) {
+} else if (!record.error) {
+  try {
+    record.motionGuides = motionGuides(load);
+  } catch (e) {
+    const reason = e instanceof SyntaxError ? 'invalid JSON' : e.code ?? e.message;
+    Object.assign(record, { ok: false, error: 'motion guide or request check failed: ' + reason });
+  }
+}
+if (!record.error && record.declared) {
   const request = inside(load.request);
   if (!request || !fs.statSync(request).isFile()) throw Error('unsafe or missing preflight request');
   // One fixed string and no argument list: the shell (needed for npm.cmd on Windows) sees nothing from the request.

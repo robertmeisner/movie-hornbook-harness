@@ -253,7 +253,7 @@ async function removeFolder(folder) {
 
 async function checkRelease(previous = false) {
   const version = json(join(root, 'package.json')).version
-  if (previous && version !== '0.3.60') return
+  if (previous && !['0.3.60', '0.3.61'].includes(version)) return
   assert.match(version, /^\d+\.\d+\.\d+$/)
   const tag = 'v' + version
   if (process.env.GITHUB_EVENT_NAME === 'release') assert.equal(process.env.RELEASE_TAG, tag)

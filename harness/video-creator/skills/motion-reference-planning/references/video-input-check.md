@@ -4,6 +4,12 @@
 
 Work offline before credentials, quotes or transfers. Freeze the proposed request. For **every** attachment in order, record the exact local file, byte count, SHA-256, role, exclusions, field and slot. Hash again after inspection. Hold changed or unreadable files. On first upload the local record can read `images[0] still A, videos[0] motion B`, with both upload IDs pending. A and B here stand for full reviewed digests. Check rights, coverage, combination limits and [reference preflight](../../film-framework/procedures/provider-reference-preflight.md) separately. No step grants permission.
 
+Before export, a visual reviewer independent of the exporter freezes each guide ID, shot, source path and digest, approved frame range and intended appearance in project custody. Keep that version outside exporter control. For flat motion require the chosen flat render. Never substitute a shaded editorial master, beauty still or earlier frame. Intentional lighting is valid with its own lit approval.
+
+An independent output reviewer opens each actual resolved video beside that approved source. Inspect entry, contact, release and exit at useful size and keep the paired frame numbers, images and observations. Compare texture, shadows, text and competing silhouettes with the intended appearance and exclusions. Log any inapplicable beat with a reason. Check contact against the attached authoritative prop image and check audio against its assigned action. A label, digest, selected source or previous frame cannot establish appearance or approval.
+
+Grill and release reviewers each verify the independent records against their custodians' frozen versions and repeat the comparison in actual attachment order, including custom packets. Check every slot for omissions, extras or substitutions. Hold on any difference, missing evidence or uncertain coverage. A packet cannot approve itself.
+
 For each video run these locally on the pinned file. Keep the tool versions, reports, diagnostics and exit codes with the digest.
 
 ```sh
@@ -35,6 +41,39 @@ Keep B unchanged. Before making C, record the permitted transform, source digest
 Pair **every** decoded frame in presentation order. Save an indexed comparison of timestamps, durations, expected transformed content and actual content, including crop edges and landmarks. Here each source sample must fill the corresponding 2×2 block and starts stay at 0, 40, 80 and 120 ms with 40 ms durations. For lossy media specify justified tolerances before comparison and inspect aligned full sequences for framing, action and detail loss. Hold unexplained differences, swaps, omissions, duplicates or drift even when endpoints and counts agree. Check audio alignment and contents where present. Upscaling restores no lost detail.
 
 Rebuild and independently review the real packet after changes, repeating eligibility, creative checks and authorization for the revised bytes and new packet ID. Keep all other hashes, roles and slots fixed. Only after separately authorized transfer, bind each returned ID to its account, receipt, exact bytes and slot. Immediately before creation, offline before that command accesses credentials, rehash and compare the entire resolved ordered body with the reviewed pins and receipts. Check inline bytes and URL evidence too. For example, expect `images[0] image-1 → A, videos[0] video-2 → C`. A stale `video-old → B`, missing ID, reorder or unverified mapping stops creation.
+
+## Declare evidence for offline preflight
+
+In the project's `request.json`, use `attachments` as the actual ordered input list and `motionGuides` as one row per video in that order. Keep the provider format separate. The workflow checks this convention before running the project's offline validator. Without `motionGuides` there is no automatic guide coverage. Manually reconcile the actual body even when the check passes.
+
+Use the following JavaScript shapes to write JSON. Each `pin(name)` stands for exactly `{path, sha256}` with a repository-relative slash path and lowercase SHA-256 of the current file. Use unique guide IDs and slot names, explicit roles and nonempty files without links. Frame pairs are source frames from the first included to the first excluded. Record the exact transform settings or `identity`.
+
+```js
+// The source custodian saves approval.json before export.
+const chosen = { guide: 'g1', shot: 's1', appearance: 'flat', // or 'lit'
+  range: [0, 24], source: pin('flat.mov') }
+const approval = { ...chosen, reviewer: 'director', approved: true }
+
+const prop = { kind: 'image', slot: 'i0', role: 'prop shape', ...pin('prop.png') }
+const video = { kind: 'video', slot: 'v0', role: 'motion', ...pin('clip.mov') }
+const voice = { kind: 'audio', slot: 'a0', role: 'dialogue', ...pin('line.wav') }
+const attachments = [prop, video, voice]
+const item = { ...chosen, slot: 'v0', trim: [2, 22], transform: 'crop left 4px' }
+// After inspection the output reviewer saves review.json.
+const review = { ...item, output: video, bindings: [prop, { slot: 'v0' }, voice],
+  reviewer: 'viewer', approved: true }
+
+// Add these fields to the local request. Keep the rehearsal and other pins.
+const local = { attachments, motionGuides: [
+  { ...item, approval: pin('approval.json'), review: pin('review.json') }
+] }
+```
+
+In each review, copy every audio and image binding in full and represent each video by its slot in the same position. Pin the reviewed video in full as `output`. Keep the visual evidence alongside these decisions. Reuse unchanged records. Renew affected reviews for changed bytes, trims, transforms, slots or bindings and obtain fresh source approval for changed source choices. Preserve superseded evidence.
+
+Run `film-request-preflight` on the frozen folder. With IDs pending omit both final fields. A local READY still requires HOLD at release. After separately authorized transfer freeze a **new** request and run both reviews afresh. Add `resolved: pin('resolved.json')` and `receipts: pin('receipts.json')`. Retain the actual redacted body and transfer records. Extract these two arrays independently in attachment order, using unique returned IDs. For the example the resolved list is `[{slot:'i0',id:'image-1'}, {slot:'v0',id:'video-2'}, {slot:'a0',id:'audio-3'}]`. Each receipt adds the full local attachment, for example `{slot:'v0',id:'video-2',attachment:video}`. Never manufacture receipts from the proposed list. Verify each against the original transfer and account.
+
+Inspect `preflight.json` for errors and `motionGuides.stage` (`local` or `final`). Positive saves and final checks rehash the inputs and bind the verdict to the request. RELEASE needs the final stage. This proves consistency only. Rights, reviewer independence, actual media and owner authority still need separate checks. From the harness source root run `node --test test/motion-guides.test.mjs` for a synthetic three-guide example with two substituted parents, a permitted lit guide, corrections and final receipts.
 
 ## Read the result and recover
 

@@ -52,6 +52,9 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Imagined blackout at the beacon | made here | Apply the signal rehearsal to the keeper |
 | Same grip, opposite causes | harness/video-creator/skills/physical-plausibility/reaction-exercise.mjs | The screen falls before the hand reaches it. The grip lifts it to the catch |
 | Spring restores the light | harness/video-creator/skills/physical-plausibility/reaction-exercise.mjs | After release the spring extends and the screen rebounds without the hand. |
+| Proposed deck shot | made here | Combine the source and setting checks before sending |
+| Timing cannot prove the parent | harness/video-creator/skills/motion-reference-planning/references/video-input-check.md | For flat motion require the chosen flat render. Never substitute a shaded editorial master, beauty still or earlier frame. |
+| A matching pose can import a bench | harness/video-creator/skills/asset-production/prop-state.md | A good pose on an indoor bench imports the wrong room and a level surface. |
 | Imagined tray at the lighthouse | made here | Apply the porter example to a proposed turn |
 | A corner can hit between clear endpoints | harness/video-creator/skills/motion-reference-planning/references/layout-check.md | At 0.8 the tray hits between clear endpoints while the porter clears. |
 | Check the whole turn | harness/video-creator/skills/motion-reference-planning/references/layout-check.md | Sweep the entire interval between samples, including turns and overhang. |

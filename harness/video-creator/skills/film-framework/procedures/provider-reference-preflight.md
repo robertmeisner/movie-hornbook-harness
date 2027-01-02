@@ -6,7 +6,7 @@ Inspect reference content against the written locks as a separate check. For exa
 
 For several shots in one request, [check timing and combined limits](multi-shot-request.md) on the whole group. Repeat for each proposed split before accepting its bindings.
 
-For each video use the [decoded guide check](../../motion-reference-planning/references/video-input-check.md) before upload and again on the final bindings. Keep the stream report with the packet.
+Before upload and again on the final request, use the [decoded guide check](../../motion-reference-planning/references/video-input-check.md) for every actual video in order. Grill and release reviewers each compare the resolved clips with independently approved sources and verify audio and authoritative prop images. Keep the stream reports and comparisons. Missing evidence, differences or unresolved coverage stop readiness. The offline guard checks declared `motionGuides` before the project validator. Custom packets without that declaration still need both manual checks. Pending IDs allow local readiness only. After separately authorized transfer freeze a fresh packet with resolved bindings and receipts and repeat preflight before submission.
 
 ## Input limits of a dated provider route
 
