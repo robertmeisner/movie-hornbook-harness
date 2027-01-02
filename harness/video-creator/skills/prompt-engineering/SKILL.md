@@ -5,6 +5,8 @@ description: Compile exact film locks and timing into provider-specific image, v
 
 # Prompt engineering
 
+Before asking the director for a scene decision, [show the exact clip, numbered pictures and prompt together in chat](../local-film-review/scene-board.md). Keep this out of a blind first watch.
+
 ## Inputs
 
 Before compiling each clip, [decide what crosses the cut](../film-framework/procedures/reference-authority-and-transitions.md#decide-what-crosses-the-cut). Carry the accepted state into the prompt. Label only images actually bound for the intended role. Keep local evidence out of the input list.

@@ -1,8 +1,32 @@
 # Movie Harness for Hornbook
 
-A sailor points into the storm. **Where do you expect to see the lighthouse?** Watch his hand at 13 seconds. Try to answer before the picture changes.
+Movie Harness helps your assistant plan a new shot or fix one you already have.
 
-Movie Harness helps you direct an AI assistant to make a scene or edit video you already have. Here’s one choice that changed our rescue.
+**Watch the fingertips on the right.** Do they stay red as the light sweeps over the glove?
+
+![The keeper pulls a lever in two views of the same shot. The glove is turquoise on the left and red on the right.](docs/harbour/switch.gif)
+
+AI generated the footage. We turned the glove red without AI. [See how to make the edit and check every frame](docs/harbour/README.md).
+
+**Planning a new shot?** Rehearse the same lever pull locally before paying for a take. Should the light come on instantly or a beat later?
+
+These three frames come from a separate six-second timing sketch. We didn’t use it to generate the footage above.
+
+![The keeper faces a dark lighthouse, a hand grips the lever, then the beam sweeps over the water.](docs/harbour-previs.png)
+
+**[Try Movie Harness on your shot — open the starter prompt](#add-it-to-your-project)**
+
+Open your film folder in Codex or Claude Code. For the local rehearsal alone, copy the first part of the prompt into chat. Stop before “Then add Movie Harness”.
+
+Try “Hold on the glove until the fingers close. Pull the lever. Wait a beat, then switch on the light.”
+
+The prompt asks for a playable sketch and editable source. Watch for an early flash and adjust the pause without uploading footage or paying for generation.
+
+[Hornbook](https://github.com/robertmeisner/hornbook) tracks tasks and reviews. Movie Harness adds the filmmaking steps so your assistant can use your tools to plan shots and compare edits. No video editor is bundled. You decide the story, what to upload, what to pay for and when to publish.
+
+> To find the [frame-by-frame repair check](harness/video-creator/skills/film-framework/procedures/whole-shot-review.md) again before your next take, you can save Movie Harness with GitHub’s **Star** button.
+
+A sailor points into the storm. **Where do you expect to see the lighthouse?** Watch his hand at 13 seconds. Try to answer before the picture changes.
 
 [![Watch Bring them home, a 30-second rescue with sound. A red fishing boat climbs a wave under a stormy sky.](docs/harbour/showcase/poster.webp)](https://robertmeisner.github.io/movie-hornbook-harness/#film)
 
@@ -12,11 +36,7 @@ In the [original rescue (MP4, 12 MB)](docs/harbour/harbour.mp4), look through th
 
 We took out 2.5 seconds. At picture 344 in the [edited reel](docs/harbour/showcase/README.md#how-we-made-it), we jump to picture 404 of the original. That’s 60 pictures at 24 per second. Now the pointing hand leads straight to the light ahead. We still don’t see the boat turn into port.
 
-[Try the edit yourself](https://robertmeisner.github.io/movie-hornbook-harness/#inspect). Switch from the crew to the tower and back. Then drag through the keeper’s pull. The glove changes colour between the two versions. Can you spot a difference in the spray?
-
-[Hornbook (hb)](https://github.com/robertmeisner/hornbook) keeps track of tasks and reviews. **Movie Harness adds the filmmaking steps** so an assistant like Codex or Claude Code can sketch the action, compare two edits and check what changed. You decide the story, what to upload, what to pay for and when to publish.
-
-**[Copy the setup prompt](#add-it-to-your-project)** to try a moving sketch on your computer before installing anything. For your own scene, describe one action and what should happen next. If you have footage, [try two edits of the same moment](#edit-footage-you-already-have).
+[Try the edit yourself](https://robertmeisner.github.io/movie-hornbook-harness/#inspect). Switch from the crew to the tower and back. Then drag through the keeper’s pull to compare the fingertips as the light changes.
 
 For reference, see [manual setup](#using-it), [what gets installed](#what-it-installs) and [updates](#updating).
 
@@ -68,13 +88,9 @@ Checking that places and actions make sense from one view to the next is called 
 
 ### 5. Keep the performance and change the glove
 
-[![The same three seconds twice. On the left the keeper pulls the lever with a turquoise glove. On the right the glove is red.](docs/harbour/switch.gif)](docs/harbour/harbour.mp4)
-
-AI generated the scene. We changed the glove colour **without AI**. The keeper makes exactly the same pull on both sides. Even the ripples and the light on the handle move together.
-
 **Postproduction** means work you do after you have the footage. The keeper and the sailor both wear turquoise gloves. Changing every turquoise object would give both of them red gloves and might tint the sea.
 
-For those three seconds, we traced the glove as it closed around the handle. In our first edit, the fingertips started turning green again as the light swept past. We followed the folds through the change in light, then [checked all 72 frames](harness/video-creator/skills/film-framework/procedures/whole-shot-review.md). The red holds through the last frame (one picture in the film). The glare, creases and sound still come from the original shot.
+For the three seconds of the pull, we traced the glove as it closed around the handle. In our first edit, the fingertips started turning green again as the light swept past. We followed the folds through the change in light, then [checked all 72 frames](harness/video-creator/skills/film-framework/procedures/whole-shot-review.md). The red holds through the last frame (one picture in the film). The glare, creases and sound still come from the original shot.
 
 **Would someone keep watching?** Give them a chance to spot the mistake before you circle it. Replay just the tricky part, show the two versions together, then let the corrected pull play at full speed. The [viewer attention guide](harness/video-creator/skills/film-framework/procedures/viewer-attention.md) helps your assistant decide where to cut and where to give a moment more time.
 
@@ -120,9 +136,7 @@ Both cuts use the same wave. The closer view makes the fingers easier to read, b
 
 ## Try one shot
 
-A **shot** is one uninterrupted camera view. A **cut** switches to another view. A **frame** is one picture in the moving sequence. The keeper's scene alone can use three shots. Here is one frame from each shot of a six-second rehearsal.
-
-![Three frames from the keeper rehearsal. First we see the keeper and dark tower, then the hand on the lever, then the light sweeping over the water.](docs/harbour-previs.png)
+A **shot** is one uninterrupted camera view. A **cut** switches to another view. A **frame** is one picture in the moving sequence. The rehearsal at the top shows one frame from each of three shots.
 
 Try this with your assistant after [setup](#using-it).
 
@@ -268,14 +282,14 @@ You can [ask your assistant to set it up](#add-it-to-your-project) or follow the
 - About 700 MB to download: about 115 MB for the copy of Hornbook, which grows with its versions, and, on Linux, about 590 MB for the first `hb apply`. Together they take about 0.8 GB on disk, most of it in your home folder.
 - 20 GB of free space on the disk with your home folder. With less, Hornbook starts no run, because every run works in a copy of the project. For a small film, add for example `"disk": { "runGB": 5 }` to `hornbook.json`. In a project that is already set up, run `hb build --bump patch` and `hb apply`, then save only setup changes and check both addresses as in steps 2 and 4 before pushing.
 
-**First time using Hornbook?** From the folder that holds your projects, get the [tested Hornbook tag](https://github.com/robertmeisner/hornbook/tree/0.12.906). Keep this copy beside your movie folder.
+**First time using Hornbook?** From the folder that holds your projects, get the [tested Hornbook tag](https://github.com/robertmeisner/hornbook/tree/0.12.908). Keep this copy beside your movie folder.
 
 ```sh
-git clone --branch 0.12.906 https://github.com/robertmeisner/hornbook.git hornbook-for-film
+git clone --branch 0.12.908 https://github.com/robertmeisner/hornbook.git hornbook-for-film
 git -C hornbook-for-film rev-parse HEAD
 ```
 
-Check for `d40f936b9087a9bad1a5423ebda6d4c981f5e75e`. In the steps below, replace `hb` with `node ../hornbook-for-film/bin/hb.mjs` from your movie folder. Already have a copy? See [Updating](#updating) before switching. The movie profile accepts the `0.12` series, so a fresh installation can select a newer base. Check the version and commit in `hornbook.lock.json`.
+Check for `3ff250143e499e6f10d9f53f4bc449954c39aaa2`. In the steps below, replace `hb` with `node ../hornbook-for-film/bin/hb.mjs` from your movie folder. Already have a copy? See [Updating](#updating) before switching. The movie profile accepts the `0.12` series, so a fresh installation can select a newer base. Check the version and commit in `hornbook.lock.json`.
 
 **Already using hb?** In your project's `hornbook.json`, `extends` says which shared settings to use. If it says `hb:default`, replace just that value with the one below and follow the [update steps](harness/video-creator/skills/harness-update/SKILL.md). If you already have a custom profile, check what it supplies before changing it.
 
@@ -285,7 +299,7 @@ Check for `d40f936b9087a9bad1a5423ebda6d4c981f5e75e`. In the steps below, replac
 }
 ```
 
-**Starting from scratch?** Git calls the project folder and its history a *repository*. A *remote* is another copy where Git can send changes. The usual one is called `origin`. By default hb sends your task list and work in progress there. **If that copy is public or may become public, choose the private workflow remote in step 2** so that your film plans stay private. Hornbook's guide explains [how it works](https://github.com/robertmeisner/hornbook/blob/0.12.906/docs/guide/getting-started.md#a-private-workflow-remote).
+**Starting from scratch?** Git calls the project folder and its history a *repository*. A *remote* is another copy where Git can send changes. The usual one is called `origin`. By default hb sends your task list and work in progress there. **If that copy is public or may become public, choose the private workflow remote in step 2** so that your film plans stay private. Hornbook's guide explains [how it works](https://github.com/robertmeisner/hornbook/blob/0.12.908/docs/guide/getting-started.md#a-private-workflow-remote).
 
 1. Open a terminal in your movie's Git repository. New to Git? First run `git config --global user.name "Your Name"` and `git config --global user.email "<your noreply address>"`, because every commit shows both. Your [email settings](https://github.com/settings/emails) on GitHub show that address. It looks like `12345+name@users.noreply.github.com`. Without a GitHub account, an invented address such as `you@example.com` is enough. If the folder is not yet a repository, run `git init -b main`. Check `git status`. If there are no commits yet, run `git commit --only --allow-empty -m "Start"` with no paths. This creates an empty first commit and leaves any staged files in the index. Check that `git ls-tree --name-only HEAD` prints nothing before continuing.
    Now review `git status` and the history you would send. If tracked or staged work is in progress, run `git stash push -m "Before Movie Harness"` and record the new entry from `git stash list`. Check that the index and tracked files are clean. Leave untracked files alone. Stop if anything overlaps setup paths.
@@ -322,7 +336,7 @@ Your Hornbook project settings control the assistant that runs workflows. Movie 
 
 **If your build includes Claude**, run `hb build --dry-run` and check the room left for rules. If you have room and want more space for the backlog, set `"summary": "full"` under `policy` in your film's `hornbook.json`. Check again after the change. Movie Harness leaves the overflow setting alone. By default Hornbook warns and leaves out rules that do not fit. To refuse such a build, set `"overflow": "stop"` under the same key.
 
-**A Codex-only build** has no Claude startup message, reports no `startupRules` and does not apply this overflow check. [How Hornbook shares the space](https://github.com/robertmeisner/hornbook/blob/0.12.906/docs/guide/customising.md#room-for-a-projects-rules).
+**A Codex-only build** has no Claude startup message, reports no `startupRules` and does not apply this overflow check. [How Hornbook shares the space](https://github.com/robertmeisner/hornbook/blob/0.12.908/docs/guide/customising.md#room-for-a-projects-rules).
 
 ## What the skills expect as the work grows
 
@@ -356,7 +370,18 @@ When instructions mention `npm test` or `npm run verify` and the project has no 
 
 ## Updating
 
-**Movie Harness 0.3.61 checks where a motion guide came from and helps you follow a prop across cuts.** It keeps the 0.3.60 setup for Hornbook 0.12.906. If you started a film with 0.3.59 and Hornbook 0.12.900, follow step 5 to match the CLI to the installed patch before your first workflow. For a new film, follow [Using it](#using-it). Coming from 0.3.59 or earlier? Keep your current installation while you [prepare the update](#prepare-for-hornbook-012906). Test in a disposable copy and review both locked versions before switching.
+**Movie Harness 0.3.62 lets you review a proposed scene in chat before a take.** New films start with Hornbook 0.12.908. If you started with 0.3.59 and Hornbook 0.12.900, follow step 5 to match the CLI to the installed patch before your first workflow. For a new film, follow [Using it](#using-it). Keep your current installation while you [prepare the update](#prepare-for-hornbook-012908). Test in a disposable copy and review both locked versions before switching.
+
+**Should the robot hold longer after contact?** From the film folder, try the [silent scene board](harness/video-creator/skills/local-film-review/scene-board.md#try-the-silent-version-offline) with Node 22+, FFmpeg and a local font as listed there. Create the empty private folder named at the end of your command first.
+
+- Codex — `node .agents/skills/local-film-review/scene-board.mjs ../board-codex`
+- Claude Code — `node .claude/skills/local-film-review/scene-board.mjs ../board-claude`
+
+Open `original.png` beside `rehearsal.mp4` (3 seconds). Check the contact at 1.5 seconds and read the exact prompt in the terminal. Pictures 1–5 show the robot, dock, stop, entry pose and the robot again for its eye. Compare `both.png` and `short.mp4` (2 seconds). The prompt now moves the robot in @Image2 across the dock in @Image1. The hold is a second shorter. A swap or a trim alone also makes the original preview stale. Reject it, rebuild and recheck before asking the director.
+
+Show the board and playable clip together in private chat where supported. Otherwise describe them and confirm the director can open both local links. Wait if either is missing or unreadable. A local match cannot prove what chat displayed. Keep rejected versions and keep blind screenings separate. Creative feedback grants no permission to upload, send or spend.
+
+**From 0.3.61** you can also check where a motion guide came from and follow a prop across cuts.
 
 **Try it offline after setup or update.** From your film folder, open `references/video-input-check.md` inside the installed `motion-reference-planning` skill and [try the example](harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#try-it-offline). With Node 22 or later, run the line for your agent from the film folder.
 
@@ -429,20 +454,20 @@ The [setup sketch](#add-it-to-your-project) works before installation. Keep the 
 
 [Latest release](https://github.com/robertmeisner/movie-hornbook-harness/releases/latest)
 
-### Prepare for Hornbook 0.12.906
+### Prepare for Hornbook 0.12.908
 
-Read the [0.12.891](https://github.com/robertmeisner/hornbook/blob/0.12.906/CHANGELOG.md#before-you-update-1) and [0.12.900](https://github.com/robertmeisner/hornbook/blob/0.12.906/CHANGELOG.md#before-you-update) instructions before changing a project.
+Read the [0.12.891](https://github.com/robertmeisner/hornbook/blob/0.12.908/CHANGELOG.md#before-you-update-1) and [0.12.900](https://github.com/robertmeisner/hornbook/blob/0.12.908/CHANGELOG.md#before-you-update) instructions before changing a project.
 
-- Check [custom workflows and model effort levels](https://github.com/robertmeisner/hornbook/blob/0.12.906/docs/guide/updating.md#moving-to-archon-021) before the Archon 0.21.2 download. A failed file in `HB_TEST_RESULTS` now stops landing even if the command exits successfully. If you use Claude Code, update it on each computer. Archon requires 2.1.327 and doctor asks for 2.1.334 or later.
-- On the first computer, run `git fetch --tags` and `git checkout 0.12.906` in the Hornbook clone and [verify its commit](#using-it). Use `hb brief` to find builds stopped at a usage limit or cut off. Resume and finish them before upgrading or copy out work you need and follow the cancellation or recovery commands below. Running builds can finish on their original release. Use the reviewed film update procedure below. Include the new `.hornbook/.gitattributes` when saving setup. Replace links into `hb-guide/guide/` with `hb guide <page>` because the update removes those copies.
+- Check [custom workflows and model effort levels](https://github.com/robertmeisner/hornbook/blob/0.12.908/docs/guide/updating.md#moving-to-archon-021) before the Archon 0.21.2 download. A failed file in `HB_TEST_RESULTS` now stops landing even if the command exits successfully. If you use Claude Code, update it on each computer. Archon requires 2.1.327 and doctor asks for 2.1.334 or later.
+- On the first computer, run `git fetch --tags` and `git checkout 0.12.908` in the Hornbook clone and [verify its commit](#using-it). Use `hb brief` to find builds stopped at a usage limit or cut off. Resume and finish them before upgrading or copy out work you need and follow the cancellation or recovery commands below. Running builds can finish on their original release. Use the reviewed film update procedure below. Include the new `.hornbook/.gitattributes` when saving setup. Replace links into `hb-guide/guide/` with `hb guide <page>` because the update removes those copies.
 - On other computers settle stopped builds with the old command **first**, then update the command, pull the approved changes and run `hb sync`. Before running jobs, repeat step 5 of [setup](#using-it). Check which account the new engine uses. Hornbook can copy settings once, and existing settings in the new engine can differ.
 - If you run a background pump, check `hb monitor status` and restart it if needed. For a continuous pump started in chat, have that coordinator run `hb start` within an hour of updating the command and check again.
 
-**If you use the Archon console, start `hb ui` again on every computer after updating the Hornbook CLI.** Read the terminal. Hornbook 0.12.906 stops an unprotected console when it can confirm it started it and no workflow is running there. Otherwise it tells you how to end it. Follow those instructions as soon as its runs finish. Until then other websites may still reach it. Open the console link again for a protected console.
+**If you use the Archon console, start `hb ui` again on every computer after updating the Hornbook CLI.** Read the terminal. Hornbook 0.12.908 stops an unprotected console when it can confirm it started it and no workflow is running there. Otherwise it tells you how to end it. Follow those instructions as soon as its runs finish. Until then other websites may still reach it. Open the console link again for a protected console.
 
-Restarting or turning off the dashboard alone can leave the old console running. If you are updating from before 0.12.722, restart the computer first. See [Hornbook’s update instructions](https://github.com/robertmeisner/hornbook/blob/0.12.906/CHANGELOG.md#before-you-update).
+Restarting or turning off the dashboard alone can leave the old console running. If you are updating from before 0.12.722, restart the computer first. See [Hornbook’s update instructions](https://github.com/robertmeisner/hornbook/blob/0.12.908/CHANGELOG.md#before-you-update).
 
-For a proxy or tunnel, remove `WEB_UI_ORIGIN` from the project’s `.env` files and set it in the terminal where you start `hb ui`. Include the full address you open in your browser, starting with `https://` or `http://`. Keep the console local. Exposing it to a network lets others run commands on your computer. The protection applies only to [the console Hornbook starts](https://github.com/robertmeisner/hornbook/blob/0.12.906/docs/guide/runs.md#seeing-what-is-going-on).
+For a proxy or tunnel, remove `WEB_UI_ORIGIN` from the project’s `.env` files and set it in the terminal where you start `hb ui`. Include the full address you open in your browser, starting with `https://` or `http://`. Keep the console local. Exposing it to a network lets others run commands on your computer. The protection applies only to [the console Hornbook starts](https://github.com/robertmeisner/hornbook/blob/0.12.908/docs/guide/runs.md#seeing-what-is-going-on).
 
 <details>
 <summary>Examples and release notes from previous versions</summary>
@@ -498,7 +523,7 @@ If every reference picture comes from earlier generated clips, look for a warnin
 
 Since 0.3.39, when an ordinary workflow step starts a new Codex session, it stays out of your chat list. Your own conversations and earlier visible sessions stay listed, even when a step resumes one. Hornbook keeps the session IDs and logs.
 
-To resume an eligible run, use `hb run --resume <run-id> --as <you>`. Open the run in `hb ui` to read the step logs. If Codex refuses to hide a session or Hornbook cannot prepare the launcher, you will see a warning and the session can appear in the list. [How Hornbook handles the Codex chat list](https://github.com/robertmeisner/hornbook/blob/0.12.906/docs/guide/codex-chat-list.md).
+To resume an eligible run, use `hb run --resume <run-id> --as <you>`. Open the run in `hb ui` to read the step logs. If Codex refuses to hide a session or Hornbook cannot prepare the launcher, you will see a warning and the session can appear in the list. [How Hornbook handles the Codex chat list](https://github.com/robertmeisner/hornbook/blob/0.12.908/docs/guide/codex-chat-list.md).
 
 Version 0.3.38 added a check for independent agent readings. Before counting a prediction, privately check the instructions, earlier messages and comments the agent actually received up to that point. Did anyone hint at the answer or tell the agent what another reader thought? If so, or if you cannot tell what reached the agent, keep the prediction out of the independent check and start again with a fresh agent. Keep transcripts private.
 
@@ -512,7 +537,7 @@ Rehearse an update in a disposable copy before changing the working film. Setup 
 
 For a reliable review, record what the viewer saw and check the timing of the cut against the actual frames. Verify credits before delivery and keep private sources out of shared copies. The film keeps its own accounts, models and limits.
 
-If a restart cut off a run on an older release, use the new CLI on the same computer to run `hb run --check <run-id> --as <you>`. Look for [files at risk](https://github.com/robertmeisner/hornbook/blob/0.12.906/docs/guide/cut-off-files.md#a-run-of-an-older-release), including untracked files and media Git ignores. The check saves no files. Lists can be shortened, so inspect the folder and copy out any clips, sound and other work you need before giving up the run. Giving it up deletes the folder.
+If a restart cut off a run on an older release, use the new CLI on the same computer to run `hb run --check <run-id> --as <you>`. Look for [files at risk](https://github.com/robertmeisner/hornbook/blob/0.12.908/docs/guide/cut-off-files.md#a-run-of-an-older-release), including untracked files and media Git ignores. The check saves no files. Lists can be shortened, so inspect the folder and copy out any clips, sound and other work you need before giving up the run. Giving it up deletes the folder.
 
 - [Ask about prior exposure](harness/video-creator/skills/canon-and-script/SKILL.md#ask-about-prior-exposure) before sharing a script or cut. Use a new reader if you reorder the clues.
 - If a label on screen explains what happened and nobody says it aloud, check that viewers can explain what it means.
@@ -532,11 +557,11 @@ Before you update from version 0.3.31 or later, read the first two of the five p
   - **If it waits at a usage limit**, run `hb run --cancel <run-id> --as <you>`. If hb leaves the run paused, copy out the files that its message names, then run the command that it names.
   - **If a restart cut it off**, run `hb run --wait <run-id> --as <you>`, then the command that it prints.
   - **If it failed**, it needs no command.
-- **Copy what you still need out of the folders of finished runs.** After the update hb removes these folders by itself, and nobody can bring them back. Pictures, sound and video that Git ignores go with them, unless your project keeps such files in Git LFS. With a private workflow remote, only the folders of landings go. With the new copy of Hornbook, `hb clean` lists the folders and removes none. [What goes and what stays](https://github.com/robertmeisner/hornbook/blob/0.12.906/docs/guide/runs.md#finished-folders).
+- **Copy what you still need out of the folders of finished runs.** After the update hb removes these folders by itself, and nobody can bring them back. Pictures, sound and video that Git ignores go with them, unless your project keeps such files in Git LFS. With a private workflow remote, only the folders of landings go. With the new copy of Hornbook, `hb clean` lists the folders and removes none. [What goes and what stays](https://github.com/robertmeisner/hornbook/blob/0.12.908/docs/guide/runs.md#finished-folders).
 - **That release downloaded Archon 0.20.2.** That can be up to 480 MB and take several minutes. If your project has workflows of its own, read [what Archon 0.20 no longer accepts](https://archon.diy/upgrading/0-20/).
-- **If your project has a private workflow remote (`workflowRemote` in `hornbook.json`), hb turns off `git push origin` in your copy**, so that a hasty push publishes nothing. [Hornbook's page](https://github.com/robertmeisner/hornbook/blob/0.12.906/docs/guide/origin-push.md) says how you publish on purpose.
+- **If your project has a private workflow remote (`workflowRemote` in `hornbook.json`), hb turns off `git push origin` in your copy**, so that a hasty push publishes nothing. [Hornbook's page](https://github.com/robertmeisner/hornbook/blob/0.12.908/docs/guide/origin-push.md) says how you publish on purpose.
 
-[Hornbook's own notes](https://github.com/robertmeisner/hornbook/blob/0.12.906/CHANGELOG.md) list the rest. The update does not switch the model, account or spending limits in your film project. But if a model of the strongest class builds for you, hb may now plan larger tasks. To keep them small, run `hb task set taskSize small --as human:<name>` right after the update.
+[Hornbook's own notes](https://github.com/robertmeisner/hornbook/blob/0.12.908/CHANGELOG.md) list the rest. The update does not switch the model, account or spending limits in your film project. But if a model of the strongest class builds for you, hb may now plan larger tasks. To keep them small, run `hb task set taskSize small --as human:<name>` right after the update.
 
 Since version 0.3.31, GitHub installs a version on Windows, Ubuntu and a Mac before it gets its tag. There is no public version 0.3.30.
 
@@ -565,17 +590,17 @@ The `@0.3` in the setup example selects the 0.3 series. Your lock file keeps the
 
 Before changing Hornbook or `extends`, check the current workflow settings and limits, including inherited values. Keep your project's explicit settings. Copy any inherited choices you want to keep into the project first. Compare the proposed build with the installed version before activation. Ask the owner before changing models, accounts or budgets.
 
-For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effort and limits of $5 per step, $10 per run and $25 per day. With Hornbook 0.12.906, `hb init` writes those same small limits into new projects. The base Codex profile uses `gpt-6.1-terra` at high effort. A manifest **without explicit limits** can inherit $10, $30 and $1,000 respectively. If your project already sets $8 per run, preserve that $8 and fill in the previous $5 step and $25 daily limits. Otherwise the new step limit exceeds your run limit. [See the agent checklist](harness/video-creator/skills/harness-update/SKILL.md#procedure).
+For example, Movie Harness 0.3.14 supplied Codex with `gpt-6.2-sol` at high effort and limits of $5 per step, $10 per run and $25 per day. With Hornbook 0.12.908, `hb init` writes those same small limits into new projects. The base Codex profile uses `gpt-6.1-terra` at high effort. A manifest **without explicit limits** can inherit $10, $30 and $1,000 respectively. If your project already sets $8 per run, preserve that $8 and fill in the previous $5 step and $25 daily limits. Otherwise the new step limit exceeds your run limit. [See the agent checklist](harness/video-creator/skills/harness-update/SKILL.md#procedure).
 
 **If you used Hornbook 0.12.687**, check its commit too, because this tag was set anew once. In [the Hornbook repository](https://github.com/robertmeisner/hornbook) it now points to `976b44b775183a17488c9287b51a8a45dab60438`. If your copy differs, keep it for rollback. Clone that tag into a fresh folder and check `git -C <new-folder> rev-parse HEAD` against the value above before using the new copy. This exception holds for this one change only. Stop on any other unexpected change to a tag.
 
-1. Once the coordinator approves an update task, follow the linked procedure in a disposable copy. Follow the [computer order above](#prepare-for-hornbook-012906). Verify its tag and commit against [the setup instructions](#using-it) and settle unfinished runs before switching the project. For a project on `@0.2`, read the migration notes below before changing the version line.
+1. Once the coordinator approves an update task, follow the linked procedure in a disposable copy. Follow the [computer order above](#prepare-for-hornbook-012908). Verify its tag and commit against [the setup instructions](#using-it) and settle unfinished runs before switching the project. For a project on `@0.2`, read the migration notes below before changing the version line.
 2. In the disposable copy, run `hb update`. It writes the proposed versions to `hornbook.lock.json`. Check both base commits, including the Hornbook base inherited through the film profile. A component-only update can leave the old base in place. Review the changes and save the generated lock with `hornbook.json`.
 3. After the task is merged, activate the reviewed versions. Follow the [installed update instructions](harness/video-creator/skills/harness-update/SKILL.md#procedure) for your remote. They explain when to use `hb release` or `hb upgrade --locked` and how to check the result.
 
 **Changing only something your project owns?** Use `hb update <component-id>` with that component's ID. Running `hb update` without an ID can move both Hornbook and the movie harness to newer versions.
 
-**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.61` is checked with Hornbook `0.12.906`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
+**Hornbook version.** The movie profile accepts Hornbook `@0.12`. Your lock file records the exact version. Harness `0.3.62` is checked with Hornbook `0.12.908`, Archon `0.21.2` and RTK `1.4.0`. An older hb may be unable to read a newer lock.
 
 <details>
 <summary>Moving from an older version or fixing a refused update</summary>
@@ -625,7 +650,7 @@ Task numbers such as MHH-60 and some commit IDs in these pages belong to a priva
 <details>
 <summary>Which versions have been tested?</summary>
 
-The development project uses `git:robertmeisner/hornbook@0.12.906//profiles/default` at commit `d40f936b9087a9bad1a5423ebda6d4c981f5e75e`. The movie profile uses `git:robertmeisner/hornbook@0.12//profiles/default` so each movie can keep its own locked version.
+The development project uses `git:robertmeisner/hornbook@0.12.908//profiles/default` at commit `3ff250143e499e6f10d9f53f4bc449954c39aaa2`. The movie profile uses `git:robertmeisner/hornbook@0.12//profiles/default` so each movie can keep its own locked version.
 
 An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.fileWriteMB is not a setting`.
 
@@ -636,7 +661,7 @@ An older hb 0.12.265 could not read the 0.12.569 base and reported `testBudget.f
 [GitHub Actions](https://github.com/robertmeisner/movie-hornbook-harness/actions/workflows/compatibility.yml) runs the film checks on Windows x64, Ubuntu x64 and macOS on Apple silicon. Each system compiles the harbour example, compares a frame drawn on its own with the same frame in the sequence, checks the shot clock, encodes the clip and decodes all 144 frames. It also runs the test suite. [The first public run](https://github.com/robertmeisner/movie-hornbook-harness/actions/runs/51242411762), on 2026-12-23 with version 0.3.27, passed on all three systems. The steps of [Using it](#using-it) are part of the check since version 0.3.29, a workflow without AI since 0.3.31. The speech test in the suite runs only where FFmpeg has the filter `whisper`. You can try the same local checks with `node test/check-platform.mjs` and `npm test`. Use FFmpeg with the `ass` filter and the libx264 encoder, plus a usable font, ffprobe and a C++17 compiler. Run `ffmpeg -hide_banner -h filter=ass` to check the filter: it prints `Filter ass`, or `Unknown filter` when it is missing. On macOS, Homebrew offers the filter in `ffmpeg-full`; put it first on `PATH` with `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`. Use Visual Studio C++ Build Tools on Windows, Clang on macOS and g++ on Linux.
 
 - An update to `main` starts the checks before the version gets its tag. The maintainers tag and release it only when all three systems have passed. After the release the same checks run again with the public tag. If GitHub starts no run, a maintainer [starts it by hand](docs/releasing.md#when-github-starts-no-test-run).
-- For 0.3.61 each system first checks the published 0.3.59 release with its original Hornbook 0.12.900 command and verifies recovery to the newer locked patch. Each system also builds an empty film project from exactly this version of Movie Harness. It checks the movie and Hornbook commits in the lock, checks the startup policy and runs the installed rehearsal. Then it follows the steps for an empty folder under [Using it](#using-it), from the copy of Hornbook to `hb doctor --all`, and runs the workflow `hornbook-selftest`, which needs no AI. It uses no private credentials, and no assistant takes part.
+- For 0.3.62 each system first checks the published 0.3.59 release with its original Hornbook 0.12.900 command and verifies recovery to the newer locked patch. Each system also builds an empty film project from exactly this version of Movie Harness. It checks the movie and Hornbook commits in the lock, checks the startup policy and runs the installed rehearsal. Then it follows the steps for an empty folder under [Using it](#using-it), from the copy of Hornbook to `hb doctor --all`, and runs the workflow `hornbook-selftest`, which needs no AI. It uses no private credentials, and no assistant takes part.
 - These checks have read access only and publish nothing. If one system fails, open that job and check the failing step. Rerun after a temporary outage. Ship a corrected version for a code fix.
 
 A successful build tests installation files and local film tools. It says nothing about a particular AI account, GPU or creative choice.

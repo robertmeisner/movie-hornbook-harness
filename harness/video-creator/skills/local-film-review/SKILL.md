@@ -5,6 +5,8 @@ description: Help a director watch a cut, pin a note and check the fix. Use when
 
 # Review a film privately
 
+Before asking the director for a scene decision, [show the exact clip, numbered pictures and prompt together in chat](scene-board.md). Keep this out of a blind first watch.
+
 The director should be able to watch a scene in context, leave a note on the exact moment and return to check the change, all without editing files. The agent should find the same note and footage without asking for a filename.
 
 1. Find the film’s viewer, project data, feedback store and active cut. Check [access before staging anything](../film-framework/procedures/assembled-cut-review.md#before-staging-anything). For a first watch, screen for exposure before sharing even a title.

@@ -217,6 +217,14 @@ function followReadme(cwd, env, release, steps, baseRef, listRefs, minimum) {
   const base = bases[baseRef]
   checkVersion(type, steps, initial)
   matchClient(type, steps, initial, base, listRefs(), minimum)
+  if (!release.tag.startsWith('v0.3.') || Number(release.tag.split('.')[2]) >= 62) {
+    for (const [root, folder] of [['.agents', 'board-codex'], ['.claude', 'board-claude']]) {
+      mkdirSync(join(cwd, folder))
+      const report = type(`node ${root}/skills/local-film-review/scene-board.mjs ../${folder}`)
+      assert.ok(report.includes('original: original current, checked original.png + rehearsal.mp4'))
+      for (const revision of ['swap', 'trim', 'both']) assert.ok(report.includes(revision + ': original STALE,'))
+    }
+  }
   for (const folder of ['.agents/skills/film-framework', '.archon/workflows/hornbook', '.hornbook/releases']) {
     assert.ok(type(remote + folder + '/'), folder + ' was not pushed')
   }
@@ -253,8 +261,8 @@ async function removeFolder(folder) {
 
 async function checkRelease(previous = false) {
   const version = json(join(root, 'package.json')).version
-  if (previous && !['0.3.60', '0.3.61'].includes(version)) return
   assert.match(version, /^\d+\.\d+\.\d+$/)
+  if (previous && (!version.startsWith('0.3.') || Number(version.split('.')[2]) < 60)) return
   const tag = 'v' + version
   if (process.env.GITHUB_EVENT_NAME === 'release') assert.equal(process.env.RELEASE_TAG, tag)
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()

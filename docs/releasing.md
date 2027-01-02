@@ -17,17 +17,30 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.61 compare this revision
-   with the 0.3.60 review of the unchanged live 0.3.59 site deployed by Pages run 53222132953.
+   gaps and decision in the release evidence. For 0.3.62 compare this revision
+   with the live 0.3.61 site deployed by Pages run 53252942987.
    Skip redeployment if visitor content is unchanged. Try the boat and
    lighthouse exercises at desktop and phone widths. Record what changed,
    both films, the controls and the limits of sampling. Follow every rendered README
    link under Updating. Open the linked pages in the installed skills.
    Work through their examples by hand and record the results.
 
-   For 0.3.61 repeat these checks on the activation commit before any
+   For 0.3.62 repeat these checks on the activation commit before any
    public push, including the cold build, lock comparison, suite, domain
    and policy checks, installed exercises, site and no-model workflow.
+
+   - Run both [scene board commands](../README.md#updating) from the clean film
+     with separate empty folders. Compare the [installed example](../harness/video-creator/skills/local-film-review/scene-board.md#try-the-silent-version-offline)
+     in both roots. Open all four boards with their clips. Check the five
+     numbered roles, repeat, contact at 1.5 seconds, exact prompts and holds.
+     Swap, trim and both must each invalidate the original. Each rebuilt pair
+     must match itself. Try the director question with private inline playback
+     and local links where available. Record unsupported media and hold if
+     required inputs cannot be inspected. Never upload to test playback.
+     Try the seventh lighthouse question at both sizes with and without scripts.
+     Review the scene feature and release together and record fixes and rechecks.
+
+   Retain the 0.3.61 checks.
 
    - Compare both installed copies of the [mixed request](../harness/video-creator/skills/motion-reference-planning/references/video-input-check.md#declare-evidence-for-offline-preflight).
      Run the video exercise from both roots as below. Separately exercise
@@ -68,7 +81,7 @@ This page is for the maintainers of this repository. Film projects do not need i
      Before revealing, confirm row five matches and leaves the cause open.
      In A the screen falls first and the hand lifts it. In B the hand pulls
      it down and the spring returns it after release. Try both readings
-     in the imagined blackout on the page alongside the other five choices.
+     in the imagined blackout on the page alongside the other six choices.
    - Follow [The signal](../harness/video-creator/skills/physical-plausibility/contact-cases.md#the-signal)
      from both installed roots. Keep either glance if the grip and line
      still read between bells. Repair a reach before the first bell.
@@ -107,7 +120,7 @@ This page is for the maintainers of this repository. Film projects do not need i
      job-7. Reconcile missing or ambiguous IDs without resending. All charges
      remain unknown and no take is accepted. Record independent review of
      input checks and recovery together, including fixes and rechecks.
-     Try the fictional turn on the page alongside the other five choices.
+     Try the fictional turn on the page alongside the other six choices.
 
    Retain these checks for 0.3.56.
 
@@ -170,7 +183,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    and high effort everywhere else. Film projects keep their own settings.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.61 build, both domain validations and all nine film rules below.
+   0.3.62 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as
@@ -180,7 +193,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb tools` and `hb validate` need no more than these.
    From its root,
    with empty task-owned `HB_HOME` and `ARCHON_HOME`, run `hb build --json` using
-   Hornbook `0.12.906` at `d40f936b9087a9bad1a5423ebda6d4c981f5e75e`. Use no
+   Hornbook `0.12.908` at `3ff250143e499e6f10d9f53f4bc449954c39aaa2`. Use no
    scratch lock or warm cache. If Windows snapshot paths require long-path
    support, set `core.longpaths=true` through process-local Git environment
    configuration, leaving existing entries and Git configuration intact.
@@ -192,9 +205,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb validate --domain .` and `hb validate --domain profiles/movie` with
    the same hb. Both must report `"ok": true`, including the `version tag`
    step. The domain check prints under `bases` the Hornbook tag that the `@0.12`
-   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.906`, repeat the profile's
+   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.908`, repeat the profile's
    domain check on a scratch copy whose profile range is
-   pinned to `@0.12.906`. The pinned result decides, and the record names
+   pinned to `@0.12.908`. The pinned result decides, and the record names
    both tags.
 
    Check what the assistant receives at startup, in a scratch project that
@@ -223,7 +236,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `node --input-type=module -e "import { rehearse } from './test/check-platform.mjs'; rehearse(process.argv[1])" "<dir>"`.
    Record the result and check playback of both website films before acceptance.
    Compare the generated release lock byte for byte with the reviewed
-   project lock. Verify both upstream tags (`0.12.906` and `v0.12.906`)
+   project lock. Verify both upstream tags (`0.12.908` and `v0.12.908`)
    against the commit above. In a disposable film on older published pins
    with complete cached bases, compare the lock before and after
    `hb outdated`. Require identical bytes and check both base rows and
@@ -239,8 +252,11 @@ This page is for the maintainers of this repository. Film projects do not need i
    run verify the real v0.3.59 at `f27a4fd9e1e33ff135095c9976e8a4dfcf0b4c74`
    with its README CLI 0.12.900 and recovery to the locked public 0.12.906
    or newer stable 0.12 patch. Record the same evidence separately for
-   0.3.61. Only this candidate may use a simulated tag before publication.
-   After release require both actual public tags.
+   0.3.62. Only this candidate may use a simulated tag before publication.
+   After release require both actual public tags. For the candidate on each
+   hosted platform before tagging and after publication, require both installed
+   scene board commands to pass. Check both logs for one current original
+   and three stale comparisons. The historical 0.3.59 has no scene board.
 
    Repeat step 2 if the integrated commit changes. Record the owner's
    acceptance of that exact commit after independent review and passing
@@ -249,10 +265,10 @@ This page is for the maintainers of this repository. Film projects do not need i
    on refreshed private `main` with the reviewed lock before running `hb apply`.
    Record a complete comparison and settle any differences first.
 
-   Follow the [upgrade preparation and computer order](../README.md#prepare-for-hornbook-012906), settling stopped builds before activation. After the preview, the coordinator switches the dedicated Hornbook clone
+   Follow the [upgrade preparation and computer order](../README.md#prepare-for-hornbook-012908), settling stopped builds before activation. After the preview, the coordinator switches the dedicated Hornbook clone
    to the tag in step 2, checks its commit and runs `hb doctor --all` before
    activating the version on private `main`. On each host that uses the
-   Archon console, follow [Hornbook’s console restart instructions](https://github.com/robertmeisner/hornbook/blob/0.12.906/CHANGELOG.md#before-you-update)
+   Archon console, follow [Hornbook’s console restart instructions](https://github.com/robertmeisner/hornbook/blob/0.12.908/CHANGELOG.md#before-you-update)
    after switching the CLI. A running console keeps its old protection
    even if you reopen the dashboard.
    Start with a clean index, verify both fetch and

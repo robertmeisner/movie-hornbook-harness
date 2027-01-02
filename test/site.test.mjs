@@ -142,7 +142,7 @@ test('the words that prove each statement of the website still stand in this rep
 const page = String(site['index.html'])
 test('rescue decisions reveal their own feedback without scripts', () => {
   const inspect = page.match(/<section id="inspect">([\s\S]*?)<\/section>/)[1]
-  for (const id of ['wide', 'group', 'guide', 'load', 'signal', 'send']) {
+  for (const id of ['wide', 'group', 'guide', 'load', 'signal', 'send', 'board']) {
     const decision = inspect.match(new RegExp('<details id="' + id + '">([^]*?)</details>'))
     assert.ok(decision, id + ' needs a closed disclosure in the rescue lesson')
     assert.match(decision[1], /^\s*<summary>[^<]+<\/summary>\s*<p>[^<]+<\/p>\s*$/)

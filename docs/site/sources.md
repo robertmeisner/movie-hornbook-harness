@@ -1,6 +1,6 @@
 # Where each statement of the website comes from
 
-A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.906 (commit `d40f936b`). The other files are in this repository, and `npm test` looks for the quoted words in them.
+A path that begins with `hornbook:` is in the Hornbook repository. These rows were compared with Hornbook 0.12.908 (commit `3ff25014`). The other files are in this repository, and `npm test` looks for the quoted words in them.
 
 ## Opening
 
@@ -55,6 +55,10 @@ A path that begins with `hornbook:` is in the Hornbook repository. These rows we
 | Proposed deck shot | made here | Combine the source and setting checks before sending |
 | Timing cannot prove the parent | harness/video-creator/skills/motion-reference-planning/references/video-input-check.md | For flat motion require the chosen flat render. Never substitute a shaded editorial master, beauty still or earlier frame. |
 | A matching pose can import a bench | harness/video-creator/skills/asset-production/prop-state.md | A good pose on an indoor bench imports the wrong room and a level surface. |
+| Keeper and deck exchange places before a shorter cut | made here | Adapt the silent scene board swap and trim to the grip |
+| Rebuild before showing the director | harness/video-creator/skills/local-film-review/scene-board.md | Resolve it, rebuild, check again and show the new version. |
+| Check the order and prompt | harness/video-creator/skills/local-film-review/scene-board.md | Number from one and map each number to the actual field, reference label and purpose. |
+| Show both in chat | harness/video-creator/skills/local-film-review/scene-board.md | Embed the readable board and exact playable clip together wherever supported. |
 | Imagined tray at the lighthouse | made here | Apply the porter example to a proposed turn |
 | A corner can hit between clear endpoints | harness/video-creator/skills/motion-reference-planning/references/layout-check.md | At 0.8 the tray hits between clear endpoints while the porter clears. |
 | Check the whole turn | harness/video-creator/skills/motion-reference-planning/references/layout-check.md | Sweep the entire interval between samples, including turns and overhang. |

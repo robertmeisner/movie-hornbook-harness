@@ -5,6 +5,8 @@ description: Plan targeted image repairs and video action with drawings on photo
 
 # Motion reference planning
 
+Before asking the director for a scene decision, [show the exact clip, numbered pictures and prompt together in chat](../local-film-review/scene-board.md). Keep this out of a blind first watch.
+
 For a new scene, start with [a local rehearsal without AI](../film-framework/first-session.md#first-show-the-action). Compare the actual result with the intended shot.
 
 For Seedance and other stateless video models, prepare a self-contained visual packet by default: the model has no project or chat context. Provide current source-bound character, set and important-prop references by aspect and a drawn plan of entry, cause, contact and exit. Reuse a guide only when its reviewed source, action and material states still match. The guide is planning evidence, not proof of missing geometry or production readiness. References reduce ambiguity but cannot guarantee correct output; independent review of actual motion remains required. Static-edit diagrams remain conditional as below. This skill prepares references; it does not authorize generation, uploads, paid calls, model downloads or replacement artwork. Continue an already authorized diagnostic with its frozen inputs unless that task explicitly includes a reference change. A new guide, request ID or image hash never resets a target's exhausted attempt cap.

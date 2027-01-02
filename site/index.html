@@ -69,7 +69,7 @@
   <p>Imagine a shot of the turn from above, then a replay. Cut the shot. Still need the drawing? Yes, for the replay. Cut both to retire it. Check the new cut.</p>
  </figure>
  <figure class="bench">
-  <h3>Imagine six edits. Choose, then check.</h3>
+  <h3>Imagine seven edits. Choose, then check.</h3>
   <details id="signal">
    <summary>A still shows a hand gripping a screen over the beacon. Did the keeper cause the blackout or fix it?</summary>
    <p>Both fit. Watch the motion. Does the keeper lift a fallen screen or pull it down before a spring lifts it on release?</p>
@@ -93,6 +93,10 @@
   <details id="send">
    <summary>Timing and tray pose match. Send the deck shot?</summary>
    <p>Hold. Compare the clip with its approved source. Reject a clip cut from a shaded master instead of the flat guide. The right tray on a bench brings the wrong setting. Verify the deck.</p>
+  </details>
+  <details id="board">
+   <summary>Keeper and deck pictures swap places. The clip gets shorter. Show the director the old board?</summary>
+   <p>No. Rebuild it. Check the numbered pictures against the exact prompt. Show the new board and playable clip together in chat if supported. Can the keeper still grip before the cut?</p>
   </details>
  </figure>
 </section>
@@ -213,7 +217,7 @@
 <section class="app" aria-labelledby="app-title">
  <h2 id="app-title">Where you see the work</h2>
  <div>
-  <p>You talk with your assistant in ordinary words. Hornbook also has a page on your own computer that shows the tasks. These six are invented, for “The Last Tram”.</p>
+  <p>Talk to your assistant in plain words. Hornbook shows tasks on your computer. We invented these six for “The Last Tram”.</p>
   <picture>
    <source media="(prefers-color-scheme: dark)" srcset="img/app-dark.webp" width="720" height="774">
    <img src="img/app-light.webp" width="720" height="774" loading="lazy" alt="Hornbook’s page “Tasks” in a browser, with a list of six tasks: The whole film can be watched as a rough version. The hand holds the lever before it pulls. The umbrella stays yellow in the whole of shot 4. You hear the rain and the door. The lever has its final look. All five shots are one film, and every cut is checked.">
@@ -253,20 +257,20 @@
   <li class="shown">
    <div>
     <h3>Rehearse the shots that move</h3>
-    <p>The agents act out the movement with simple shapes on your computer. Does the hand hold the lever before it moves? Does the door open after the pull, and not before?</p>
-    <p><code>film-previs</code> takes three pictures of each shot, the first, the last and one in between, so that you can compare both sides of every cut. It runs without AI.</p>
+    <p>Agents rehearse with simple shapes on your computer. Does the hand grip before pulling? Does the door open only after the pull?</p>
+    <p><code>film-previs</code> shows the first and last pictures and one in between of each shot. Compare both sides of each cut without AI.</p>
    </div>
    <figure class="strips">
-    <div><p><b>Shot A</b> 0 to 2 s</p><img src="img/rehearsal-a.webp" width="960" height="178" loading="lazy" alt="Three grey pictures: the tram stands with closed doors, and a person with an umbrella comes closer from the right."></div>
-    <div><p><b>Shot B</b> 2 to 4 s</p><img src="img/rehearsal-b.webp" width="960" height="178" loading="lazy" alt="Three grey pictures: a hand is on its way to a lever, then holds it, then has pulled it to the right, and a lamp is on."></div>
-    <div><p><b>Shot C</b> 4 to 6 s</p><img src="img/rehearsal-c.webp" width="960" height="178" loading="lazy" alt="Three grey pictures: the door is closed, then open, then the person stands in front of it."></div>
+    <div><p><b>Shot A</b> 0 to 2 s</p><img src="img/rehearsal-a.webp" width="960" height="178" loading="lazy" alt="Three grey frames. A person with an umbrella approaches the closed tram from the right."></div>
+    <div><p><b>Shot B</b> 2 to 4 s</p><img src="img/rehearsal-b.webp" width="960" height="178" loading="lazy" alt="Three grey frames. A hand reaches for a lever, grips, then pulls right. A lamp lights."></div>
+    <div><p><b>Shot C</b> 4 to 6 s</p><img src="img/rehearsal-c.webp" width="960" height="178" loading="lazy" alt="Three grey frames. Door closed, then open, then a person in front."></div>
     <figcaption>What <code>film-previs</code> took from a rehearsal of six seconds.</figcaption>
    </figure>
   </li>
   <li>
    <h3>Make the shots</h3>
    <p>The agents choose one way for each shot: a recording of real software, a graphic drawn by code, a still, or a clip from a video service.</p>
-   <p>A paid service gets a request only when your permission for it is on record. Before that, <code>film-request-preflight</code> checks that the files are the ones the request names, and agents that did not write the request read it. It does not send the request to the video service.</p>
+   <p>Paid requests need recorded permission. First, <code>film-request-preflight</code> checks the named files. Other agents review the request. This check sends nothing.</p>
   </li>
   <li class="shown">
    <div>
@@ -282,12 +286,12 @@
   <li class="shown">
    <div>
     <h3>Repair one detail, keep the rest</h3>
-    <p>Only the umbrella is wrong, so only the umbrella is changed. <code>film-repair-check</code> compares every picture before and after, and fails when anything outside the allowed area has changed. It runs without AI.</p>
+    <p>Change only the faulty umbrella. <code>film-repair-check</code> checks every frame without AI. Any change outside the allowed area fails.</p>
    </div>
    <figure class="repair">
-    <div><img src="img/repair-before.webp" width="480" height="270" loading="lazy" alt="The person with the green umbrella at the door of the tram."><p>Before</p></div>
+    <div><img src="img/repair-before.webp" width="480" height="270" loading="lazy" alt="Person with a green umbrella at the tram door."><p>Before</p></div>
     <div><img src="img/repair-allowed.webp" width="480" height="270" loading="lazy" alt="A black picture with a white umbrella shape."><p>White may change</p></div>
-    <div><img src="img/repair-after.webp" width="480" height="270" loading="lazy" alt="The same picture with a yellow umbrella."><p>After</p></div>
+    <div><img src="img/repair-after.webp" width="480" height="270" loading="lazy" alt="Same view, yellow umbrella."><p>After</p></div>
     <figcaption>One picture of the shot. The check refused our first two tries, the second because of a single pixel in a single picture.</figcaption>
    </figure>
   </li>

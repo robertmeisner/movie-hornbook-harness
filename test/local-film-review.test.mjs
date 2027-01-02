@@ -9,7 +9,7 @@ test('private screening routes to a guide with a consistent fictional cut and no
   assert.ok(route, 'private screening is missing from the skill registry')
   assert.equal(route.file, '../local-film-review/SKILL.md')
   const guide = new URL(route.file, registry)
-  assert.deepEqual(readdirSync(new URL('.', guide)).sort(), ['SKILL.md', 'example.json', 'review.md', 'scenarios.md'])
+  assert.deepEqual(readdirSync(new URL('.', guide)).sort(), ['SKILL.md', 'example.json', 'review.md', 'scenarios.md', 'scene-board.md', 'scene-board.mjs'])
   const { current, earlier, pin, assembled } = JSON.parse(readFileSync(new URL('example.json', guide)))
   const duration = parts => parts.reduce((sum, p) => sum + p.out - p.in, 0)
   const index = current.findIndex(p => p.id === pin.id)
