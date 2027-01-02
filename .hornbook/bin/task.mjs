@@ -22,7 +22,7 @@ import { noHarnessProject, NO_HARNESS_LINE } from './lib/no-harness.mjs';
 import { applyView, decisionOf, recordOf } from './lib/acceptance.mjs';
 import { assertStoreSeparate, lockName, manifestName, stateName, statePath, stateRel, sharedWorkflowFile, within } from './lib/names.mjs';
 import { stoppedContinuation } from './lib/continuation.mjs';
-import { checkTaskArgs, checkTaskId, isTypedText, parseTaskArgs, retypeTask, taskWritesWorkflowRefs } from './lib/task-args.mjs';
+import { checkTaskArgs, checkTaskId, flags, isTypedText, parseTaskArgs, retypeTask, taskWritesWorkflowRefs } from './lib/task-args.mjs';
 import { closeRemoteMemo, guardWorkflowGitContext, guardWorkflowRemote, guardWorkflowWrite, openRemoteMemo, quietRouteTrace, resolveWorkflowRoute, workflowConfig } from './lib/remotes.mjs';
 import setupCommands from './commands/setup.mjs';
 import editingCommands from './commands/editing.mjs';
@@ -41,6 +41,8 @@ export const MASKED_TYPES = new Set(['draft', 'grill', 'review', 'recheck', 'adj
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Says that this script can be loaded at once and answers hb's reads in hb's own process (src/task-reads.mjs, DH-2829).
 export const IN_PROCESS_READS = 1;
+// A report can share its read-only ledger with the other reads in a batch.
+export const SHARED_REPORT = 1;
 
 // The state of the call in progress, set by runSync() or run() and null between calls:
 // { project, env, cwd, stdout: [text], stderr: [text], writers: { stdout, stderr, notice }, status, store, cmd }.
@@ -241,6 +243,8 @@ export const sizeOf = (t, hb) => taskSize({ ...t, title: t.meta.title }, hb);
 // answers left in memory would never be stored. A report that names another revision than the tip it reads keeps nothing,
 // so the kept model of the revision the page shows stays.
 export function loadLocal(opts) {
+  // A read-only report batch shares the first local revision and its model with status and history (DH-3206).
+  if (call.cmd === 'report' && call.batch && call.env.HB_TASK_CACHE === 'read') return load({ ...opts, noFetch: true });
   const commit = tip(call.project, call.route);
   if (!commit) throw noLedger();
   if (call.cmd === 'report' && call.keepModel === 'reads' && !call.batch) {
@@ -477,12 +481,13 @@ export function write(opts, actor, prepare, saved, fetched) {
     const base = opts.noFetch ? tip(call.project, call.route) : fetchLedger(call.project, call.route);
     attempt(base);
     notes();
+    if (last) call.saves = true;
     if (last?.plan.preview) return last.plan.preview;
     print(opts, ...dryRunReport(base, last));
     throw Object.assign(new Error('dry run'), { dryRun: true });
   }
   const res = casWrite(call.project, attempt, { trailers: { 'Hb-Actor': actor.id, 'Hb-Release': harness().release, 'Hb-Script': harness().scriptHash }, cache: cache(), route: call.route, fetched: fetched ?? followRedaction() });
-  if (!res.unchanged) notes();
+  if (!res.unchanged) { notes(); call.saves = true; }
   if (res.serverFaultPush) out('stderr', `note: the ledger push answered a server error; written on attempt ${res.serverFaultPush}\n`);
   if (res.trackingError) out('stderr', `note: wrote ${res.commit.slice(0, 12)} to ${BRANCH}, but could not update ${routeRef(BRANCH)}: ${res.trackingError}; backlog/ moves to that commit and the next read fetches the ledger\n`);
   const sync = syncCheckout(call.project, saved, { cache: cache(), route: call.route, ...(res.trackingError ? { target: res.commit } : {}) });
@@ -546,6 +551,26 @@ export function cleanText(text, kind, field) {
   return scrub(text);
 }
 
+// Keeps a typed text the cleaning changed, as it is saved, for the line that tells its writer (DH-3190). `name` is its option
+// or WORDS, and `typed` the text before this cleaning. Of a text that is cleaned twice only the last form is shown.
+export function cleaned(name, typed, saved, changed = scrub(typed) !== typed) {
+  const earlier = call.cleaned.find((c) => c.name === name && c.saved === typed);
+  if (earlier) earlier.saved = saved; else if (changed) call.cleaned.push({ name, saved });
+  return saved;
+}
+
+export const WORDS = 'the typed words';
+export const shownText = (text) => text.replace(/\s*[\r\n]\s*/g, ' ');
+// After the command, so that a refused write, or one with nothing to save, never claims that a text was saved.
+const tellCleaned = (saved) => {
+  if (!call.saves) return;
+  if (call.unusedChannel) out('stderr', 'note: --channel was not recorded. This command keeps it only when an agent makes an agent the owner.\n');
+  for (const c of call.cleaned) {
+    if (call.unusedChannel && c.name === '--channel') continue;
+    out('stderr', `note: hb ${saved} ${c.name} as: ${shownText(c.saved)}\n`);
+  }
+};
+
 // The commands whose words are a text: how many words go before it, and what it is. They are joined first, as a folder's
 // name may have a space. A lesson cleans its own words and names the part of the card they go to.
 const TEXT_WORDS = { new: [0, 'title'], 'goal-fit': [2, 'reason'], fixes: [2, 'finding'] };
@@ -553,12 +578,12 @@ const TEXT_WORDS = { new: [0, 'title'], 'goal-fit': [2, 'reason'], fixes: [2, 'f
 // Cleans every typed text of a command before it runs, in place: the one way in for the options and the words. The texts
 // inside a file or a JSON value are cleaned where they are read (accept --batch, confirm-tryout --set-aside).
 function cleanTyped(cmd, opts) {
-  const clean = (text, field) => (typeof text === 'string' ? cleanText(text, `hb task ${cmd}`, field) : text);
+  const clean = (text, field, name = flags([field])) => (typeof text === 'string' ? cleaned(name, text, cleanText(text, `hb task ${cmd}`, field)) : text);
   for (const [key, value] of Object.entries(opts)) {
     if (isTypedText(cmd, key)) opts[key] = Array.isArray(value) ? value.map((text) => clean(text, key)) : clean(value, key);
   }
   const [before, field] = TEXT_WORDS[cmd] ?? [Infinity];
-  if (opts._.length > before) opts._ = [...opts._.slice(0, before), clean(opts._.slice(before).join(' '), field)];
+  if (opts._.length > before) opts._ = [...opts._.slice(0, before), clean(opts._.slice(before).join(' '), field, WORDS)];
 }
 
 // Where in a backlog file the matching text sits: a card's front-matter key or section, or a JSON file's field path.
@@ -802,9 +827,9 @@ const journalOf = (model) => (model.journalRuns ??= journalRuns(mainCheckout()))
 const pausedRunsOf = (model) => (model.pausedRuns ??= pausedRuns(journalOf(model)));
 
 const refinementLeftOf = (model, id) => {
-  const { version, declined, regrill } = model.derived(id);
+  const { version, declined, regrill, sentBack } = model.derived(id);
   const draft = (model.receipts.get(id) ?? []).filter((r) => r.type === 'draft' && r.taskVersion === version).at(-1);
-  return refinementLeft({ draft, declined, regrill, failed: groomFailed(journalOf(model), id, version) });
+  return refinementLeft({ draft, declined, regrill, sentBack, failed: groomFailed(journalOf(model), id, version) });
 };
 
 // Whether hb deliver would stop before a groom of the task's current version (refine in src/deliver.mjs): a recorded groom
@@ -910,6 +935,7 @@ export function printNext(opts, ids, actor, model, how) {
 // for the commit message, which keeps them. In a project that keeps no quotations the refusals ask for a summary (DH-2632).
 export function ownerWrite(model, actor, id, before, after, channel = '') {
   before ??= ''; after ??= ''; channel = String(channel ?? '').trim();
+  if (channel) call.unusedChannel = actor.kind === 'human' || before === after || !agentOwner(after);
   if (actor.kind === 'human' || before === after) return '';
   if (channel && agentOwner(after)) return ` (owner ${after}: ${channel})`;
   const kept = quotesKept(model);
@@ -941,16 +967,30 @@ export function activeRelease(root = call.project) {
   } catch { return null; }
 }
 
-// The model that builds by default and its class, { model, class }, as the active release records it (DH-2821); undefined
-// without the record. A linked worktree holds no release of its own and reads the main checkout's. Read once per command.
+// The release this checkout works with, { id, dir }, asked once per command. A checkout keeps to the release its own
+// active.json names, also when the main checkout has another one active by now: it lies here, or in the main checkout under
+// the same id (DH-3189). A linked worktree without active.json works with the main checkout's. `dir` is null when the release
+// lies in neither; that is said once, and a command that only reads goes on without what the release sets.
+function workingRelease() {
+  if (call.release) return call.release;
+  const main = mainCheckout(), id = activeRelease() ?? activeRelease(main);
+  const dir = id && [call.project, main].map((root) => statePath(root, 'releases', id)).find((at) => fs.existsSync(path.join(at, 'release.json')));
+  call.release = { id, dir: dir || null };
+  if (id && !dir) out('stderr', `note: ${releaseNowhere(id)}; the model that builds by default and whether the project has checks are unknown here\n`);
+  return call.release;
+}
+const releaseNowhere = (id) => `release ${id}, which ${stateRel(call.project, 'active.json')} names, is neither in this checkout nor in the main checkout`;
+
+// The model that builds by default and its class, { model, class }, as the release records it (DH-2821); undefined without
+// the record. Read once per command.
 function defaultBuilder() {
-  if (!('builder' in call)) call.builder = [call.project, mainCheckout()].map((root) => {
+  if (!('builder' in call)) {
+    const { dir } = workingRelease();
     try {
-      const { release } = JSON.parse(fs.readFileSync(statePath(root, 'active.json'), 'utf8'));
-      const { model, class: cls } = JSON.parse(fs.readFileSync(statePath(root, 'releases', release, 'release.json'), 'utf8')).buildModels.default;
-      return typeof model === 'string' ? { model, class: cls } : undefined;
-    } catch { return undefined; }
-  }).find(Boolean);
+      const { model, class: cls } = JSON.parse(fs.readFileSync(path.join(dir, 'release.json'), 'utf8')).buildModels.default;
+      call.builder = typeof model === 'string' ? { model, class: cls } : undefined;
+    } catch { call.builder = undefined; }
+  }
   return call.builder;
 }
 
@@ -967,20 +1007,18 @@ export function checksNoneDeclaration() {
   } catch { return null; }
 }
 // The release id and the text of the two files checksNoneDeclaration() reads, null when missing; part of a result key.
-// A linked worktree without a release of its own reads the main checkout's, as defaultBuilder() does.
 function checksNoneSources() {
+  const { id, dir } = workingRelease();
   const read = (file) => { try { return fs.readFileSync(file(), 'utf8'); } catch { return null; } };
-  const at = (root) => {
-    const id = activeRelease(root);
-    const dir = id && statePath(root, 'releases', id);
-    return { id, release: dir ? read(() => path.join(dir, 'release.json')) : null, declaration: dir ? read(() => sharedWorkflowFile(dir, 'checks-declaration.json')) : null };
-  };
-  const own = at(call.project);
-  if (own.release !== null) return own;
-  const main = at(mainCheckout());
-  return main.release !== null ? main : own;
+  return { id, release: dir && read(() => path.join(dir, 'release.json')), declaration: dir && read(() => sharedWorkflowFile(dir, 'checks-declaration.json')) };
 }
-export const checksNoneRefusal = (d) => `the active release declares checks: none in ${d.file} (${d.line}): the project's checks are judged outside the harness, so no check evidence can be recorded or claimed; ${NO_CHECK}`;
+// Why no check evidence can be recorded here, or null: the release declares `checks: none`, or nobody can tell whether it does.
+export function checkEvidenceRefusal() {
+  const declared = checksNoneDeclaration(), { id, dir } = workingRelease();
+  if (declared) return checksNoneRefusal(declared);
+  return id && !dir ? `${releaseNowhere(id)}, so hb cannot tell whether the project has checks and records no check evidence; run hb doctor in the main checkout, or update this checkout` : null;
+}
+const checksNoneRefusal = (d) => `the active release declares checks: none in ${d.file} (${d.line}): the project's checks are judged outside the harness, so no check evidence can be recorded or claimed; ${NO_CHECK}`;
 
 // In the default mode a confirmed missing branch stops creation, while an unreachable origin can still leave an idea.
 export function assertRemoteBranch(branch, source) {
@@ -1330,6 +1368,8 @@ const HELP = `usage: task.mjs <command> [args]
   reject <id> --to STAGE --reason R --channel C
   backfill-acceptance --as <actor>     set every task's ticks and Final Summary record from its owner decision, in one commit
   interpret <id> --run R --question Q (--criterion N --answer A [--criterion M --answer B ...] --widen-scope no | --done D) --as <po>
+                                       refuses, with nothing written, an --answer or --done that hb would change: a path, an
+                                       address or a secret in it would be replaced; write that part another way
   pause <id> --reason R
     a pause is lifted only by a person; on a task whose po and owner are agents, its coordinator records the human owner's decision from the chat with hb task resume <id> --person human:<name> --words "..." (keepQuotes false: --summary "...") --source "..."
     a doubt about a landing needs no pause: its coordinator runs hb task land-yes <id> --take-back --reason "<why>" and gives the yes again without a person
@@ -1421,7 +1461,7 @@ function helpOf(sub) {
 // live: the tasks of the project's runs that have not ended, which hb passes in-process for direct; never read from the environment.
 // answers: what hb just asked Git about this checkout and its remotes (remoteAnswers in lib/remotes.mjs), in-process only too.
 function begin({ project, env = process.env, cwd = process.cwd(), stdout, stderr, notice, live, answers, keepModel, batch, outside } = {}) {
-  call = { project, env, cwd, stdout: [], stderr: [], writers: { stdout, stderr, notice }, status: 0, store: null, cmd: null, live, keepModel, batch, outside };
+  call = { project, env, cwd, stdout: [], stderr: [], writers: { stdout, stderr, notice }, status: 0, store: null, cmd: null, live, keepModel, batch, outside, cleaned: [], saves: false };
   setGitEnv(env);
   setRefNotice((line) => out('stderr', `${line}\n`));
   clearRefs();
@@ -1481,7 +1521,12 @@ function prepare(args, sync) {
   checkTaskId([cmd, ...opts._], opts, (id) => rightId(id, () => git(call.project, ['show', `${call.route.ref(BRANCH)}:config.yml`], { allowFail: true, raw: true }).out), call.typed);
   manifestName(call.project); lockName(call.project); stateName(call.project);
   fetchWindow(call.env);
-  return () => commands[cmd](opts);
+  return () => {
+    let done;
+    try { done = commands[cmd](opts); } catch (e) { if (e.dryRun) tellCleaned('would save'); throw e; }
+    tellCleaned(opts.dryRun ? 'would save' : 'saved');
+    return done;
+  };
 }
 
 function fail(e) {

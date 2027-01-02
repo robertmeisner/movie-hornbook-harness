@@ -1,11 +1,14 @@
 import test from 'node:test'
-import { execSync } from 'node:child_process'
+import childProcess, { execSync } from 'node:child_process'
+import { syncBuiltinESMExports } from 'node:module'
+import { pathToFileURL } from 'node:url'
+import { copyFileSync, realpathSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { rules } from './check-movie-policy.mjs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkVoiceGuide, checkRoute, beforeTag, readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
+import { checkVoiceGuide, checkRoute, beforeTag, matchClient, readmeSteps, upstreamTag, verifyBuild } from './check-public-install.mjs'
 
 test('the four film skills link to one voice and caption guide', () => {
   checkVoiceGuide(join(import.meta.dirname, '../harness/video-creator/skills'))
@@ -24,13 +27,22 @@ test('the public film check follows a stable 0.12 release and verifies its commi
   assert.deepEqual(upstreamTag(refs.join('\n')), { tag: 'v0.12.10', commit: target, patch: 10 })
   assert.equal(upstreamTag(refs[0]).commit, sha)
   assert.throws(() => upstreamTag(refs.slice(3).join('\r\n')), /No public Hornbook/)
+  const initial = 'd523ca31488b6104e2132e68e7c856f5c2c8623f'
+  const recovery = 'd40f936b9087a9bad1a5423ebda6d4c981f5e75e'
+  const releases = initial + '\trefs/tags/0.12.900\n' + recovery + '\trefs/tags/v0.12.906'
+  assert.equal(upstreamTag(releases, '0.12.900').commit, initial)
+  assert.equal(upstreamTag(releases, 'v0.12.906').commit, recovery)
+  assert.throws(() => upstreamTag(releases, '0.12.906'), /No public Hornbook/)
+  assert.throws(() => upstreamTag(releases + '\n' + initial + '\trefs/tags/0.12.906'), /Conflicting/)
+  assert.throws(() => upstreamTag(releases + '\n' + initial + '\trefs/tags/v0.12.906'), /Conflicting/)
+  assert.throws(() => upstreamTag(releases + '^{}'), /No public Hornbook/)
 })
 
-test('the film check refuses the wrong release or builder before running the sample', t => {
+test('the film check refuses the wrong release or builder before running the sample', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'film-check-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const film = { ref: 'movie', tag: 'v0.3.1', commit: 'a'.repeat(40) }
-  const hb = { ref: 'base', tag: '0.12.1', commit: 'b'.repeat(40) }
+  const hb = { ref: 'base', tag: '0.12.1', version: '0.12.1', commit: 'b'.repeat(40) }
   const save = bases => writeFileSync(join(dir, 'harness.lock.json'), JSON.stringify({ bases }))
   save({ movie: { ...film, tag: 'v0.3.2' }, base: hb })
   assert.throws(() => verifyBuild(dir, film, hb, hb.commit), /Unexpected tag for movie/)
@@ -61,11 +73,108 @@ test('the film check refuses the wrong release or builder before running the sam
   verifyBuild(dir, film, installed, installed.commit)
   assert.throws(() => verifyBuild(dir, film, installed, '1c912882114549977391eedd552a95bb5d173ad0'),
     /Hornbook CLI.*installed.*0\.12\.900/)
+  const newer = { ref: 'base', tag: 'v0.12.906', version: '0.12.906', commit: 'd40f936b9087a9bad1a5423ebda6d4c981f5e75e' }
+  save({ movie: film, base: newer })
+  // The README clone is still at 900. Only the verified 906 builder made this build.
+  assert.throws(() => verifyBuild(dir, film, newer, installed.commit), /Hornbook CLI.*installed.*0\.12\.906/)
+  assert.throws(() => verifyBuild(dir, film, newer), /Hornbook CLI.*installed.*0\.12\.906/)
+  assert.doesNotThrow(() => verifyBuild(dir, film, newer, newer.commit))
+  const refs = [installed, newer].map(p => p.commit + '\trefs/tags/' + p.tag).join('\n')
+  const initial = upstreamTag(refs, installed.tag)
+  const steps = readmeSteps(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))
+  const run = (base, commands, minimum = 900) => {
+    matchClient(command => {
+      const [expected, result] = commands.shift()
+      assert.equal(command, expected)
+      return result
+    }, steps, initial, base, refs, minimum)
+    assert.deepEqual(commands, [])
+  }
+  const checks = pin => [
+    ['git -C ../hornbook-for-film rev-parse HEAD', pin.commit],
+    ['hb --version', 'hb ' + pin.version + ' revision ' + pin.commit],
+    ['hb doctor --all', 'drift none']
+  ]
+  run(installed, checks(installed))
+  const recovery = () => [
+    ['git -C ../hornbook-for-film fetch https://github.com/robertmeisner/hornbook.git refs/tags/v0.12.906:refs/tags/v0.12.906', ''],
+    ['git -C ../hornbook-for-film checkout --detach refs/tags/v0.12.906', ''],
+    ...checks(newer)
+  ]
+  run(newer, recovery(), 906)
+  assert.throws(() => run({ ...newer, commit: installed.commit }, []), /Hornbook CLI/)
+  assert.throws(() => run(undefined, []), /Missing Hornbook pin/)
+  for (const change of [{ commit: newer.commit }, { tag: undefined }, { version: '0.12.906' },
+    { tag: 'v0.12.901' }, { tag: '0.13.1' }, { tag: '0.12.900-rc' }, { tag: '0.12.900 & echo' }]) {
+    assert.throws(() => run({ ...installed, ...change }, []), /Missing|Unexpected|No public|Hornbook CLI|strictly equal/)
+  }
+  assert.throws(() => run(installed, [], 906), /downgrade/)
+  for (const index of [2, 3, 4]) {
+    const commands = recovery()
+    commands[index][1] = 'wrong'
+    assert.throws(() => run(newer, commands), /strictly equal|drift none/)
+  }
+
+  const movie = 'robertmeisner/movie-hornbook-harness'
+  const base = 'git:robertmeisner/hornbook@0.12//profiles/default'
+  const url = 'https://github.com/robertmeisner/hornbook.git'
+  const release = 'f27a4fd9e1e33ff135095c9976e8a4dfcf0b4c74'
+  const old = 'd523ca31488b6104e2132e68e7c856f5c2c8623f'
+  const builder = 'd40f936b9087a9bad1a5423ebda6d4c981f5e75e'
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  const guide = readmeSteps(readme)
+  writeFileSync(join(dir, 'README.md'), readme.replace(guide.commit, old).replace(guide.clone,
+    'git clone --branch 0.12.900 ' + url + ' hornbook-for-film'))
+  mkdirSync(join(dir, 'profiles/movie'), { recursive: true })
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ version: '0.3.59' }))
+  writeFileSync(join(dir, 'profiles/movie/hornbook.json'), JSON.stringify({ version: '0.3.59', extends: base }))
+  writeFileSync(join(dir, 'harness.lock.json'), JSON.stringify({ bases: {
+    ['git:' + movie + '@0.3.59//profiles/movie']: { tag: 'v0.3.59', commit: release },
+    [base]: { tag: 'v0.12.906', version: '0.12.906', commit: builder }
+  } }))
+  // Run the unchanged entry point and stop at the policy probe after build verification.
+  mkdirSync(join(dir, 'test'))
+  const script = join(dir, 'test/check-public-install.mjs')
+  copyFileSync(new URL('./check-public-install.mjs', import.meta.url), script)
+  writeFileSync(join(dir, 'test/check-movie-policy.mjs'), 'export function checkPolicy() {}\nexport function checkProjectSpace() { throw Error("Reached policy probe") }')
+  writeFileSync(join(dir, 'test/check-platform.mjs'), 'export function rehearse() {}')
+  const calls = [
+    ['rev-parse HEAD', release],
+    ['ls-remote https://github.com/' + movie + ' refs/tags/v0.3.59', release + '\trefs/tags/v0.3.59'],
+    ['ls-remote --tags ' + url, old + '\trefs/tags/0.12.900\n' + builder + '\trefs/tags/v0.12.906'],
+    ['clone --quiet --depth=1 --branch v0.12.906 ' + url + ' builder', ''],
+    ['-C builder rev-parse HEAD', builder]
+  ]
+  t.mock.method(childProcess, 'execFileSync', (file, args, { cwd }) => {
+    if (file === 'git') {
+      const [expected, result] = calls.shift()
+      assert.equal(args.join(' '), expected)
+      return result
+    }
+    assert.equal(file, process.execPath)
+    assert.deepEqual(args, [join(cwd, '../builder/bin/hb.mjs'), 'build', '--json'])
+    return JSON.stringify({ dir })
+  })
+  const argv = process.argv, env = process.env
+  try {
+    syncBuiltinESMExports()
+    process.argv = [process.execPath, realpathSync(script)]
+    process.env = { ...env, GITHUB_SHA: release, GITHUB_EVENT_NAME: 'push' }
+    await assert.rejects(import(pathToFileURL(process.argv[1])), /Reached policy probe/)
+    assert.equal(calls.length, 0)
+  } finally {
+    process.argv = argv
+    process.env = env
+    t.mock.restoreAll()
+    syncBuiltinESMExports()
+  }
 })
 
 test('the check of a published version takes its steps from README.md', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
   const guide = readmeSteps(readme)
+  assert.throws(() => readmeSteps(readme.replace(guide.clone, guide.clone.replace('github.com', 'example.invalid'))),
+    /README\.md no longer holds/)
   const manifest = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url)))
   const project = manifest('hornbook.json')
   const movie = manifest('profiles/movie/hornbook.json')

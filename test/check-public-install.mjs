@@ -15,18 +15,36 @@ const json = path => JSON.parse(readFileSync(path, 'utf8'))
 const upstream = 'robertmeisner/hornbook'
 const movie = 'robertmeisner/movie-hornbook-harness'
 
-export function upstreamTag(refs) {
+const url = 'https://github.com/' + upstream + '.git'
+const number = tag => tag.replace(/^v/, '')
+
+export function upstreamTag(refs, requested) {
   // Match the stable release line used by the movie profile. Prefer the
   // commit behind an annotated tag over the tag object itself.
   const tags = new Map()
   for (const line of refs.trim().split(/\r?\n/)) {
-    const m = line.match(/^([0-9a-f]{40})\s+refs\/tags\/(v?0\.12\.(\d+))(\^\{\})?$/)
+    const m = line.match(/^([0-9a-f]{40})\s+refs\/tags\/(v?0\.12\.(0|[1-9]\d*))(\^\{\})?$/)
     if (!m) continue
     const [, commit, tag, patch, peeled] = m
-    if (peeled || !tags.has(tag)) tags.set(tag, { tag, commit, patch: Number(patch) })
+    if (requested !== undefined && number(tag) !== number(requested)) continue
+    assert.ok(Number.isSafeInteger(Number(patch)))
+    const entry = tags.get(tag) ?? { tag, patch: Number(patch) }
+    const key = peeled ? 'peeled' : 'object'
+    if (entry[key]) assert.equal(entry[key], commit, 'Conflicting refs for ' + tag)
+    entry[key] = commit
+    tags.set(tag, entry)
   }
   assert.ok(tags.size, 'No public Hornbook 0.12 release tag')
-  return [...tags.values()].sort((a, b) => b.patch - a.patch)[0]
+  const found = requested === undefined ? [...tags.values()].sort((a, b) => b.patch - a.patch)[0] : tags.get(requested)
+  assert.ok(found?.object, 'No public Hornbook tag ' + requested)
+  const { tag, patch } = found
+  const commit = found.peeled ?? found.object
+  for (const other of tags.values()) {
+    if (other.patch !== patch) continue
+    assert.ok(other.object, 'Missing tag object for ' + other.tag)
+    assert.equal(other.peeled ?? other.object, commit, 'Conflicting tags for ' + tag)
+  }
+  return { tag, patch, commit }
 }
 
 export function checkVoiceGuide(skills) {
@@ -48,12 +66,12 @@ function checkClient(base, commit) {
 export function verifyBuild(dir, release, hb, client) {
   const bases = json(join(dir, 'harness.lock.json')).bases
   // Hornbook publishes a version as 0.12.N and as v0.12.N. The commit below decides.
-  const number = tag => tag?.replace(/^v/, '')
   for (const { ref, tag, commit } of [release, hb]) {
-    assert.equal(number(bases[ref]?.tag), number(tag), 'Unexpected tag for ' + ref)
+    assert.equal(number(bases[ref]?.tag ?? ''), number(tag), 'Unexpected tag for ' + ref)
     assert.equal(bases[ref].commit, commit, 'Unexpected commit for ' + ref)
   }
   checkClient(bases[hb.ref], client)
+  assert.equal(bases[hb.ref].version, number(hb.tag), 'Unexpected Hornbook version')
   checkVoiceGuide(join(dir, 'skills'))
   const core = join(dir, 'claude/hb-core')
   checkPolicy(readFileSync(join(core, 'policy.md'), 'utf8'), json(join(core, 'policy-core-parts.json')))
@@ -61,6 +79,7 @@ export function verifyBuild(dir, release, hb, client) {
     'archon/hornbook/film-output-review/font.mjs', 'archon/hornbook/film-output-review/frames.mjs', 'archon/hornbook/film-verify.mjs']) {
     assert.ok(readFileSync(join(dir, path)).length > 0, path)
   }
+  return bases[hb.ref]
 }
 
 // Before its tag is public (docs/releasing.md, step 3) a version is tested from a local copy that has the tag.
@@ -82,7 +101,7 @@ export function readmeSteps(readme) {
     return commands
   }
   return {
-    clone: find(/^(git clone --branch \S+ \S+ hornbook-for-film)$/m),
+    clone: find(/^(git clone --branch 0\.12\.\d+ https:\/\/github\.com\/robertmeisner\/hornbook\.git hornbook-for-film)$/m),
     head: find(/^(git -C hornbook-for-film rev-parse HEAD)$/m),
     commit: find(/^Check for `([0-9a-f]{40})`/m),
     profile: find(/"extends": "(git:robertmeisner\/movie-hornbook-harness@[^"]+)"/),
@@ -115,8 +134,28 @@ export function checkRoute(run, commands, expected) {
   }
 }
 
+function checkVersion(type, steps, pin) {
+  assert.equal(type(steps.version).trim(), 'hb ' + number(pin.tag) + ' revision ' + pin.commit)
+}
+
+export function matchClient(type, steps, initial, base, refs, minimum) {
+  assert.ok(base?.tag && base.version && base.commit, 'Missing Hornbook pin')
+  const pin = upstreamTag(refs, base.tag)
+  assert.equal(base.version, number(pin.tag))
+  checkClient(base, pin.commit)
+  assert.ok(pin.patch >= Math.max(minimum, initial.patch), 'Unexpected Hornbook downgrade')
+  if (pin.patch === initial.patch) checkClient(base, initial.commit)
+  else {
+    type('git -C ../hornbook-for-film fetch https://github.com/robertmeisner/hornbook.git refs/tags/' + pin.tag + ':refs/tags/' + pin.tag)
+    type('git -C ../hornbook-for-film checkout --detach refs/tags/' + pin.tag)
+  }
+  assert.equal(type('git -C ../hornbook-for-film rev-parse HEAD').trim(), base.commit)
+  checkVersion(type, steps, base)
+  assert.ok(type(steps.check).includes(steps.result), steps.check + ' does not say ' + steps.result)
+}
+
 // No assistant is installed or signed in where this runs.
-function followReadme(cwd, env, release, steps, baseRef) {
+function followReadme(cwd, env, release, steps, baseRef, listRefs, minimum) {
   const film = join(cwd, 'my-film')
   mkdirSync(film)
   // Shows progress at once and the whole output: nobody here can repeat a failure on a Mac. A command that hangs
@@ -130,8 +169,11 @@ function followReadme(cwd, env, release, steps, baseRef) {
     assert.equal(status, 0, command)
     return stdout
   }
+  const initial = upstreamTag(listRefs(), steps.clone.split(' ')[3])
+  assert.equal(initial.commit, steps.commit)
   type(steps.clone, cwd)
   assert.equal(type(steps.head, cwd).trim(), steps.commit)
+  checkVersion(type, steps, initial)
   steps.start.forEach(command => type(command))
   type(steps.first)
   writeFileSync(join(film, 'notes'), 'private')
@@ -173,8 +215,8 @@ function followReadme(cwd, env, release, steps, baseRef) {
   const { bases } = json(join(film, 'hornbook.lock.json'))
   assert.deepEqual([bases[steps.profile].tag, bases[steps.profile].commit], [release.tag, release.commit])
   const base = bases[baseRef]
-  checkClient(base, steps.commit)
-  assert.ok(type(steps.version).includes(`hb ${base.version} revision ${base.commit}`), 'Check the Hornbook CLI against the film lock')
+  checkVersion(type, steps, initial)
+  matchClient(type, steps, initial, base, listRefs(), minimum)
   for (const folder of ['.agents/skills/film-framework', '.archon/workflows/hornbook', '.hornbook/releases']) {
     assert.ok(type(remote + folder + '/'), folder + ' was not pushed')
   }
@@ -193,7 +235,8 @@ function followReadme(cwd, env, release, steps, baseRef) {
   type(steps.restore)
   assert.equal(type('git diff --cached --name-only').trim(), 'notes')
   assert.equal(type('git show :notes'), 'private')
-  console.log('Set up a film as README.md says, with', steps.profile, 'at', release.tag, 'and ran a workflow without AI')
+  console.log('README hornbook-selftest passed without AI:', release.tag, release.commit,
+    'initial', initial.tag, initial.commit, 'installed', base.tag, base.commit, 'staged work restored')
 }
 
 // On Windows a program of hb that is still ending can hold the folder for a moment. That must not decide the result.
@@ -208,8 +251,9 @@ async function removeFolder(folder) {
   }
 }
 
-async function checkRelease() {
+async function checkRelease(previous = false) {
   const version = json(join(root, 'package.json')).version
+  if (previous && version !== '0.3.60') return
   assert.match(version, /^\d+\.\d+\.\d+$/)
   const tag = 'v' + version
   if (process.env.GITHUB_EVENT_NAME === 'release') assert.equal(process.env.RELEASE_TAG, tag)
@@ -236,16 +280,32 @@ async function checkRelease() {
     }
     const git = (...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim()
     const source = 'https://github.com/' + movie
+    const listRefs = () => git('ls-remote', '--tags', url)
+    if (previous) {
+      const prior = { tag: 'v0.3.59', commit: 'f27a4fd9e1e33ff135095c9976e8a4dfcf0b4c74',
+        ref: 'git:' + movie + '@0.3.59//profiles/movie' }
+      git('clone', '--quiet', '--depth=1', '--no-checkout', '--branch', prior.tag, source, 'prior')
+      assert.equal(git('-C', 'prior', 'rev-parse', 'refs/tags/' + prior.tag + '^{commit}'), prior.commit)
+      const steps = readmeSteps(git('-C', 'prior', 'show', prior.commit + ':README.md'))
+      assert.equal(steps.clone.split(' ')[3], '0.12.900')
+      assert.equal(steps.commit, 'd523ca31488b6104e2132e68e7c856f5c2c8623f')
+      // The old README's floating movie range would now select the candidate.
+      steps.profile = prior.ref
+      console.log('Published recovery check', prior.tag, prior.commit)
+      followReadme(cwd, env, prior, steps, profile.extends, listRefs, 906)
+      return
+    }
     if (beforeTag(process.env.GITHUB_EVENT_NAME, tag, () => git('ls-remote', source, 'refs/tags/' + tag))) {
       console.log(tag, 'is not public yet. This commit is tested in its place.')
       git('clone', '--quiet', '--bare', root, 'movie.git')
       git('-C', 'movie.git', 'tag', '--force', tag, commit)
       git('config', '--global', 'url.' + pathToFileURL(join(cwd, 'movie')).href + '.insteadOf', source)
     }
-    const url = 'https://github.com/' + upstream + '.git'
-    const hb = { ref: profile.extends, ...upstreamTag(git('ls-remote', '--tags', url)) }
+    const refs = listRefs()
+    const hb = { ref: profile.extends, ...upstreamTag(refs) }
     git('clone', '--quiet', '--depth=1', '--branch', hb.tag, url, 'builder')
-    assert.equal(git('-C', 'builder', 'rev-parse', 'HEAD'), hb.commit)
+    const builder = git('-C', 'builder', 'rev-parse', 'HEAD')
+    assert.equal(builder, hb.commit)
     const film = join(cwd, 'film')
     mkdirSync(film)
     writeFileSync(join(film, 'hornbook.json'), JSON.stringify({
@@ -255,14 +315,18 @@ async function checkRelease() {
     const result = execFileSync(process.execPath, [cli, 'build', '--json'], { cwd: film, env, encoding: 'utf8' })
     const { dir } = JSON.parse(result)
     const steps = readmeSteps(readFileSync(join(root, 'README.md'), 'utf8'))
-    verifyBuild(dir, release, hb, steps.commit)
+    const locked = verifyBuild(dir, release, hb, builder)
+    assert.equal(upstreamTag(refs, locked.tag).commit, builder)
     checkProjectSpace(dir, film, cli, undefined, env)
     rehearse(dir)
     console.log('Verified Movie Harness', tag, commit, 'with Hornbook', hb.tag, hb.commit)
-    followReadme(cwd, env, release, steps, hb.ref)
+    followReadme(cwd, env, release, steps, hb.ref, listRefs, 906)
   } finally {
     await removeFolder(cwd)
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) await checkRelease()
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  await checkRelease(true)
+  await checkRelease()
+}

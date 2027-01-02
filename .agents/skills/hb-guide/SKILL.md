@@ -75,13 +75,13 @@ At least once a week run `hb outdated` and check Hornbook builder and base updat
 
 ## This release
 
-- Release: `movie-hornbook-harness-0.3.59`.
-- Lock fingerprint: `fc8d3146b6271f55b84e545450285a4bfd4fe4ce5a6e66240d00b02d92cd6950`.
-- Builder version: `0.12.900`. `release.json` field `builder` holds the builder's fingerprint and revision.
+- Release: `movie-hornbook-harness-0.3.60`.
+- Lock fingerprint: `2c5986f72756f8cd75cff7e8d10db43fb50a7bf4711f4794607192dad6018b64`.
+- Builder version: `0.12.906`. `release.json` field `builder` holds the builder's fingerprint and revision.
 
 ### Components
 
-The layers, each building on the next: `movie-hornbook-harness` 0.3.59 (this project), `default` 0.12.900 (`git:robertmeisner/hornbook@0.12.900//profiles/default`). A component that names no layer is shipped with hb.
+The layers, each building on the next: `movie-hornbook-harness` 0.3.60 (this project), `default` 0.12.906 (`git:robertmeisner/hornbook@0.12.906//profiles/default`). A component that names no layer is shipped with hb.
 
 - `archon`: tool, version 0.21.2, enabled, from `default`.
 - `rtk`: tool, version 1.4.0, enabled, from `default`.
@@ -91,11 +91,11 @@ The layers, each building on the next: `movie-hornbook-harness` 0.3.59 (this pro
 - `core`: plugin, version local-5a9ce85f67c2, enabled, from `default`.
 - `read-guard`: plugin, version local-d7173ae875e2, enabled, from `default`.
 - `shell-guard`: plugin, version local-017788d081cc, disabled, from `default`.
-- `fun-worlds`: worlds, version local-19b178edcaff, disabled, from `default`.
+- `fun-worlds`: worlds, version local-4548ee6aa942, disabled, from `default`.
 - `policy`: policy, version local-d774f20c1c03, enabled, from `default`.
-- `backlog`: backlog, version local-c3d45b4c0138, enabled, from `default`.
-- `delivery`: plugin, version local-7563a453a7bd, enabled, from `default`.
-- `workflows`: workflows, version local-ac9e7d4e350f, enabled, from `default`.
+- `backlog`: backlog, version local-79811d9fd988, enabled, from `default`.
+- `delivery`: plugin, version local-0eee4e40ed23, enabled, from `default`.
+- `workflows`: workflows, version local-f3369b4f9908, enabled, from `default`.
 - `authoring`: skills, version local-c26a41d11824, enabled, from `default`.
 
 ### Workflows

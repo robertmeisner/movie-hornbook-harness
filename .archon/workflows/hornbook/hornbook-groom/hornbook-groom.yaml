@@ -1,5 +1,5 @@
 name: hornbook-groom
-# hb:about Turns a rough task into one clear enough to build, by having it written and then challenged by independent reviewers. A drafter writes it, two reviewers challenge it and a synthesizer merges their findings, for up to three rounds. The coordinator starts it with hb run hornbook-groom; it produces the refined task proposal and the findings and receipts the READY decision reads.
+# hb:about Turns a rough task into one clear enough to build, by having it written and then challenged by independent reviewers. A drafter writes it, two reviewers challenge it and a synthesizer merges their findings, for up to three rounds. The coordinator starts it with hb run hornbook-groom; it produces the refined task proposal and the findings and receipts needed to approve it as Ready.
 description: Draft and review in rounds; adjudicate, then PO decides READY. Message is the task ID, e.g. "DH-3".
 provider: codex
 model: gpt-6.3-astra
@@ -10,7 +10,7 @@ nodes:
     # hb:lane Prepare
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.59 0f0b2c93e74747d071dd1086cf324e5d6020050e87fce1f6b6b7825c511b3e5f
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.60 bddabef379c1dcc22071709cf647da07c491ba4a005c62b8d81684cc2f01fb28
       node .archon/workflows/hornbook/.shared/gate.mjs provenance "$ARTIFACTS_DIR" "$WORKFLOW_ID" hornbook-groom "$ARGUMENTS"
 
   - id: load
@@ -1908,7 +1908,7 @@ nodes:
     trigger_rule: all_done
     bash: |
       set -euo pipefail
-      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.59 0f0b2c93e74747d071dd1086cf324e5d6020050e87fce1f6b6b7825c511b3e5f
+      node .archon/workflows/hornbook/.shared/gate.mjs verify movie-hornbook-harness-0.3.60 bddabef379c1dcc22071709cf647da07c491ba4a005c62b8d81684cc2f01fb28
       node .archon/workflows/hornbook/.shared/gate.mjs untouched "$ARTIFACTS_DIR"
       test -z "$(git status --porcelain)"
   - id: final-gate # hb:gate

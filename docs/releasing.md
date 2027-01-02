@@ -17,8 +17,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    the generated project lock. Keep the clean build cache from step 2 for preview.
 2. Before acceptance of **every release**, even with no website diff, follow
    the [website checklist](site/README.md#keep-it-true). Record the comparison,
-   gaps and decision in the release evidence. For 0.3.59 compare both the reviewed
-   and deployed 0.3.58 pages with this revision. Try the boat and
+   gaps and decision in the release evidence. For 0.3.60 compare this revision
+   with the reviewed 0.3.59 site deployed by Pages run 53222132953.
+   Skip redeployment if visitor content is unchanged. Try the boat and
    lighthouse exercises at desktop and phone widths. Record what changed,
    both films, the controls and the limits of sampling. Follow every rendered README
    link under Updating. Open the linked pages in the installed skills.
@@ -131,7 +132,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    and high effort everywhere else. Film projects keep their own settings.
    Automated link checks prove reachability only. Require independent review of the whole batch.
    Record the exact integrated private commit, clean
-   0.3.59 build, both domain validations and all nine film rules below.
+   0.3.60 build, both domain validations and all nine film rules below.
    Run `hb slot -- npm test` on that commit. Make a fresh clone of `origin` (it has the release tags
    that the `version tag` step compares with), install the push guard in it
    (`docs/hb-setup.md`), add the private remote as `hb-private` as
@@ -141,7 +142,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb tools` and `hb validate` need no more than these.
    From its root,
    with empty task-owned `HB_HOME` and `ARCHON_HOME`, run `hb build --json` using
-   Hornbook `0.12.900` at `d523ca31488b6104e2132e68e7c856f5c2c8623f`. Use no
+   Hornbook `0.12.906` at `d40f936b9087a9bad1a5423ebda6d4c981f5e75e`. Use no
    scratch lock or warm cache. If Windows snapshot paths require long-path
    support, set `core.longpaths=true` through process-local Git environment
    configuration, leaving existing entries and Git configuration intact.
@@ -153,9 +154,9 @@ This page is for the maintainers of this repository. Film projects do not need i
    `hb validate --domain .` and `hb validate --domain profiles/movie` with
    the same hb. Both must report `"ok": true`, including the `version tag`
    step. The domain check prints under `bases` the Hornbook tag that the `@0.12`
-   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.900`, repeat the profile's
+   range of `profiles/movie` resolved to: record it. If that tag is newer than `0.12.906`, repeat the profile's
    domain check on a scratch copy whose profile range is
-   pinned to `@0.12.900`. The pinned result decides, and the record names
+   pinned to `@0.12.906`. The pinned result decides, and the record names
    both tags.
 
    Check what the assistant receives at startup, in a scratch project that
@@ -184,7 +185,7 @@ This page is for the maintainers of this repository. Film projects do not need i
    `node --input-type=module -e "import { rehearse } from './test/check-platform.mjs'; rehearse(process.argv[1])" "<dir>"`.
    Record the result and check playback of both website films before acceptance.
    Compare the generated release lock byte for byte with the reviewed
-   project lock. Verify both upstream tags (`0.12.900` and `v0.12.900`)
+   project lock. Verify both upstream tags (`0.12.906` and `v0.12.906`)
    against the commit above. In a disposable film on older published pins
    with complete cached bases, compare the lock before and after
    `hb outdated`. Require identical bytes and check both base rows and
@@ -195,7 +196,13 @@ This page is for the maintainers of this repository. Film projects do not need i
    installed rehearsal, README setup, doctor and CLI comparison, completed
    no-model selftest and restored staged work. Stop on any failure and retain
    the diagnostics privately. A build alone cannot prove the first workflow.
-   Keep the three-system pre-tag and post-release CI results separately.
+   Keep failed run 53220805201 separate. Require green results on Linux,
+   Windows and macOS before tagging and again after publication. In each
+   run verify the real v0.3.59 at `f27a4fd9e1e33ff135095c9976e8a4dfcf0b4c74`
+   with its README CLI 0.12.900 and recovery to the locked public 0.12.906
+   or newer stable 0.12 patch. Record the same evidence separately for
+   0.3.60. Only this candidate may use a simulated tag before publication.
+   After release require both actual public tags.
 
    Repeat step 2 if the integrated commit changes. Record the owner's
    acceptance of that exact commit after independent review and passing
@@ -204,15 +211,16 @@ This page is for the maintainers of this repository. Film projects do not need i
    on refreshed private `main` with the reviewed lock before running `hb apply`.
    Record a complete comparison and settle any differences first.
 
-   Follow the [upgrade preparation and computer order](../README.md#prepare-for-hornbook-012900), settling stopped builds before activation. After the preview, the coordinator switches the dedicated Hornbook clone
+   Follow the [upgrade preparation and computer order](../README.md#prepare-for-hornbook-012906), settling stopped builds before activation. After the preview, the coordinator switches the dedicated Hornbook clone
    to the tag in step 2, checks its commit and runs `hb doctor --all` before
    activating the version on private `main`. On each host that uses the
-   Archon console, follow [Hornbook’s console restart instructions](https://github.com/robertmeisner/hornbook/blob/0.12.900/CHANGELOG.md#before-you-update)
+   Archon console, follow [Hornbook’s console restart instructions](https://github.com/robertmeisner/hornbook/blob/0.12.906/CHANGELOG.md#before-you-update)
    after switching the CLI. A running console keeps its old protection
    even if you reopen the dashboard.
    Start with a clean index, verify both fetch and
    push addresses as in `docs/hb-setup.md`, run `hb apply --as <actor>`, run every
-   staging command hb prints, in order, commit only what they stage, and push
+   staging command hb prints, in order, check for the new `.hornbook/.gitattributes`,
+   commit only what they stage, and push
    the commit to the private remote only (`git push hb-private main`). hb's
    guide activates a new version with
    `hb upgrade --bump <part>`, which sets the number in `hornbook.json`
